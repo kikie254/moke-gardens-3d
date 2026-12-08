@@ -11,10 +11,7 @@ interface ModelBoundaryProps {
   children: React.ReactNode
 }
 
-class ModelErrorBoundary extends Component<
-  ModelBoundaryProps,
-  { failed: boolean }
-> {
+class ModelErrorBoundary extends Component<ModelBoundaryProps, { failed: boolean }> {
   state = { failed: false }
 
   static getDerivedStateFromError(): { failed: boolean } {
