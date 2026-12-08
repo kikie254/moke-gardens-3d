@@ -240,7 +240,7 @@ export default function ControlPanel({
                 <span>{b.subtitle}</span>
               </div>
               <span className="eyebrow">Jump directly to a space</span>
-              <div className="viewpoints two-col" role="group" aria-label={`Rooms in ${b.name} show apartment`}>
+              <div className="viewpoints two-col" role="group" aria-label={`Walkable spaces in ${b.name}`}>
                 <button type="button" onClick={() => onEnterInterior(b.id, 'lobby')}>
                   <DoorOpen size={13} />
                   <span>Entrance lobby</span>

@@ -127,6 +127,7 @@ function ApartmentBlockBody({
       bumpScale: 0.015,
       roughnessMap: materials.stuccoRough,
       roughness: 0.8,
+      side: THREE.DoubleSide,
     })
     const accent = new THREE.MeshStandardMaterial({
       color: spec.accentColor,

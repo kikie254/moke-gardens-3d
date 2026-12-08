@@ -86,17 +86,17 @@ for (const x of [-12.5, 12.5]) {
 }
 console.log('PASS 2: Walked smoothly between buildings along both cross-paths')
 
-// 3. Test collision blocks entering solid non-explorable buildings and perimeter walls
+// 3. Test an explorable block's rear facade and the perimeter walls
 {
-  const s = createState(-25, 0.13, 0)
-  walkToward(s, -25, -9, 300)
-  assert(s.position.z > -3.5, `Player penetrated non-explorable Acacia Court! z=${s.position.z}`)
+  const s = createState(-25, 0.22, -7)
+  walkToward(s, -25, -18, 300)
+  assert(s.position.z > -13.8 && s.position.z < -13.4, `Player penetrated Acacia Court rear facade! z=${s.position.z}`)
 
   const w = createState(0, 0, 40)
   walkToward(w, 0, 46, 300)
   assert(w.position.z < 41.7, `Player penetrated south boundary wall! z=${w.position.z}`)
 }
-console.log('PASS 3: Solid walls and non-explorable buildings block penetration')
+console.log('PASS 3: Building facade and perimeter walls block penetration')
 
 // 4. Test gravity, ground detection & jump arc
 {
@@ -136,6 +136,11 @@ for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
   walkToward(s, bx + 7.1, wz(-2.8), 500)
   assert(Math.abs(s.position.y - 3.2) < 0.08, `${b.id} Floor 1 top landing height mismatch: ${s.position.y}`)
 
+  if (!b.subtitle.includes('Show Lobby')) {
+    assert(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout).includes('Floor 1 Concept Layout'))
+    continue
+  }
+
   walkToward(s, bx + 2.55, wz(-3.2), 400)
   walkToward(s, bx + 2.55, wz(0.0), 400)
   assert(
@@ -155,4 +160,27 @@ for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
   const localZ = (s.position.z - bz) * f
   assert(localZ < 6.1, `${b.id} Player walked past balcony railing! localZ=${localZ}`)
 }
-console.log('PASS 5: Full multi-storey interior walkthrough verified on both explorable buildings')
+console.log('PASS 5: Ground lobby, first-floor unit and balcony walkthrough verified on all 6 blocks')
+
+// 6. Verify each upper floor is connected by both stair flights in every block.
+for (const b of layout.buildings) {
+  const [bx, , bz] = b.position
+  const f = b.facing
+  const wz = (localZ: number) => bz + f * localZ
+  for (let floor = 2; floor <= b.floors; floor++) {
+    const floorY = 3.2 + (floor - 1) * b.floorHeight
+    assert(world.surfaces.some((surface) => surface.id === `${b.id}-floor-${floor}`), `${b.id} floor ${floor} deck missing`)
+    assert(world.surfaces.some((surface) => surface.id === `${b.id}-landing-${floor}`), `${b.id} floor ${floor} landing missing`)
+    assert(world.surfaces.some((surface) => surface.id === `${b.id}-stair-mid-${floor}`), `${b.id} floor ${floor} intermediate landing missing`)
+    const state = createState(bx + 5.4, floorY - b.floorHeight, wz(-1.15))
+    walkToward(state, bx + 5.4, wz(2.55), 500, 2.4)
+    walkToward(state, bx + 5.4, wz(3.2), 160, 2.4)
+    walkToward(state, bx + 7.1, wz(3.2), 180, 2.4)
+    walkToward(state, bx + 7.1, wz(2.55), 100, 2.4)
+    walkToward(state, bx + 7.1, wz(-2.8), 500, 2.4)
+    assert(Math.abs(state.position.y - floorY) < 0.15, `${b.id} failed to climb to floor ${floor}: y=${state.position.y}, expected=${floorY}`)
+    walkToward(state, bx + 2.4, wz(-2.8), 220, 2.4)
+    assert(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout).includes(`Floor ${floor} Concept Circulation`), `${b.id} floor ${floor} zone label mismatch`)
+  }
+}
+console.log('PASS 6: All upper concept floors and stair flights are connected across all six blocks')

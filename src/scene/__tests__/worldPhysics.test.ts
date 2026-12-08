@@ -114,12 +114,11 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
 
-  it('blocks penetration into solid non-explorable buildings and perimeter walls', () => {
-    const s = createState(-25, 0.13, 0)
-    walkToward(s, -25, -9, 300)
-    // The player radius keeps the centre 0.30 m outside the facade plane (z = -4.0).
-    expect(s.position.z).toBeGreaterThan(-3.8)
-    expect(s.position.z).toBeLessThan(-3.5)
+  it('blocks penetration through building rear facades and perimeter walls', () => {
+    const s = createState(-25, 0.22, -7)
+    walkToward(s, -25, -18, 300)
+    expect(s.position.z).toBeGreaterThan(-13.8)
+    expect(s.position.z).toBeLessThan(-13.4)
 
     const w = createState(0, 0, 40)
     walkToward(w, 0, 46, 300)
@@ -156,14 +155,13 @@ describe('ProjectConfig & World Physics', () => {
           expect(localLobbyZ).toBeGreaterThan(1.5)
           expect(localLobbyZ).toBeLessThan(2.5)
           expect(zone).toContain('Ground Lobby')
-        } else if (spot === 'corridor') {
-          expect(zone).toContain('1st Floor Corridor')
-        } else if (spot === 'living-room') {
-          expect(zone).toContain('Living Room')
-        } else if (spot === 'dining-area') {
-          expect(zone).toContain('Dining Area')
-        } else if (spot === 'kitchen') {
-          expect(zone).toContain('Kitchen')
+        } else if (b.subtitle.includes('Show Lobby')) {
+          if (spot === 'corridor') expect(zone).toContain('1st Floor Corridor')
+          else if (spot === 'living-room') expect(zone).toContain('Living Room')
+          else if (spot === 'dining-area') expect(zone).toContain('Dining Area')
+          else if (spot === 'kitchen') expect(zone).toContain('Kitchen')
+        } else {
+          expect(zone).toContain('Floor 1 Concept Layout')
         }
         spawns.push({ name: `${b.id}-${spot}`, pos: s.pos })
       }
@@ -193,8 +191,41 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
 
-  it('supports full multi-storey interior walkthrough on both explorable buildings', () => {
-    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
+
+  it('provides connected, walkable concept floors and stair flights in all six blocks', () => {
+    expect(layout.buildings).toHaveLength(6)
+    for (const b of layout.buildings) {
+      expect(b.hasExplorableInterior).toBe(true)
+      const [bx, , bz] = b.position
+      const f = b.facing
+      const wz = (localZ: number) => bz + f * localZ
+      for (let floor = 2; floor <= b.floors; floor++) {
+        const floorY = 3.2 + (floor - 1) * b.floorHeight
+        const deck = world.surfaces.find((surface) => surface.id === `${b.id}-floor-${floor}`)
+        const landing = world.surfaces.find((surface) => surface.id === `${b.id}-landing-${floor}`)
+        expect(deck, `${b.id} floor ${floor} deck`).toBeDefined()
+        expect(landing, `${b.id} floor ${floor} landing`).toBeDefined()
+        expect(world.surfaces.some((surface) => surface.id === `${b.id}-stair-mid-${floor}`)).toBe(true)
+        expect(world.ramps.some((ramp) => ramp.id === `${b.id}-stair-${floor}-a`)).toBe(true)
+        expect(world.ramps.some((ramp) => ramp.id === `${b.id}-stair-${floor}-b`)).toBe(true)
+
+        const state = createState(bx + 5.4, floorY - b.floorHeight, wz(-1.15))
+        walkToward(state, bx + 5.4, wz(2.55), 500, 2.4)
+        expect(state.position.y).toBeGreaterThan(floorY - b.floorHeight + 0.25)
+        walkToward(state, bx + 5.4, wz(3.2), 160, 2.4)
+        walkToward(state, bx + 7.1, wz(3.2), 180, 2.4)
+        walkToward(state, bx + 7.1, wz(2.55), 100, 2.4)
+        walkToward(state, bx + 7.1, wz(-2.8), 500, 2.4)
+        expect(state.position.y).toBeCloseTo(floorY, 1)
+        walkToward(state, bx + 2.4, wz(-2.8), 220, 2.4)
+        expect(state.position.y).toBeCloseTo(floorY, 1)
+        expect(resolveZoneLabel(bx + 2.4, floorY, wz(-2.8), layout)).toContain(`Floor ${floor} Concept Circulation`)
+      }
+    }
+  })
+
+  it('supports full multi-storey show-apartment walkthrough on both show blocks', () => {
+    for (const b of layout.buildings.filter((x) => x.subtitle.includes('Show Lobby'))) {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (lz: number) => bz + f * lz
@@ -233,8 +264,8 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
 
-  it('allows comfortable movement between every room in the complete show apartment', () => {
-    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
+  it('allows comfortable movement between every room in the two furnished show apartments', () => {
+    for (const b of layout.buildings.filter((x) => x.subtitle.includes('Show Lobby'))) {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (lz: number) => bz + f * lz
@@ -323,7 +354,7 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
   it('keeps the balcony threshold continuously supported at slow joystick speed', () => {
-    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+    for (const b of layout.buildings.filter((item) => item.subtitle.includes('Show Lobby'))) {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (localZ: number) => bz + f * localZ
@@ -335,7 +366,7 @@ describe('ProjectConfig & World Physics', () => {
   })
 
   it('keeps kitchenette furniture out of the corridor wall collider', () => {
-    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+    for (const b of layout.buildings.filter((item) => item.subtitle.includes('Show Lobby'))) {
       const wall = world.colliders.find((item) => item.id === `${b.id}-f1-corr-w`)
       const furniture = world.colliders.filter((item) =>
         [`${b.id}-furn-kitchen`, `${b.id}-furn-fridge`].includes(item.id),
@@ -354,7 +385,7 @@ describe('ProjectConfig & World Physics', () => {
   })
 
   it('labels the balcony only after the continuous floor threshold begins', () => {
-    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+    for (const b of layout.buildings.filter((item) => item.subtitle.includes('Show Lobby'))) {
       const [bx, , bz] = b.position
       const f = b.facing
       const before = resolveZoneLabel(bx + 1.8, 3.2, bz + f * 4.7, layout)

@@ -275,26 +275,34 @@ async function run() {
 
     // 3. Test Interior Navigation in BOTH accessible buildings
     await cdp.clickText('Explore Interiors')
-    await cdp.waitFor(`document.querySelectorAll('.interior-block-card').length === 2`)
+    await cdp.waitFor(`document.querySelectorAll('.interior-block-card').length === 6`)
 
-    // Enter Jacaranda Residence (Block 02) Lobby & Unit 101
-    await cdp.evaluate(`(() => {
-      const cards = document.querySelectorAll('.interior-block-card');
-      const btn = cards[0].querySelector('button');
+    // Enter Jacaranda Residence (Block 02) by name; all six blocks are now explorable.
+    const enteredJacaranda = await cdp.evaluate(`(() => {
+      const cards = Array.from(document.querySelectorAll('.interior-block-card'));
+      const card = cards.find((item) => item.textContent.includes('Jacaranda Residence'));
+      const btn = card?.querySelector('button');
+      if (!btn) return false;
       btn.click();
+      return true;
     })()`)
+    assert.equal(enteredJacaranda, true, 'Jacaranda Residence interior card must be available')
     await cdp.waitFor(`(document.querySelector('.zone-pill')?.textContent || '').includes('Jacaranda Residence')`)
 
     // Switch to Third-person & back to First-person
     await cdp.clickText('3rd Person')
     await cdp.clickText('1st Person')
 
-    // Enter Moke Pavilion (Block 05) Unit 101
-    await cdp.evaluate(`(() => {
-      const cards = document.querySelectorAll('.interior-block-card');
-      const btns = cards[1].querySelectorAll('button');
-      btns[1].click();
+    // Enter Moke Pavilion (Block 05) by name, independent of card ordering.
+    const enteredPavilion = await cdp.evaluate(`(() => {
+      const cards = Array.from(document.querySelectorAll('.interior-block-card'));
+      const card = cards.find((item) => item.textContent.includes('Moke Pavilion'));
+      const btn = card?.querySelector('button');
+      if (!btn) return false;
+      btn.click();
+      return true;
     })()`)
+    assert.equal(enteredPavilion, true, 'Moke Pavilion interior card must be available')
     await cdp.waitFor(`(document.querySelector('.zone-pill')?.textContent || '').includes('Moke Pavilion')`)
 
     // 4. Test Environment lighting presets & time slider

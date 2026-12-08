@@ -410,6 +410,34 @@ export function buildWorldPhysicsData(
         localRampToWorld(`${b.id}-stair2`, bx, bz, f, 6.35, 7.85, 2.6, -1.2, 1.71, 3.2),
       )
 
+      // Upper storeys are deliberately presented as concept circulation floors.
+      // Their room partitions remain subject to approved, dimensioned architectural plans.
+      for (let floor = 2; floor <= b.floors; floor++) {
+        const floorY = 3.2 + (floor - 1) * b.floorHeight
+        const lowerY = floorY - b.floorHeight
+        const midY = (lowerY + floorY) / 2
+        surfaces.push(
+          localSurfaceToWorld(`${b.id}-floor-${floor}`, bx, bz, f, -7.85, 4.65, -4.85, 4.85, floorY),
+          localSurfaceToWorld(`${b.id}-landing-${floor}`, bx, bz, f, 4.65, 7.85, -4.85, -1.2, floorY),
+          localSurfaceToWorld(`${b.id}-stair-mid-${floor}`, bx, bz, f, 4.65, 7.85, 2.6, 4.85, midY),
+        )
+        ramps.push(
+          localRampToWorld(`${b.id}-stair-${floor}-a`, bx, bz, f, 4.65, 6.15, -1.2, 2.6, lowerY, midY),
+          localRampToWorld(`${b.id}-stair-${floor}-b`, bx, bz, f, 6.35, 7.85, 2.6, -1.2, midY, floorY),
+        )
+        colliders.push(
+          localBoxToWorld(`${b.id}-floor-${floor}-main-slab`, bx, bz, f, -8.25, 4.65, floorY - 0.22, floorY, -4.85, 4.85, 'interior'),
+          localBoxToWorld(`${b.id}-floor-${floor}-landing-slab`, bx, bz, f, 4.65, 8.25, floorY - 0.22, floorY, -4.85, -1.2, 'interior'),
+          localBoxToWorld(`${b.id}-floor-${floor}-stair-mid-slab`, bx, bz, f, 4.65, 8.25, midY - 0.22, midY, 2.6, 4.85, 'interior'),
+          localBoxToWorld(`${b.id}-floor-${floor}-front`, bx, bz, f, -8.25, 8.25, floorY, floorY + 2.7, 4.85, 5.2, 'building'),
+          localBoxToWorld(`${b.id}-floor-${floor}-back`, bx, bz, f, -8.25, 8.25, floorY, floorY + 2.7, -5.2, -4.85, 'building'),
+          localBoxToWorld(`${b.id}-floor-${floor}-west`, bx, bz, f, -8.25, -7.85, floorY, floorY + 2.7, -5.2, 5.2, 'building'),
+          localBoxToWorld(`${b.id}-floor-${floor}-east`, bx, bz, f, 7.85, 8.25, floorY, floorY + 2.7, -5.2, 5.2, 'building'),
+          localBoxToWorld(`${b.id}-floor-${floor}-stair-wall`, bx, bz, f, 4.45, 4.65, floorY, floorY + 2.7, -1.4, 4.85, 'interior'),
+          localBoxToWorld(`${b.id}-floor-${floor}-stair-spine`, bx, bz, f, 6.14, 6.36, floorY, floorY + 2.7, -1.2, 2.6, 'interior'),
+        )
+      }
+
       colliders.push(
         localBoxToWorld(`${b.id}-gf-front-l`, bx, bz, f, -8.25, -1.45, 0, 3.2, 4.85, 5.2, 'building'),
         localBoxToWorld(`${b.id}-gf-front-r`, bx, bz, f, 1.45, 8.25, 0, 3.2, 4.85, 5.2, 'building'),
@@ -424,7 +452,7 @@ export function buildWorldPhysicsData(
         localBoxToWorld(`${b.id}-gf-reception`, bx, bz, f, -5.65, -3.25, 0.22, 1.35, 0.44, 1.31, 'interior'),
         localBoxToWorld(`${b.id}-gf-lounge`, bx, bz, f, 2.675, 3.725, 0.22, 1.0, 0.7, 2.9, 'interior'),
         localBoxToWorld(`${b.id}-gf-lift-core`, bx, bz, f, -6.9, -3.4, 0.22, 3.2, -4.85, -3.4, 'interior'),
-        localBoxToWorld(`${b.id}-stair-spine`, bx, bz, f, 6.14, 6.36, 0.22, 4.25, -1.2, 2.6, 'interior'),
+        localBoxToWorld(`${b.id}-stair-spine`, bx, bz, f, 6.14, 6.36, 0.22, totalH + 0.5, -1.2, 2.6, 'interior'),
         localBoxToWorld(`${b.id}-top-guardrail`, bx, bz, f, 4.65, 6.25, 3.2, 4.3, -1.26, -1.08, 'interior'),
         localBoxToWorld(`${b.id}-slab-main`, bx, bz, f, -8.25, 4.65, 2.98, 3.2, -4.85, 4.85, 'interior'),
         localBoxToWorld(`${b.id}-slab-land`, bx, bz, f, 4.65, 8.25, 2.98, 3.2, -4.85, -1.2, 'interior'),
@@ -453,7 +481,6 @@ export function buildWorldPhysicsData(
         localBoxToWorld(`${b.id}-furn-dining`, bx, bz, f, -0.1, 1.05, 3.2, 4.1, 3.3, 4.4, 'interior'),
         localBoxToWorld(`${b.id}-furn-bed`, bx, bz, f, -4.45, -2.15, 3.2, 4.0, 2.25, 4.55, 'interior'),
         localBoxToWorld(`${b.id}-furn-wardrobe`, bx, bz, f, -4.55, -3.7, 3.2, 5.4, 0.55, 2.05, 'interior'),
-        localBoxToWorld(`${b.id}-upper`, bx, bz, f, -8.35, 8.35, 5.95, totalH + 0.8, -5.3, 5.3, 'building'),
       )
     })
   }
@@ -600,6 +627,13 @@ export function resolveZoneLabel(
         return `${b.name} — Ground Lobby`
       }
       if (y < 2.6) return `${b.name} — Stairwell Landing`
+      if (y >= 5.95) {
+        const floor = Math.min(b.floors, Math.max(2, Math.floor((y - 3.2 + 0.001) / b.floorHeight) + 1))
+        return lx > 4.5
+          ? `${b.name} — Floor ${floor} Stairwell`
+          : `${b.name} — Floor ${floor} Concept Circulation`
+      }
+      if (!b.subtitle.includes('Show Lobby')) return `${b.name} — Floor 1 Concept Layout`
       if (lz >= 4.85 && lz <= 6.42) return `${b.name} — Unit 101 Balcony`
       if (lx > 4.5) return `${b.name} — 1st Floor Stairwell`
       if (lz < -2.2) return `${b.name} — 1st Floor Corridor`
