@@ -349,10 +349,7 @@ function localRampToWorld(
 /**
  * Generates the complete 3D collision & walkable-surface world dataset from layout.
  */
-export function buildWorldPhysicsData(
-  buildingsVisible: boolean,
-  layout: EstateLayoutData,
-): WorldPhysicsData {
+export function buildWorldPhysicsData(layout: EstateLayoutData): WorldPhysicsData {
   const colliders: BoxCollider3D[] = []
   const surfaces: WalkSurface[] = []
   const ramps: StairRamp[] = []
@@ -372,8 +369,7 @@ export function buildWorldPhysicsData(
     )
   }
 
-  if (buildingsVisible) {
-    layout.buildings.forEach((b) => {
+  layout.buildings.forEach((b) => {
       const [bx, , bz] = b.position
       const f = b.facing
       const totalH = b.floors * b.floorHeight
@@ -482,8 +478,7 @@ export function buildWorldPhysicsData(
         localBoxToWorld(`${b.id}-furn-bed`, bx, bz, f, -4.45, -2.15, 3.2, 4.0, 2.25, 4.55, 'interior'),
         localBoxToWorld(`${b.id}-furn-wardrobe`, bx, bz, f, -4.55, -3.7, 3.2, 5.4, 0.55, 2.05, 'interior'),
       )
-    })
-  }
+  })
 
   if (layout.hasGatehouse) {
     const gz = bounds.minZ + 1.5

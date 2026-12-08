@@ -21,7 +21,7 @@ import {
 
 const mokeConfig = ProjectConfigSchema.parse(mokeRaw)
 const layout = buildEstateLayout(mokeConfig)
-const world = buildWorldPhysicsData(true, layout)
+const world = buildWorldPhysicsData(layout)
 
 function createState(x: number, y: number, z: number): CharacterPhysicsState {
   return {
@@ -65,7 +65,7 @@ describe('ProjectConfig & World Physics', () => {
     const sampleConfig = ProjectConfigSchema.parse(sampleRaw)
     expect(sampleConfig.blocks).toHaveLength(3)
     const sampleLayout = buildEstateLayout(sampleConfig)
-    const sampleWorld = buildWorldPhysicsData(true, sampleLayout)
+    const sampleWorld = buildWorldPhysicsData(sampleLayout)
     expect(sampleWorld.colliders.length).toBeGreaterThan(0)
   })
 

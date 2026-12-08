@@ -18,7 +18,7 @@ const mokeRaw: unknown = JSON.parse(
 )
 const mokeConfig = ProjectConfigSchema.parse(mokeRaw)
 const layout = buildEstateLayout(mokeConfig)
-const world = buildWorldPhysicsData(true, layout)
+const world = buildWorldPhysicsData(layout)
 
 function createState(x: number, y: number, z: number): CharacterPhysicsState {
   return {
