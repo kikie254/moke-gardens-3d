@@ -633,6 +633,7 @@ export function resolveZoneLabel(
           ? `${b.name} — Floor ${floor} Stairwell`
           : `${b.name} — Floor ${floor} Concept Circulation`
       }
+      if (!b.subtitle.includes('Show Lobby')) return `${b.name} — Floor 1 Concept Layout`
       if (lz >= 4.85 && lz <= 6.42) return `${b.name} — Unit 101 Balcony`
       if (lx > 4.5) return `${b.name} — 1st Floor Stairwell`
       if (lz < -2.2) return `${b.name} — 1st Floor Corridor`
