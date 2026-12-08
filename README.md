@@ -21,7 +21,7 @@ Interactive browser-based 3D architectural showroom and sales platform built wit
   - Quality-gated `N8AO`, `Bloom`, `Vignette`, `SMAA`, `MeshReflectorMaterial` lobby floors, time-of-day procedural IBL `Environment`, Rayleigh sky dome, and optional Draco/KTX2 GLTF block overrides (`blocks[].modelUrl`).
 
 ## Run Locally
-Requires **Node.js >= 20**.
+Requires **Node.js >= 22.12.0** (matches the package engine constraint and CI runtime).
 
 ```bash
 npm install
