@@ -61,7 +61,35 @@ export default function PlayerAvatar() {
       <group ref={bodyRef}>
         {/* Head & Neck */}
         <mesh position={[0, 1.6, 0]} castShadow>
-          <sphereGeometry args={[0.115, 14, 14]} />
+          <sphereGeometry args={[0.115, 24, 18]} />
+          <meshStandardMaterial color="#9e6d4b" roughness={0.72} />
+        </mesh>
+        <mesh position={[-0.042, 1.62, 0.102]}>
+          <sphereGeometry args={[0.018, 10, 8]} />
+          <meshStandardMaterial color="#f0e6d9" roughness={0.5} />
+        </mesh>
+        <mesh position={[0.042, 1.62, 0.102]}>
+          <sphereGeometry args={[0.018, 10, 8]} />
+          <meshStandardMaterial color="#f0e6d9" roughness={0.5} />
+        </mesh>
+        <mesh position={[-0.042, 1.62, 0.117]}>
+          <sphereGeometry args={[0.009, 8, 6]} />
+          <meshStandardMaterial color="#201a17" roughness={0.4} />
+        </mesh>
+        <mesh position={[0.042, 1.62, 0.117]}>
+          <sphereGeometry args={[0.009, 8, 6]} />
+          <meshStandardMaterial color="#201a17" roughness={0.4} />
+        </mesh>
+        <mesh position={[0, 1.565, 0.112]}>
+          <sphereGeometry args={[0.022, 10, 8]} />
+          <meshStandardMaterial color="#9e6d4b" roughness={0.72} />
+        </mesh>
+        <mesh position={[-0.112, 1.59, 0]}>
+          <sphereGeometry args={[0.025, 10, 8]} />
+          <meshStandardMaterial color="#9e6d4b" roughness={0.72} />
+        </mesh>
+        <mesh position={[0.112, 1.59, 0]}>
+          <sphereGeometry args={[0.025, 10, 8]} />
           <meshStandardMaterial color="#9e6d4b" roughness={0.72} />
         </mesh>
         <mesh position={[0, 1.47, 0]}>
@@ -75,7 +103,7 @@ export default function PlayerAvatar() {
 
         {/* Smart Casual Jacket / Torso */}
         <mesh position={[0, 1.24, 0]} castShadow>
-          <cylinderGeometry args={[0.175, 0.14, 0.45, 12]} />
+          <cylinderGeometry args={[0.18, 0.145, 0.45, 20]} />
           <meshStandardMaterial color="#2a4354" roughness={0.72} />
         </mesh>
         <mesh position={[0, 0.96, 0]} castShadow>
@@ -102,7 +130,7 @@ export default function PlayerAvatar() {
         {/* Left Leg */}
         <group position={[-0.085, 0.89, 0]} ref={leftLegRef}>
           <mesh position={[0, -0.42, 0]} castShadow>
-            <cylinderGeometry args={[0.06, 0.046, 0.82, 8]} />
+            <cylinderGeometry args={[0.061, 0.043, 0.82, 12]} />
             <meshStandardMaterial color="#24292e" roughness={0.85} />
           </mesh>
           <mesh position={[0, -0.84, 0.035]}>
