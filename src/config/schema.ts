@@ -208,7 +208,7 @@ export const ProjectConfigSchema = z
         })
         return
       }
-      if (unit.floor >= block.floors) {
+      if (unit.floor > block.floors) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['units', idx, 'floor'],
