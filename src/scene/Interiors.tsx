@@ -81,6 +81,158 @@ function StepFlight({
       >
         <boxGeometry args={[0.06, 0.05, len + 0.2]} />
       </mesh>
+
+      {/* ==================== SHOW-APARTMENT DETAIL PASS ====================
+          Layered furnishing details improve scale and material readability.
+          These details stay inside the existing 1-bedroom shell; they do not
+          imply that unmeasured 2BR/3BR/penthouse plans have been verified. */}
+      {/* Upholstered sofa seat pads, back cushions and accent pillows */}
+      {[
+        [3.45, 3.69, 1.45, 0.56, 0.13, 0.62],
+        [3.45, 3.69, 2.12, 0.56, 0.13, 0.62],
+        [3.45, 3.69, 2.79, 0.56, 0.13, 0.62],
+      ].map(([x, y, z, sx, sy, sz], idx) => (
+        <mesh key={`sofa-seat-${idx}`} position={[x, y, wz(z)]} castShadow>
+          <boxGeometry args={[sx, sy, sz]} />
+          <meshStandardMaterial color="#aeb5a9" roughness={0.96} />
+        </mesh>
+      ))}
+      {[
+        [3.78, 3.93, 1.55, -0.12],
+        [3.78, 3.93, 2.55, 0.12],
+      ].map(([x, y, z, tilt], idx) => (
+        <mesh key={`sofa-pillow-${idx}`} position={[x, y, wz(z)]} rotation={[0, 0, tilt]}>
+          <boxGeometry args={[0.16, 0.42, 0.48]} />
+          <meshStandardMaterial color={idx === 0 ? "#c7a77e" : "#e3ddd1"} roughness={0.98} />
+        </mesh>
+      ))}
+      {/* Coffee table styling: tray, books and ceramic vase */}
+      <mesh position={[2.52, 3.53, wz(2.1)]} castShadow>
+        <boxGeometry args={[0.34, 0.035, 0.52]} />
+        <meshStandardMaterial color="#3b3028" roughness={0.42} />
+      </mesh>
+      <mesh position={[2.48, 3.58, wz(2.04)]}>
+        <boxGeometry args={[0.22, 0.035, 0.28]} />
+        <meshStandardMaterial color="#e6dfd2" roughness={0.85} />
+      </mesh>
+      <mesh position={[2.68, 3.68, wz(2.2)]}>
+        <cylinderGeometry args={[0.075, 0.11, 0.2, 12]} />
+        <meshStandardMaterial color="#b58d69" roughness={0.72} />
+      </mesh>
+      <mesh position={[2.68, 3.82, wz(2.2)]}>
+        <sphereGeometry args={[0.12, 10, 8]} />
+        <meshStandardMaterial color="#627a61" roughness={0.9} />
+      </mesh>
+      {/* Kitchen realism: inset sink, mixer tap, hob and under-cabinet strip */}
+      <mesh position={[0.2, 4.095, wz(-1.68)]}>
+        <boxGeometry args={[0.48, 0.025, 0.34]} />
+        <meshStandardMaterial color="#65747a" metalness={0.78} roughness={0.24} />
+      </mesh>
+      <mesh position={[0.2, 4.22, wz(-1.52)]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[0.095, 0.018, 8, 18, Math.PI]} />
+        <meshStandardMaterial color="#aeb8bd" metalness={0.86} roughness={0.2} />
+      </mesh>
+      <mesh position={[1.0, 4.095, wz(-1.68)]}>
+        <boxGeometry args={[0.42, 0.025, 0.34]} />
+        <meshStandardMaterial color="#242a2d" roughness={0.26} />
+      </mesh>
+      {[0.88, 1.12].map((x) => (
+        <mesh key={`hob-ring-${x}`} position={[x, 4.112, wz(-1.68)]}>
+          <cylinderGeometry args={[0.075, 0.075, 0.012, 18]} />
+          <meshStandardMaterial color="#aab0b2" metalness={0.72} roughness={0.25} />
+        </mesh>
+      ))}
+      <mesh position={[0.65, 4.62, wz(-1.67)]}>
+        <boxGeometry args={[1.5, 0.035, 0.025]} />
+        <meshStandardMaterial color="#ffe0a8" emissive="#ffd18a" emissiveIntensity={0.85} />
+      </mesh>
+      {/* Bedroom: layered duvet, two pillows, bedside tables and warm lamps */}
+      <mesh position={[-3.3, 3.69, wz(3.28)]} castShadow>
+        <boxGeometry args={[1.78, 0.13, 1.52]} />
+        <meshStandardMaterial color="#f4f0e8" roughness={0.98} />
+      </mesh>
+      {[-3.78, -2.82].map((x, idx) => (
+        <mesh key={`bed-pillow-${idx}`} position={[x, 3.79, wz(2.55)]} rotation={[0.08, 0, idx ? -0.04 : 0.04]}>
+          <boxGeometry args={[0.72, 0.16, 0.42]} />
+          <meshStandardMaterial color={idx ? "#d6c8b6" : "#f8f5ee"} roughness={0.98} />
+        </mesh>
+      ))}
+      {[-4.45, -2.15].map((x, idx) => (
+        <group key={`bedside-${idx}`} position={[x, 0, wz(3.35)]}>
+          <mesh position={[0, 3.48, 0]} castShadow>
+            <boxGeometry args={[0.42, 0.42, 0.48]} />
+            <meshStandardMaterial color="#735038" roughness={0.58} />
+          </mesh>
+          <mesh position={[0, 3.74, 0]}>
+            <cylinderGeometry args={[0.075, 0.11, 0.18, 12]} />
+            <meshStandardMaterial color="#d9c6a6" roughness={0.8} />
+          </mesh>
+          <pointLight position={[0, 4.02, 0]} color="#ffd7a1" intensity={0.28 + nightFactor * 0.42} distance={2.2} />
+        </group>
+      ))}
+      {/* Bathroom: WC pan/cistern, shower tray, rainfall head and towel rail */}
+      <mesh position={[-1.25, 3.42, wz(-1.25)]}>
+        <boxGeometry args={[0.48, 0.18, 0.62]} />
+        <meshStandardMaterial color="#f4f3ef" roughness={0.22} />
+      </mesh>
+      <mesh position={[-1.25, 3.64, wz(-1.25)]}>
+        <sphereGeometry args={[0.24, 16, 10]} />
+        <meshStandardMaterial color="#f8f7f3" roughness={0.18} />
+      </mesh>
+      <mesh position={[-1.25, 3.82, wz(-1.52)]}>
+        <boxGeometry args={[0.44, 0.48, 0.16]} />
+        <meshStandardMaterial color="#f2f1ed" roughness={0.22} />
+      </mesh>
+      <mesh position={[-3.85, 5.22, wz(-1.0)]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.16, 0.16, 0.035, 20]} />
+        <meshStandardMaterial color="#c2c9cc" metalness={0.84} roughness={0.18} />
+      </mesh>
+      <mesh position={[-3.85, 4.9, wz(-1.0)]}>
+        <cylinderGeometry args={[0.018, 0.018, 0.55, 8]} />
+        <meshStandardMaterial color="#b7c0c4" metalness={0.82} roughness={0.2} />
+      </mesh>
+      <mesh position={[-1.9, 4.35, wz(-2.08)]}>
+        <boxGeometry args={[0.58, 0.12, 0.025]} />
+        <meshStandardMaterial color="#d8d0c3" roughness={0.96} />
+      </mesh>
+      {/* Living-room greenery and restrained wall art */}
+      <mesh position={[4.18, 3.45, wz(4.12)]}>
+        <cylinderGeometry args={[0.18, 0.22, 0.34, 12]} />
+        <meshStandardMaterial color="#8b6c50" roughness={0.86} />
+      </mesh>
+      {[0, 1, 2, 3].map((idx) => (
+        <mesh key={`plant-leaf-${idx}`} position={[4.18 + Math.cos(idx * Math.PI / 2) * 0.13, 3.78 + (idx % 2) * 0.08, wz(4.12 + Math.sin(idx * Math.PI / 2) * 0.13)]} rotation={[0.2, idx * Math.PI / 2, 0.38]}>
+          <sphereGeometry args={[0.14, 8, 8]} />
+          <meshStandardMaterial color="#60785d" roughness={0.95} />
+        </mesh>
+      ))}
+      <mesh position={[-0.22, 5.12, wz(3.75)]}>
+        <boxGeometry args={[0.045, 0.88, 0.62]} />
+        <meshStandardMaterial color="#8c694c" roughness={0.82} />
+      </mesh>
+      <mesh position={[-0.19, 5.12, wz(3.75)]}>
+        <boxGeometry args={[0.018, 0.72, 0.46]} />
+        <meshStandardMaterial color="#d8c6a8" roughness={0.95} />
+      </mesh>
+      {/* Ceiling downlights and cove-like warm perimeter illumination */}
+      {[-3.6, -1.0, 1.6, 3.8].map((x, idx) => (
+        <group key={`ceiling-detail-${idx}`} position={[x, 5.88, wz(0.8)]}>
+          <mesh>
+            <cylinderGeometry args={[0.075, 0.075, 0.025, 16]} />
+            <meshStandardMaterial color="#fff4dc" emissive="#ffd69b" emissiveIntensity={1.1 + nightFactor * 1.4} />
+          </mesh>
+          {enableInteriorLights && <pointLight position={[0, -0.12, 0]} color="#ffe2bd" intensity={0.22 + nightFactor * 0.35} distance={3.2} />}
+        </group>
+      ))}
+      {/* Balcony planter and soft outdoor seating detail */}
+      <mesh position={[0.35, 3.38, wz(5.82)]}>
+        <boxGeometry args={[0.42, 0.28, 0.38]} />
+        <meshStandardMaterial color="#927354" roughness={0.9} />
+      </mesh>
+      <mesh position={[0.35, 3.66, wz(5.82)]}>
+        <sphereGeometry args={[0.2, 10, 8]} />
+        <meshStandardMaterial color="#647d5e" roughness={0.95} />
+      </mesh>
     </group>
   )
 }
