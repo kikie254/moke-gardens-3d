@@ -448,7 +448,7 @@ export function buildWorldPhysicsData(layout: EstateLayoutData): WorldPhysicsDat
         localBoxToWorld(`${b.id}-gf-reception`, bx, bz, f, -5.65, -3.25, 0.22, 1.35, 0.44, 1.31, 'interior'),
         localBoxToWorld(`${b.id}-gf-lounge`, bx, bz, f, 2.675, 3.725, 0.22, 1.0, 0.7, 2.9, 'interior'),
         localBoxToWorld(`${b.id}-gf-lift-core`, bx, bz, f, -6.9, -3.4, 0.22, 3.2, -4.85, -3.4, 'interior'),
-        localBoxToWorld(`${b.id}-stair-spine`, bx, bz, f, 6.14, 6.36, 0.22, totalH + 0.5, -1.2, 2.6, 'interior'),
+        localBoxToWorld(`${b.id}-stair-spine`, bx, bz, f, 6.14, 6.36, 0.22, 3.2, -1.2, 2.6, 'interior'),
         localBoxToWorld(`${b.id}-top-guardrail`, bx, bz, f, 4.65, 6.25, 3.2, 4.3, -1.26, -1.08, 'interior'),
         localBoxToWorld(`${b.id}-slab-main`, bx, bz, f, -8.25, 4.65, 2.98, 3.2, -4.85, 4.85, 'interior'),
         localBoxToWorld(`${b.id}-slab-land`, bx, bz, f, 4.65, 8.25, 2.98, 3.2, -4.85, -1.2, 'interior'),
@@ -473,10 +473,10 @@ export function buildWorldPhysicsData(layout: EstateLayoutData): WorldPhysicsDat
         localBoxToWorld(`${b.id}-furn-sofa`, bx, bz, f, 3.15, 4.35, 3.2, 4.1, 1.05, 3.25, 'interior'),
         localBoxToWorld(`${b.id}-furn-table`, bx, bz, f, 2.2, 2.85, 3.2, 3.7, 1.55, 2.65, 'interior'),
         localBoxToWorld(`${b.id}-furn-kitchen`, bx, bz, f, -0.2, 1.55, 3.2, 4.2, -2.15, -1.35, 'interior'),
-        localBoxToWorld(`${b.id}-furn-fridge`, bx, bz, f, 1.28, 1.96, 3.2, 5.2, -2.15, -1.35, 'interior'),
+        localBoxToWorld(`${b.id}-furn-fridge`, bx, bz, f, 1.06, 1.74, 3.2, 5.2, -2.15, -1.35, 'interior'),
         localBoxToWorld(`${b.id}-furn-dining`, bx, bz, f, -0.1, 1.05, 3.2, 4.1, 3.3, 4.4, 'interior'),
         localBoxToWorld(`${b.id}-furn-bed`, bx, bz, f, -4.45, -2.15, 3.2, 4.0, 2.25, 4.55, 'interior'),
-        localBoxToWorld(`${b.id}-furn-wardrobe`, bx, bz, f, -4.55, -3.7, 3.2, 5.4, 0.55, 2.05, 'interior'),
+        localBoxToWorld(`${b.id}-furn-wardrobe`, bx, bz, f, -4.58, -3.92, 3.2, 5.4, 0.55, 2.05, 'interior'),
       )
   })
 
