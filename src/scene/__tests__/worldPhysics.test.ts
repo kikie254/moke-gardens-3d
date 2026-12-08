@@ -146,7 +146,7 @@ describe('ProjectConfig & World Physics', () => {
       { name: 'entrance', pos: [0, 0.05, -37] },
     ]
     for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
-      for (const spot of ['lobby', 'unit-101', 'balcony'] as const) {
+      for (const spot of ['lobby', 'corridor', 'unit-101', 'living-room', 'dining-area', 'kitchen', 'bedroom', 'bathroom', 'balcony'] as const) {
         const s = getBuildingInteriorSpawn(b, spot)
         spawns.push({ name: `${b.id}-${spot}`, pos: s.pos })
       }
