@@ -69,6 +69,23 @@ describe('ProjectConfig & World Physics', () => {
     expect(sampleWorld.colliders.length).toBeGreaterThan(0)
   })
 
+  it('rejects duplicate identifiers and units assigned beyond a block floor count', () => {
+    const duplicateBlock = structuredClone(mokeRaw) as typeof mokeRaw
+    duplicateBlock.blocks[1].id = duplicateBlock.blocks[0].id
+    expect(() => ProjectConfigSchema.parse(duplicateBlock)).toThrow(/Duplicate block id/)
+
+    const duplicateUnit = structuredClone(mokeRaw) as typeof mokeRaw
+    duplicateUnit.units[1].id = duplicateUnit.units[0].id
+    expect(() => ProjectConfigSchema.parse(duplicateUnit)).toThrow(/Duplicate unit id/)
+
+    const invalidFloor = structuredClone(mokeRaw) as typeof mokeRaw
+    const unit = invalidFloor.units[0]
+    const block = invalidFloor.blocks.find((item) => item.id === unit.blockId)
+    if (!block) throw new Error('Test fixture unit has no matching block')
+    unit.floor = block.floors
+    expect(() => ProjectConfigSchema.parse(invalidFloor)).toThrow(/outside block/)
+  })
+
   it('allows unobstructed walking around the exterior of all 6 buildings', () => {
     for (const b of layout.buildings) {
       const [bx, , bz] = b.position
