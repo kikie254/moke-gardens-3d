@@ -47,8 +47,6 @@ function LoadedGltf({
 }) {
   const gl = useThree((state) => state.gl)
 
-  const gl = useThree((state) => state.gl)
-
   const gltf = useLoader(GLTFLoader, modelUrl, (loader) => {
     let ktx2 = ktx2Loaders.get(gl)
     if (!ktx2) {
