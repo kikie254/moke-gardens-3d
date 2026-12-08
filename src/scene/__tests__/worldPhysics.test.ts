@@ -82,7 +82,7 @@ describe('ProjectConfig & World Physics', () => {
     const unit = invalidFloor.units[0]
     const block = invalidFloor.blocks.find((item) => item.id === unit.blockId)
     if (!block) throw new Error('Test fixture unit has no matching block')
-    unit.floor = block.floors
+    unit.floor = block.floors + 1
     expect(() => ProjectConfigSchema.parse(invalidFloor)).toThrow(/outside block/)
   })
 
