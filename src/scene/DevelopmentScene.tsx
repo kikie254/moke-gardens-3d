@@ -1,6 +1,7 @@
 import React, { Component, useMemo } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { PerspectiveCamera } from '@react-three/drei'
+import { UnitConfig } from '../config/schema'
 import { EstateLayoutData } from './estateLayout'
 import * as THREE from 'three'
 import Buildings from './Buildings'
@@ -25,14 +26,19 @@ export interface SceneLayers {
 
 interface DevelopmentSceneProps {
   layout: EstateLayoutData
+  units: UnitConfig[]
+  showStatusOverlay: boolean
+  selectedUnitId: string | null
   hour: number
   layers: SceneLayers
   navMode: NavMode
   viewpoint: ViewpointRequest | null
   selectedBuildingId: string
   mouseSensitivity: number
+  prefersReducedMotion?: boolean
   walkInputRef: React.MutableRefObject<WalkInput>
   onSelectBuilding?: (id: string) => void
+  onSelectUnit?: (unit: UnitConfig) => void
   onZoneChange?: (zone: string) => void
   onPointerLockChange?: (locked: boolean) => void
 }
@@ -69,14 +75,19 @@ class SceneErrorBoundary extends Component<
 
 export default function DevelopmentScene({
   layout,
+  units,
+  showStatusOverlay,
+  selectedUnitId,
   hour,
   layers,
   navMode,
   viewpoint,
   selectedBuildingId,
   mouseSensitivity,
+  prefersReducedMotion = false,
   walkInputRef,
   onSelectBuilding,
+  onSelectUnit,
   onZoneChange,
   onPointerLockChange,
 }: DevelopmentSceneProps) {
@@ -114,9 +125,13 @@ export default function DevelopmentScene({
         {layers.buildings && (
           <Buildings
             layout={layout}
+            units={units}
+            showStatusOverlay={showStatusOverlay}
+            selectedUnitId={selectedUnitId}
             nightFactor={nightFactor}
-            selectedBuildingId={navMode === 'inspect' ? selectedBuildingId : null}
+            selectedBuildingId={navMode === 'inspect' || selectedUnitId ? selectedBuildingId : null}
             onSelectBuilding={onSelectBuilding}
+            onSelectUnit={onSelectUnit}
           />
         )}
 
@@ -137,6 +152,7 @@ export default function DevelopmentScene({
           selectedBuildingId={selectedBuildingId}
           buildingsVisible={layers.buildings}
           mouseSensitivity={mouseSensitivity}
+          prefersReducedMotion={prefersReducedMotion}
           walkInputRef={walkInputRef}
           onZoneChange={onZoneChange}
           onPointerLockChange={onPointerLockChange}

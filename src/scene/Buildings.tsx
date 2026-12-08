@@ -1,15 +1,26 @@
 import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
+import { UnitConfig } from '../config/schema'
 import { BuildingSpec, EstateLayoutData } from './estateLayout'
 import { getBuildingSignTexture, getMaterialLibrary } from './materials'
 
 const LazyInteriors = lazy(() => import('./Interiors'))
 
+const STATUS_COLORS: Record<UnitConfig['status'], string> = {
+  available: '#2fa36b',
+  reserved: '#d99b38',
+  sold: '#b84a45',
+}
+
 interface BuildingsProps {
   layout: EstateLayoutData
+  units: UnitConfig[]
+  showStatusOverlay: boolean
+  selectedUnitId: string | null
   nightFactor: number // 0 = full day, 1 = full night
   selectedBuildingId?: string | null
   onSelectBuilding?: (id: string) => void
+  onSelectUnit?: (unit: UnitConfig) => void
 }
 
 interface InstanceTransform {
@@ -37,15 +48,23 @@ function populateInstances(
 
 function ApartmentBlockBody({
   spec,
+  blockUnits,
+  showStatusOverlay,
+  selectedUnitId,
   nightFactor,
   isSelected,
   onSelect,
+  onSelectUnit,
   materials,
 }: {
   spec: BuildingSpec
+  blockUnits: UnitConfig[]
+  showStatusOverlay: boolean
+  selectedUnitId: string | null
   nightFactor: number
   isSelected: boolean
   onSelect?: (id: string) => void
+  onSelectUnit?: (unit: UnitConfig) => void
   materials: {
     stone: THREE.MeshStandardMaterial
     concrete: THREE.MeshStandardMaterial
@@ -57,6 +76,12 @@ function ApartmentBlockBody({
   const totalHeight = spec.floors * spec.floorHeight
   const f = spec.facing
   const wz = (lz: number) => f * lz
+  const blockStatusColor = useMemo(() => {
+    if (blockUnits.some((u) => u.status === 'available')) return STATUS_COLORS.available
+    if (blockUnits.some((u) => u.status === 'reserved')) return STATUS_COLORS.reserved
+    if (blockUnits.length > 0) return STATUS_COLORS.sold
+    return '#e5c185'
+  }, [blockUnits])
 
   const signTexture = useMemo(
     () =>
@@ -378,13 +403,46 @@ function ApartmentBlockBody({
         </group>
       ))}
 
-      {/* Subtle architectural selection highlight ring on ground */}
-      {isSelected && (
+      {/* Subtle architectural selection or status highlight ring on ground */}
+      {(isSelected || showStatusOverlay) && (
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
-          <ringGeometry args={[10.4, 10.9, 48]} />
-          <meshBasicMaterial color="#e5c185" transparent opacity={0.75} />
+          <ringGeometry args={[10.4, 10.95, 48]} />
+          <meshBasicMaterial
+            color={showStatusOverlay ? blockStatusColor : '#e5c185'}
+            transparent
+            opacity={isSelected ? 0.9 : 0.68}
+          />
         </mesh>
       )}
+
+      {/* Availability unit markers along courtyard facade */}
+      {showStatusOverlay &&
+        blockUnits.map((unit, idx) => {
+          const y = Math.min(totalHeight - 0.9, 1.8 + unit.floor * spec.floorHeight)
+          const xOffset =
+            blockUnits.length === 1
+              ? 0
+              : ((idx / Math.max(1, blockUnits.length - 1)) - 0.5) * (spec.width * 0.65)
+          const isUnitSelected = unit.id === selectedUnitId
+          return (
+            <mesh
+              key={unit.id}
+              position={[xOffset, y, wz(spec.depth / 2 + 1.35)]}
+              onClick={(e) => {
+                e.stopPropagation()
+                onSelectUnit?.(unit)
+              }}
+            >
+              <boxGeometry args={[isUnitSelected ? 1.55 : 1.15, isUnitSelected ? 0.68 : 0.5, 0.24]} />
+              <meshStandardMaterial
+                color={STATUS_COLORS[unit.status]}
+                emissive={STATUS_COLORS[unit.status]}
+                emissiveIntensity={isUnitSelected ? 1.4 : 0.6}
+                roughness={0.3}
+              />
+            </mesh>
+          )
+        })}
     </group>
   )
 }
@@ -478,9 +536,13 @@ function Gatehouse({
 
 export default function Buildings({
   layout,
+  units,
+  showStatusOverlay,
+  selectedUnitId,
   nightFactor,
   selectedBuildingId,
   onSelectBuilding,
+  onSelectUnit,
 }: BuildingsProps) {
   const slabBandRef = useRef<THREE.InstancedMesh>(null)
   const balconySlabRef = useRef<THREE.InstancedMesh>(null)
@@ -667,9 +729,13 @@ export default function Buildings({
         <ApartmentBlockBody
           key={spec.id}
           spec={spec}
+          blockUnits={units.filter((u) => u.blockId === spec.id)}
+          showStatusOverlay={showStatusOverlay}
+          selectedUnitId={selectedUnitId}
           nightFactor={nightFactor}
           isSelected={selectedBuildingId === spec.id}
           onSelect={onSelectBuilding}
+          onSelectUnit={onSelectUnit}
           materials={materials}
         />
       ))}

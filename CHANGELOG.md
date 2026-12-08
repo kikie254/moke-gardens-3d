@@ -18,3 +18,13 @@ All notable changes to this project will be documented in this file.
 - Added `src/config/ProjectContext.tsx` (`ProjectProvider`, `useProject()`) loading `?project=<id>` (default `moke-gardens`) with an actionable validation/load error screen.
 - Extracted all Moke Gardens data out of `estateLayout.ts`, `Buildings.tsx`, and `App.tsx` into `public/projects/moke-gardens.json`, keeping pure procedural layout & physics generation in `buildEstateLayout` / `buildWorldPhysicsData`.
 - Added `public/projects/sample-estate.json` (3-block estate), SVG logos/poster, floorplan SVGs in `public/floorplans/`, and `docs/NEW_PROJECT.md`.
+
+### Phase 3: Sales features
+- Added Unit Explorer panel (`src/ui/UnitPanel.tsx`) with type, status, and price filters, floor plan previews, specs, status badges, and camera fly-to on unit selection.
+- Added 3D status colouring overlay and clickable floor-level unit markers on building facades (`src/scene/Buildings.tsx`).
+- Added Lead Capture & WhatsApp integration (`src/ui/LeadForm.tsx`, `src/services/leads.ts`) posting to `VITE_LEADS_ENDPOINT` with `mailto:` fallback and warning log when unset.
+- Added interactive Payment-Plan Calculator (`src/utils/paymentPlan.ts`) computing deposit, loan amount, and monthly instalment.
+- Added Guided Tour mode (`src/ui/TourOverlay.tsx`) with smooth camera flythroughs (`src/scene/CameraController.tsx`), captions, pause/resume, and next/previous controls.
+- Added deep-link URL hash persistence (`#unit=`, `#view=`, `#time=`) in `src/utils/deepLinks.ts` with a Copy link action.
+- Added M-Pesa STK Push payment stub (`PaymentProvider`, `MpesaStkProvider` in `src/services/payments.ts`) and backend contract docs (`docs/MPESA.md`).
+- Added pluggable analytics wrapper (`src/services/analytics.ts`) with optional Plausible support and unit tests (`src/utils/__tests__/salesUtils.test.ts`).

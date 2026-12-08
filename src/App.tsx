@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Sun,
   Moon,
@@ -17,17 +17,25 @@ import {
   Eye,
   DoorOpen,
   MapPin,
+  Home,
+  Play,
 } from 'lucide-react'
 import DevelopmentScene, { SceneLayers } from './scene/DevelopmentScene'
 import { computeLighting } from './scene/LightingAndSky'
 import { useProject } from './config/ProjectContext'
+import { UnitConfig } from './config/schema'
 import {
   NavMode,
   ViewpointPreset,
   ViewpointRequest,
   WalkInput,
 } from './scene/CameraController'
+import { track } from './services/analytics'
+import { buildHashState, parseHashState } from './utils/deepLinks'
 import VirtualJoystick from './ui/VirtualJoystick'
+import UnitPanel from './ui/UnitPanel'
+import LeadForm from './ui/LeadForm'
+import TourOverlay from './ui/TourOverlay'
 
 const TIME_PRESETS = [
   { label: 'Early Morning', hour: 6.25, icon: Sunrise },
@@ -37,6 +45,15 @@ const TIME_PRESETS = [
   { label: 'Night', hour: 21.5, icon: Moon },
 ] as const
 
+const VALID_VIEW_PRESETS = new Set<ViewpointPreset>([
+  'aerial',
+  'courtyard',
+  'entrance',
+  'jacaranda-lobby',
+  'unit-101',
+  'balcony',
+])
+
 function formatHour(hour: number): string {
   const h = Math.floor(hour)
   const m = Math.round((hour - h) * 60)
@@ -45,16 +62,61 @@ function formatHour(hour: number): string {
 
 export default function App() {
   const { project, layout } = useProject()
+  const initialHash = useMemo(
+    () =>
+      typeof window !== 'undefined'
+        ? parseHashState(window.location.hash)
+        : {},
+    [],
+  )
+
+  const initialUnit = useMemo(
+    () =>
+      initialHash.unitId
+        ? project.units.find((u) => u.id === initialHash.unitId) ?? null
+        : null,
+    [initialHash.unitId, project.units],
+  )
+
   const firstExplorableBlock = layout.buildings.find((b) => b.hasExplorableInterior)
   const defaultBuildingId =
-    firstExplorableBlock?.id ?? layout.buildings[0]?.id ?? ''
+    initialUnit?.blockId ??
+    firstExplorableBlock?.id ??
+    layout.buildings[0]?.id ??
+    ''
 
-  const [hour, setHour] = useState(project.defaultHour)
+  const [hour, setHour] = useState(initialHash.time ?? project.defaultHour)
   const [navMode, setNavMode] = useState<NavMode>('aerial')
   const [selectedBuildingId, setSelectedBuildingId] = useState(defaultBuildingId)
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(
+    initialUnit?.id ?? null,
+  )
+  const [showStatusOverlay, setShowStatusOverlay] = useState(false)
   const [mouseSensitivity, setMouseSensitivity] = useState(1.0)
-  const [panelOpen, setPanelOpen] = useState(true)
-  const [viewpoint, setViewpoint] = useState<ViewpointRequest | null>(null)
+  const [panelOpen, setPanelOpen] = useState(false)
+  const [unitsOpen, setUnitsOpen] = useState(Boolean(initialUnit))
+  const [activePreset, setActivePreset] = useState<string | undefined>(
+    initialHash.view,
+  )
+  const [viewpoint, setViewpoint] = useState<ViewpointRequest | null>(() => {
+    if (initialUnit) {
+      return {
+        customTarget: {
+          position: initialUnit.viewpoint.position,
+          target: initialUnit.viewpoint.target,
+        },
+        nonce: 1,
+      }
+    }
+    if (
+      initialHash.view &&
+      VALID_VIEW_PRESETS.has(initialHash.view as ViewpointPreset)
+    ) {
+      return { preset: initialHash.view as ViewpointPreset, nonce: 1 }
+    }
+    return null
+  })
+
   const [zoneLabel, setZoneLabel] = useState(`${project.name} Grounds`)
   const [pointerLocked, setPointerLocked] = useState(false)
   const [layers, setLayers] = useState<SceneLayers>({
@@ -64,6 +126,17 @@ export default function App() {
     roads: true,
     pedestrians: true,
   })
+
+  // Guided tour state
+  const [tourActive, setTourActive] = useState(false)
+  const [tourIndex, setTourIndex] = useState(0)
+  const [tourPaused, setTourPaused] = useState(false)
+
+  // Enquiry / Reservation modal state
+  const [enquiryModal, setEnquiryModal] = useState<{
+    unit: UnitConfig | null
+    mode: 'enquiry' | 'reserve'
+  } | null>(null)
 
   const walkInputRef = useRef<WalkInput>({
     moveX: 0,
@@ -76,10 +149,67 @@ export default function App() {
   const isNight = lighting.phaseLabel === 'NIGHT'
   const isWalkMode = navMode === 'first-person' || navMode === 'third-person'
 
+  // Sync deep-link state to URL hash
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const nextHash = buildHashState({
+      unitId: selectedUnitId ?? undefined,
+      view: activePreset,
+      time: hour,
+    })
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(null, '', nextHash || window.location.pathname + window.location.search)
+    }
+  }, [selectedUnitId, activePreset, hour])
+
+  const applyTourStop = useCallback(
+    (idx: number) => {
+      const stop = project.tour[idx]
+      if (!stop) return
+      setNavMode('aerial')
+      setSelectedUnitId(null)
+      if (stop.blockId) setSelectedBuildingId(stop.blockId)
+      if (typeof stop.hour === 'number') setHour(stop.hour)
+      setViewpoint((prev) => ({
+        customTarget: {
+          position: stop.position,
+          target: stop.target,
+        },
+        nonce: (prev?.nonce ?? 0) + 1,
+      }))
+    },
+    [project.tour],
+  )
+
+  const startTour = useCallback(() => {
+    if (project.tour.length === 0) return
+    setTourActive(true)
+    setTourPaused(false)
+    setTourIndex(0)
+    setPanelOpen(false)
+    setUnitsOpen(false)
+    applyTourStop(0)
+    track('tour_started', { projectId: project.id })
+  }, [applyTourStop, project.id, project.tour.length])
+
+  useEffect(() => {
+    if (!tourActive || tourPaused || project.tour.length === 0) return
+    const currentStop = project.tour[tourIndex]
+    const ms = Math.max(2000, (currentStop?.duration ?? 5) * 1000)
+    const timer = window.setTimeout(() => {
+      const nextIdx = (tourIndex + 1) % project.tour.length
+      setTourIndex(nextIdx)
+      applyTourStop(nextIdx)
+    }, ms)
+    return () => window.clearTimeout(timer)
+  }, [tourActive, tourPaused, tourIndex, project.tour, applyTourStop])
+
   const toggleLayer = (key: keyof SceneLayers) =>
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
 
   const jumpToViewpoint = (preset: ViewpointPreset) => {
+    setTourActive(false)
+    setActivePreset(preset)
     if (
       preset === 'jacaranda-lobby' ||
       preset === 'unit-101' ||
@@ -93,9 +223,45 @@ export default function App() {
   }
 
   const handleSelectBuilding = (id: string) => {
+    setTourActive(false)
     setSelectedBuildingId(id)
     if (navMode === 'aerial') {
       setNavMode('inspect')
+    }
+  }
+
+  const handleSelectUnit = (unit: UnitConfig | null) => {
+    setTourActive(false)
+    if (!unit) {
+      setSelectedUnitId(null)
+      return
+    }
+    setSelectedUnitId(unit.id)
+    setSelectedBuildingId(unit.blockId)
+    setActivePreset(unit.viewpoint.preset)
+    setNavMode('aerial')
+    setViewpoint((prev) => ({
+      customTarget: {
+        position: unit.viewpoint.position,
+        target: unit.viewpoint.target,
+      },
+      nonce: (prev?.nonce ?? 0) + 1,
+    }))
+    track('unit_viewed', {
+      projectId: project.id,
+      unitId: unit.id,
+      unitLabel: unit.label,
+      price: unit.price,
+    })
+  }
+
+  const handleCopyLink = async (): Promise<boolean> => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return false
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -161,10 +327,38 @@ export default function App() {
             </button>
           </div>
 
+          {project.tour.length > 0 && (
+            <button
+              type="button"
+              className={`panel-toggle ${tourActive ? 'active' : ''}`}
+              onClick={() => (tourActive ? setTourActive(false) : startTour())}
+              aria-pressed={tourActive}
+            >
+              <Play size={14} />
+              <span>{tourActive ? 'Stop tour' : 'Tour'}</span>
+            </button>
+          )}
+
           <button
             type="button"
-            className="panel-toggle"
-            onClick={() => setPanelOpen((v) => !v)}
+            className={`panel-toggle ${unitsOpen ? 'active' : ''}`}
+            onClick={() => {
+              setUnitsOpen((v) => !v)
+              setPanelOpen(false)
+            }}
+            aria-expanded={unitsOpen}
+          >
+            <Home size={15} />
+            <span>Units ({project.units.length})</span>
+          </button>
+
+          <button
+            type="button"
+            className={`panel-toggle ${panelOpen ? 'active' : ''}`}
+            onClick={() => {
+              setPanelOpen((v) => !v)
+              setUnitsOpen(false)
+            }}
             aria-label={panelOpen ? 'Hide scene controls' : 'Show scene controls'}
           >
             {panelOpen ? <X size={15} /> : <SlidersHorizontal size={15} />}
@@ -176,6 +370,9 @@ export default function App() {
       <section className="viewer">
         <DevelopmentScene
           layout={layout}
+          units={project.units}
+          showStatusOverlay={showStatusOverlay}
+          selectedUnitId={selectedUnitId}
           hour={hour}
           layers={layers}
           navMode={navMode}
@@ -184,6 +381,11 @@ export default function App() {
           mouseSensitivity={mouseSensitivity}
           walkInputRef={walkInputRef}
           onSelectBuilding={handleSelectBuilding}
+          onSelectUnit={(unit) => {
+            setUnitsOpen(true)
+            setPanelOpen(false)
+            handleSelectUnit(unit)
+          }}
           onZoneChange={setZoneLabel}
           onPointerLockChange={setPointerLocked}
         />
@@ -193,7 +395,7 @@ export default function App() {
           <h1>{project.name}</h1>
           <p>{summarySubtitle}</p>
           {isWalkMode && (
-            <div className="zone-pill">
+            <div className="zone-pill" aria-live="polite">
               <MapPin size={12} />
               <span>{zoneLabel}</span>
             </div>
@@ -205,6 +407,25 @@ export default function App() {
         )}
 
         {isWalkMode && <VirtualJoystick walkInputRef={walkInputRef} />}
+
+        {unitsOpen && (
+          <UnitPanel
+            projectId={project.id}
+            projectName={project.name}
+            currency={project.currency}
+            locale={project.locale}
+            whatsapp={project.contact.whatsapp}
+            blocks={project.blocks}
+            units={project.units}
+            selectedUnitId={selectedUnitId}
+            showStatusOverlay={showStatusOverlay}
+            onToggleStatusOverlay={() => setShowStatusOverlay((v) => !v)}
+            onSelectUnit={handleSelectUnit}
+            onOpenEnquiry={(unit, mode) => setEnquiryModal({ unit, mode })}
+            onCopyLink={handleCopyLink}
+            onClose={() => setUnitsOpen(false)}
+          />
+        )}
 
         {panelOpen && (
           <aside className="control-panel">
@@ -364,16 +585,53 @@ export default function App() {
           </aside>
         )}
 
-        <div className="bottom-note">
-          {navMode === 'aerial'
-            ? 'AERIAL MODE · DRAG TO ORBIT · SCROLL TO ZOOM · CLICK BUILDING TO INSPECT'
-            : navMode === 'inspect'
-              ? 'INSPECT MODE · SELECT ANY BLOCK TO EXAMINE FACADES, BALCONIES & ROOFTOP'
-              : pointerLocked
-                ? 'MOUSE LOCKED · ESC TO RELEASE · WASD MOVE · SHIFT RUN · SPACE JUMP'
-                : 'FREE-ROAM · CLICK FOR POINTER LOCK OR DRAG VIEW · WASD / JOYSTICK MOVE · WALK INSIDE LOBBY 02 & 05'}
-        </div>
+        {tourActive && (
+          <TourOverlay
+            stops={project.tour}
+            currentIndex={tourIndex}
+            paused={tourPaused}
+            onTogglePause={() => setTourPaused((v) => !v)}
+            onPrev={() => {
+              const prevIdx =
+                (tourIndex - 1 + project.tour.length) % project.tour.length
+              setTourIndex(prevIdx)
+              applyTourStop(prevIdx)
+            }}
+            onNext={() => {
+              const nextIdx = (tourIndex + 1) % project.tour.length
+              setTourIndex(nextIdx)
+              applyTourStop(nextIdx)
+            }}
+            onExit={() => setTourActive(false)}
+          />
+        )}
+
+        {!tourActive && (
+          <div className="bottom-note">
+            {navMode === 'aerial'
+              ? 'AERIAL MODE · DRAG TO ORBIT · SCROLL TO ZOOM · CLICK BUILDING TO INSPECT'
+              : navMode === 'inspect'
+                ? 'INSPECT MODE · SELECT ANY BLOCK TO EXAMINE FACADES, BALCONIES & ROOFTOP'
+                : pointerLocked
+                  ? 'MOUSE LOCKED · ESC TO RELEASE · WASD MOVE · SHIFT RUN · SPACE JUMP'
+                  : 'FREE-ROAM · CLICK FOR POINTER LOCK OR DRAG VIEW · WASD / JOYSTICK MOVE · WALK INSIDE LOBBY 02 & 05'}
+          </div>
+        )}
       </section>
+
+      {enquiryModal && (
+        <LeadForm
+          projectId={project.id}
+          projectName={project.name}
+          currency={project.currency}
+          locale={project.locale}
+          contactEmail={project.contact.email}
+          whatsapp={project.contact.whatsapp}
+          unit={enquiryModal.unit}
+          initialMode={enquiryModal.mode}
+          onClose={() => setEnquiryModal(null)}
+        />
+      )}
 
       <footer>{footerLine}</footer>
     </main>
