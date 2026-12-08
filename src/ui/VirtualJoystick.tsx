@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowUp, RotateCcw, Zap } from 'lucide-react'
 import { WalkInput } from '../scene/CameraController'
 
@@ -11,6 +11,7 @@ export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) 
   const knobRef = useRef<HTMLDivElement | null>(null)
   const activePointerRef = useRef<number | null>(null)
   const [sprintOn, setSprintOn] = useState(false)
+  const [stickValue, setStickValue] = useState(0)
 
   const maxRadius = 36
 
@@ -34,16 +35,27 @@ export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) 
       dy = (dy / dist) * maxRadius
     }
     applyKnobTransform(dx, dy)
+    setStickValue(Math.round(Math.min(1, dist / maxRadius) * 100))
     walkInputRef.current.moveX = dx / maxRadius
     walkInputRef.current.moveZ = -dy / maxRadius
   }
 
   const resetStick = () => {
     activePointerRef.current = null
+    setStickValue(0)
     applyKnobTransform(0, 0)
     walkInputRef.current.moveX = 0
     walkInputRef.current.moveZ = 0
   }
+
+  useEffect(() => () => {
+    activePointerRef.current = null
+    applyKnobTransform(0, 0)
+    walkInputRef.current.moveX = 0
+    walkInputRef.current.moveZ = 0
+    walkInputRef.current.sprint = false
+    walkInputRef.current.jump = false
+  }, [walkInputRef])
 
   return (
     <div className="touch-controls" aria-label="Touch movement controls">
@@ -52,7 +64,24 @@ export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) 
         className="joystick-base"
         role="slider"
         aria-label="Movement joystick"
-        aria-valuetext="Move"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={stickValue}
+        aria-valuetext="Movement"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          const step = 0.25
+          if (e.key === 'ArrowUp') walkInputRef.current.moveZ = Math.min(1, walkInputRef.current.moveZ + step)
+          else if (e.key === 'ArrowDown') walkInputRef.current.moveZ = Math.max(-1, walkInputRef.current.moveZ - step)
+          else if (e.key === 'ArrowLeft') walkInputRef.current.moveX = Math.max(-1, walkInputRef.current.moveX - step)
+          else if (e.key === 'ArrowRight') walkInputRef.current.moveX = Math.min(1, walkInputRef.current.moveX + step)
+          else if (e.key === 'Escape' || e.key === ' ') {
+            walkInputRef.current.moveX = 0
+            walkInputRef.current.moveZ = 0
+          } else return
+          e.preventDefault()
+          setStickValue(Math.round(Math.hypot(walkInputRef.current.moveX, walkInputRef.current.moveZ) * 100))
+        }}
         onPointerDown={(e) => {
           e.stopPropagation()
           activePointerRef.current = e.pointerId
@@ -69,7 +98,9 @@ export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) 
           e.stopPropagation()
           resetStick()
         }}
-        onPointerCancel={resetStick}
+        onPointerCancel={(e) => {
+          if (activePointerRef.current === e.pointerId) resetStick()
+        }}
       >
         <div ref={knobRef} className="joystick-knob" />
       </div>
