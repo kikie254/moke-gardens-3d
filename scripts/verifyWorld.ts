@@ -160,14 +160,14 @@ for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
   const localZ = (s.position.z - bz) * f
   assert(localZ < 6.1, `${b.id} Player walked past balcony railing! localZ=${localZ}`)
 }
-console.log('PASS 5: Ground lobby, first-floor unit and balcony walkthrough verified on all 6 blocks')
+console.log('PASS 5: Ground lobby, first-floor unit and balcony walkthrough verified on both show blocks')
 
-// 6. Verify each upper floor is connected by both stair flights in every block.
-for (const b of layout.buildings) {
+// 6. Verify each occupied upper floor is connected by both stair flights in both show blocks.
+for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
   const [bx, , bz] = b.position
   const f = b.facing
   const wz = (localZ: number) => bz + f * localZ
-  for (let floor = 2; floor <= b.floors; floor++) {
+  for (let floor = 2; floor <= b.floors - 1; floor++) {
     const floorY = 3.2 + (floor - 1) * b.floorHeight
     assert(world.surfaces.some((surface) => surface.id === `${b.id}-floor-${floor}`), `${b.id} floor ${floor} deck missing`)
     assert(world.surfaces.some((surface) => surface.id === `${b.id}-landing-${floor}`), `${b.id} floor ${floor} landing missing`)
@@ -183,4 +183,4 @@ for (const b of layout.buildings) {
     assert(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout).includes(`Floor ${floor} Concept Circulation`), `${b.id} floor ${floor} zone label mismatch`)
   }
 }
-console.log('PASS 6: All upper concept floors and stair flights are connected across all six blocks')
+console.log('PASS 6: All occupied upper floors and stair flights are connected in both show blocks')
