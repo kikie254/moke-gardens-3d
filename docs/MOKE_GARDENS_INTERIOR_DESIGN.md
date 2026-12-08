@@ -58,9 +58,11 @@ This document is a design brief, not an approved architectural drawing or a clai
 - Make materials respond differently: timber is not mirror-gloss, upholstery is matte, stone has subtle variation, metal is used selectively and glass has controlled transparency.
 - Provide an accessible reduced-effects mode for mobile devices.
 
-## Critical geometry limitation — do not hide this
+## Current 3D walkthrough scope — do not overstate plan accuracy
 
-The current explorable interior implementation is a fixed lobby/stair/corridor plus one 1-bedroom show apartment in two explorable blocks. It does not yet contain four independently modelled apartment types. The other four blocks are not explorable interiors.
+The six-block walkthrough now provides entry access, a ground-floor lobby, the first-floor concept/show-apartment level, and connected upper-floor circulation decks with stair flights. The Jacaranda Residence and Moke Pavilion retain their furnished 1-bedroom show-unit treatment. The other four blocks use a repeatable concept interior shell and are not verified, room-by-room reproductions of their advertised unit mix.
+
+Upper storeys are intentionally labelled as **concept circulation floors**. Their partitions, bedroom counts, bathroom layouts, balconies, service risers and furniture plans must not be represented as approved architectural layouts until dimensioned drawings are supplied. The shared stair core and floor plates are navigable prototypes, not construction documentation.
 
 The project data currently lists the following unit-size bands:
 - 1-bedroom: 68–70 m²
