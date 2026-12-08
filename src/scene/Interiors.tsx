@@ -352,10 +352,7 @@ export default function Interiors({
       <mesh position={[6.25, 3.1, wz(-3.02)]} material={mats.stairConcrete} castShadow receiveShadow>
         <boxGeometry args={[3.2, 0.2, 3.65]} />
       </mesh>
-      {/* Floor 2 Ceiling slab over Floor 1 */}
-      <mesh position={[0, 6.02, wz(0)]} material={mats.wallPlaster} receiveShadow>
-        <boxGeometry args={[15.8, 0.16, 9.7]} />
-      </mesh>
+      {/* Floor 2's oak slab is the ceiling below; do not overlay it with plaster. */}
 
       {/* ==================== FLOOR 1 CORRIDOR & PARTITIONS (y = 3.20 .. 6.05) ==================== */}
       {/* Stairwell-to-Corridor wall (doorway at lz: -4.1..-1.4) */}
@@ -474,7 +471,7 @@ export default function Interiors({
       <mesh position={[0.65, 5.15, wz(-1.75)]} material={mats.walnutWood} castShadow>
         <boxGeometry args={[1.65, 0.75, 0.38]} />
       </mesh>
-      <mesh position={[1.62, 4.2, wz(-1.75)]} castShadow>
+      <mesh position={[1.4, 4.2, wz(-1.75)]} castShadow>
         <boxGeometry args={[0.68, 1.95, 0.72]} />
         <meshStandardMaterial color="#b5bcc2" metalness={0.65} roughness={0.3} />
       </mesh>
@@ -492,7 +489,7 @@ export default function Interiors({
         <boxGeometry args={[1.88, 0.25, 1.4]} />
         <meshStandardMaterial color="#8c9c8e" roughness={0.9} />
       </mesh>
-      <mesh position={[-4.25, 3.85, wz(1.3)]} material={mats.walnutWood} castShadow>
+      <mesh position={[-4.25, 4.3, wz(1.3)]} material={mats.walnutWood} castShadow>
         <boxGeometry args={[0.65, 2.2, 1.35]} />
       </mesh>
 
@@ -552,6 +549,13 @@ export default function Interiors({
         const stepDepth = 3.8 / 10
         return (
           <group key={`concept-floor-${floor}`}>
+            {/* Per-storey walls match the upper-floor collision boundaries. */}
+            <mesh position={[0, floorY + 1.35, wz(5.025)]} material={mats.wallPlaster} castShadow receiveShadow><boxGeometry args={[16.5, 2.7, 0.35]} /></mesh>
+            <mesh position={[0, floorY + 1.35, wz(-5.025)]} material={mats.wallPlaster} castShadow receiveShadow><boxGeometry args={[16.5, 2.7, 0.35]} /></mesh>
+            <mesh position={[-8.05, floorY + 1.35, 0]} material={mats.wallPlaster} castShadow receiveShadow><boxGeometry args={[0.4, 2.7, 10.25]} /></mesh>
+            <mesh position={[8.05, floorY + 1.35, 0]} material={mats.wallPlaster} castShadow receiveShadow><boxGeometry args={[0.4, 2.7, 10.25]} /></mesh>
+            <mesh position={[4.55, floorY + 1.35, wz(1.725)]} material={mats.wallPlaster} castShadow receiveShadow><boxGeometry args={[0.2, 2.7, 6.25]} /></mesh>
+            <mesh position={[6.25, floorY + 1.35, wz(0.7)]} material={mats.wallPlaster} castShadow receiveShadow><boxGeometry args={[0.22, 2.7, 3.8]} /></mesh>
             <mesh position={[-1.7, floorY - 0.08, 0]} material={mats.oakFloor} receiveShadow>
               <boxGeometry args={[12.3, 0.16, 9.7]} />
             </mesh>
