@@ -117,7 +117,9 @@ describe('ProjectConfig & World Physics', () => {
   it('blocks penetration into solid non-explorable buildings and perimeter walls', () => {
     const s = createState(-25, 0.13, 0)
     walkToward(s, -25, -9, 300)
-    expect(s.position.z).toBeGreaterThan(-3.5)
+    // The player radius keeps the centre 0.30 m outside the facade plane (z = -4.0).
+    expect(s.position.z).toBeGreaterThan(-3.8)
+    expect(s.position.z).toBeLessThan(-3.5)
 
     const w = createState(0, 0, 40)
     walkToward(w, 0, 46, 300)
