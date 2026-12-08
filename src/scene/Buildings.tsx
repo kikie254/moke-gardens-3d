@@ -1,0 +1,761 @@
+import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { BUILDINGS, BuildingSpec } from './estateLayout'
+import { getBuildingSignTexture, getMaterialLibrary } from './materials'
+
+const LazyInteriors = lazy(() => import('./Interiors'))
+
+interface BuildingsProps {
+  nightFactor: number // 0 = full day, 1 = full night
+  selectedBuildingId?: string | null
+  onSelectBuilding?: (id: string) => void
+}
+
+interface InstanceTransform {
+  position: [number, number, number]
+  scale: [number, number, number]
+  rotationY?: number
+}
+
+function populateInstances(
+  mesh: THREE.InstancedMesh | null,
+  items: InstanceTransform[],
+) {
+  if (!mesh) return
+  const dummy = new THREE.Object3D()
+  items.forEach((item, idx) => {
+    dummy.position.set(...item.position)
+    dummy.rotation.set(0, item.rotationY ?? 0, 0)
+    dummy.scale.set(...item.scale)
+    dummy.updateMatrix()
+    mesh.setMatrixAt(idx, dummy.matrix)
+  })
+  mesh.instanceMatrix.needsUpdate = true
+  mesh.computeBoundingSphere()
+}
+
+function ApartmentBlockBody({
+  spec,
+  nightFactor,
+  isSelected,
+  onSelect,
+  materials,
+}: {
+  spec: BuildingSpec
+  nightFactor: number
+  isSelected: boolean
+  onSelect?: (id: string) => void
+  materials: {
+    stone: THREE.MeshStandardMaterial
+    concrete: THREE.MeshStandardMaterial
+    stuccoMap: THREE.CanvasTexture
+    stuccoBump: THREE.CanvasTexture
+    stuccoRough: THREE.CanvasTexture
+  }
+}) {
+  const totalHeight = spec.floors * spec.floorHeight
+  const f = spec.facing
+  const wz = (lz: number) => f * lz
+
+  const signTexture = useMemo(
+    () =>
+      getBuildingSignTexture(
+        spec.blockNumber,
+        spec.name,
+        spec.subtitle,
+        spec.accentColor,
+        spec.hasExplorableInterior,
+      ),
+    [spec],
+  )
+
+  const upperStartY = spec.hasExplorableInterior ? 6.05 : 3.2
+  const upperHeight = totalHeight - upperStartY
+
+  return (
+    <group
+      position={spec.position}
+      onClick={(e) => {
+        if (!onSelect) return
+        e.stopPropagation()
+        onSelect(spec.id)
+      }}
+    >
+      {/* Ground foundation granite plinth */}
+      <mesh position={[0, 0.14, 0]} receiveShadow>
+        <boxGeometry args={[spec.width + 0.52, 0.28, spec.depth + 0.52]} />
+        <meshStandardMaterial color="#555859" roughness={0.85} />
+      </mesh>
+
+      {spec.hasExplorableInterior ? (
+        <>
+          {/* Hollow Ground Floor Shell (y: 0.22..3.20) with 2.9m open lobby entrance */}
+          <mesh position={[-4.82, 1.71, wz(5.02)]} material={materials.stone} castShadow receiveShadow>
+            <boxGeometry args={[6.75, 2.98, 0.34]} />
+          </mesh>
+          <mesh position={[4.82, 1.71, wz(5.02)]} material={materials.stone} castShadow receiveShadow>
+            <boxGeometry args={[6.75, 2.98, 0.34]} />
+          </mesh>
+          <mesh position={[0, 2.93, wz(5.02)]} material={materials.stone} castShadow>
+            <boxGeometry args={[2.9, 0.54, 0.34]} />
+          </mesh>
+          {/* Ground floor storefront glazing flanking open portal */}
+          {[-3.0, 3.0].map((gx) => (
+            <mesh key={`gf-glaze-${gx}`} position={[gx, 1.48, wz(5.16)]}>
+              <boxGeometry args={[2.5, 2.4, 0.08]} />
+              <meshPhysicalMaterial
+                color="#7fa4b5"
+                transparent
+                opacity={0.42}
+                roughness={0.1}
+                metalness={0.25}
+              />
+            </mesh>
+          ))}
+          {/* Open Lobby Portal Aluminum Frame & Pinned-open glass door leaves */}
+          <mesh position={[-1.45, 1.44, wz(5.02)]}>
+            <boxGeometry args={[0.1, 2.45, 0.38]} />
+            <meshStandardMaterial color={spec.trimColor} metalness={0.7} roughness={0.3} />
+          </mesh>
+          <mesh position={[1.45, 1.44, wz(5.02)]}>
+            <boxGeometry args={[0.1, 2.45, 0.38]} />
+            <meshStandardMaterial color={spec.trimColor} metalness={0.7} roughness={0.3} />
+          </mesh>
+          {[-1.36, 1.36].map((dx) => (
+            <mesh key={`open-door-${dx}`} position={[dx, 1.35, wz(4.52)]}>
+              <boxGeometry args={[0.06, 2.28, 0.92]} />
+              <meshPhysicalMaterial color="#8eb4c5" transparent opacity={0.48} roughness={0.08} />
+            </mesh>
+          ))}
+          {/* Ground floor Back, West & East walls */}
+          <mesh position={[0, 1.71, wz(-5.02)]} material={materials.stone} castShadow receiveShadow>
+            <boxGeometry args={[spec.width + 0.36, 2.98, 0.34]} />
+          </mesh>
+          <mesh position={[-8.02, 1.71, 0]} material={materials.stone} castShadow receiveShadow>
+            <boxGeometry args={[0.34, 2.98, spec.depth + 0.36]} />
+          </mesh>
+          <mesh position={[8.02, 1.71, 0]} material={materials.stone} castShadow receiveShadow>
+            <boxGeometry args={[0.34, 2.98, spec.depth + 0.36]} />
+          </mesh>
+
+          {/* Hollow 1st Floor Shell (y: 3.20..6.05) with open balcony sliding patio door */}
+          <mesh position={[-3.88, 4.62, wz(5.0)]} castShadow receiveShadow>
+            <boxGeometry args={[8.55, 2.85, 0.3]} />
+            <meshStandardMaterial
+              color={spec.facadeColor}
+              map={materials.stuccoMap}
+              bumpMap={materials.stuccoBump}
+              bumpScale={0.015}
+              roughnessMap={materials.stuccoRough}
+              roughness={0.8}
+            />
+          </mesh>
+          <mesh position={[5.68, 4.62, wz(5.0)]} castShadow receiveShadow>
+            <boxGeometry args={[4.95, 2.85, 0.3]} />
+            <meshStandardMaterial
+              color={spec.facadeColor}
+              map={materials.stuccoMap}
+              bumpMap={materials.stuccoBump}
+              bumpScale={0.015}
+              roughnessMap={materials.stuccoRough}
+              roughness={0.8}
+            />
+          </mesh>
+          <mesh position={[1.8, 5.8, wz(5.0)]} castShadow>
+            <boxGeometry args={[2.8, 0.5, 0.3]} />
+            <meshStandardMaterial color={spec.facadeColor} roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 4.62, wz(-5.0)]} castShadow receiveShadow>
+            <boxGeometry args={[spec.width + 0.3, 2.85, 0.3]} />
+            <meshStandardMaterial
+              color={spec.facadeColor}
+              map={materials.stuccoMap}
+              bumpMap={materials.stuccoBump}
+              bumpScale={0.015}
+              roughness={0.8}
+            />
+          </mesh>
+          <mesh position={[-8.0, 4.62, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.3, 2.85, spec.depth + 0.25]} />
+            <meshStandardMaterial color={spec.facadeColor} map={materials.stuccoMap} roughness={0.8} />
+          </mesh>
+          <mesh position={[8.0, 4.62, 0]} castShadow receiveShadow>
+            <boxGeometry args={[0.3, 2.85, spec.depth + 0.25]} />
+            <meshStandardMaterial color={spec.facadeColor} map={materials.stuccoMap} roughness={0.8} />
+          </mesh>
+          {/* Mount Full Lazy-Loaded Interior */}
+          <Suspense fallback={null}>
+            <LazyInteriors spec={spec} nightFactor={nightFactor} />
+          </Suspense>
+        </>
+      ) : (
+        <>
+          {/* Non-explorable block: Solid stone ground floor podium with recessed secure vestibule */}
+          <mesh position={[0, 1.6, 0]} material={materials.stone} castShadow receiveShadow>
+            <boxGeometry args={[spec.width + 0.36, 3.2, spec.depth + 0.36]} />
+          </mesh>
+          {/* Recessed glazed vestibule (real visual depth behind locked doors) */}
+          <group position={[0, 0, wz(spec.depth / 2 + 0.18)]}>
+            {/* Recessed inner lobby backdrop behind glass */}
+            <mesh position={[0, 1.4, -wz(0.08)]}>
+              <boxGeometry args={[4.4, 2.65, 0.08]} />
+              <meshStandardMaterial
+                color="#7c634a"
+                emissive="#ffca80"
+                emissiveIntensity={0.25 + nightFactor * 0.7}
+                roughness={0.75}
+              />
+            </mesh>
+            {/* Outer glazing */}
+            <mesh position={[0, 1.4, wz(0.04)]}>
+              <boxGeometry args={[4.4, 2.65, 0.06]} />
+              <meshPhysicalMaterial
+                color="#4d6d7d"
+                emissive="#ffd28a"
+                emissiveIntensity={nightFactor * 0.55}
+                transparent
+                opacity={0.72}
+                roughness={0.12}
+                metalness={0.35}
+              />
+            </mesh>
+            {/* Closed Security Double Doors + Stainless Pull Handles */}
+            <mesh position={[0, 1.25, wz(0.09)]}>
+              <boxGeometry args={[2.0, 2.35, 0.08]} />
+              <meshStandardMaterial color={spec.trimColor} metalness={0.65} roughness={0.32} />
+            </mesh>
+            {[-0.22, 0.22].map((hx) => (
+              <mesh key={`handle-${hx}`} position={[hx, 1.18, wz(0.16)]}>
+                <cylinderGeometry args={[0.018, 0.018, 0.65, 8]} />
+                <meshStandardMaterial color="#d4d8db" metalness={0.88} roughness={0.2} />
+              </mesh>
+            ))}
+            {/* Keycard Access Reader */}
+            <mesh position={[1.22, 1.28, wz(0.08)]}>
+              <boxGeometry args={[0.1, 0.18, 0.05]} />
+              <meshStandardMaterial color="#1d2226" emissive="#d94436" emissiveIntensity={1.2} />
+            </mesh>
+          </group>
+        </>
+      )}
+
+      {/* Main Upper Facade Volume */}
+      <mesh position={[0, upperStartY + upperHeight / 2, 0]} castShadow receiveShadow>
+        <boxGeometry args={[spec.width, upperHeight, spec.depth]} />
+        <meshStandardMaterial
+          color={spec.facadeColor}
+          map={materials.stuccoMap}
+          bumpMap={materials.stuccoBump}
+          bumpScale={0.014}
+          roughnessMap={materials.stuccoRough}
+          roughness={0.8}
+        />
+      </mesh>
+
+      {/* Vertical Architectural Accent Fins on Front & Back */}
+      {[-5.6, 0, 5.6].map((x) => (
+        <mesh
+          key={`fin-${x}`}
+          position={[x, 3.2 + (totalHeight - 3.2) / 2, 0]}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[0.52, totalHeight - 2.9, spec.depth + 0.34]} />
+          <meshStandardMaterial color={spec.accentColor} roughness={0.72} />
+        </mesh>
+      ))}
+
+      {/* Rainwater Downpipes along building corners */}
+      {[
+        [-spec.width / 2 - 0.06, spec.depth / 2 - 0.25],
+        [spec.width / 2 + 0.06, spec.depth / 2 - 0.25],
+        [-spec.width / 2 - 0.06, -spec.depth / 2 + 0.25],
+        [spec.width / 2 + 0.06, -spec.depth / 2 + 0.25],
+      ].map(([px, pz], idx) => (
+        <mesh key={`pipe-${idx}`} position={[px, totalHeight / 2, pz]} castShadow>
+          <cylinderGeometry args={[0.06, 0.06, totalHeight, 8]} />
+          <meshStandardMaterial color={spec.trimColor} metalness={0.6} roughness={0.35} />
+        </mesh>
+      ))}
+
+      {/* Street-side Vertical Stairwell Curtain Glass */}
+      <mesh position={[0, totalHeight / 2 + 0.4, -f * (spec.depth / 2 + 0.08)]}>
+        <boxGeometry args={[2.1, totalHeight - 1.4, 0.14]} />
+        <meshStandardMaterial
+          color="#3b5a6c"
+          emissive="#ffca7a"
+          emissiveIntensity={nightFactor * 0.55}
+          roughness={0.18}
+          metalness={0.5}
+        />
+      </mesh>
+
+      {/* Cantilevered Entrance Canopy + Columns + Architectural Plaque */}
+      <group position={[0, 0, wz(spec.depth / 2)]}>
+        <mesh position={[0, 3.08, wz(1.05)]} castShadow receiveShadow>
+          <boxGeometry args={[5.4, 0.22, 2.05]} />
+          <meshStandardMaterial color={spec.trimColor} metalness={0.5} roughness={0.38} />
+        </mesh>
+        {/* Warm soffit fascia accent */}
+        <mesh position={[0, 2.95, wz(1.02)]}>
+          <boxGeometry args={[5.1, 0.04, 1.85]} />
+          <meshStandardMaterial
+            color="#b98e62"
+            emissive="#ffcb85"
+            emissiveIntensity={nightFactor * 0.35}
+            roughness={0.6}
+          />
+        </mesh>
+        {[-2.4, 2.4].map((cx) => (
+          <mesh key={`col-${cx}`} position={[cx, 1.52, wz(1.7)]} castShadow>
+            <cylinderGeometry args={[0.11, 0.12, 3.04, 12]} />
+            <meshStandardMaterial color={spec.trimColor} metalness={0.6} roughness={0.34} />
+          </mesh>
+        ))}
+
+        {/* Building Number & Name Plaque beside entrance */}
+        <mesh
+          position={[-3.3, 1.72, wz(0.22)]}
+          rotation={[0, f === 1 ? 0 : Math.PI, 0]}
+        >
+          <boxGeometry args={[1.65, 0.64, 0.06]} />
+          <meshStandardMaterial map={signTexture} roughness={0.35} metalness={0.15} />
+        </mesh>
+
+        {nightFactor > 0.05 && (
+          <pointLight
+            position={[0, 2.7, wz(1.15)]}
+            color="#ffd194"
+            intensity={nightFactor * 2.1}
+            distance={10}
+            decay={2}
+          />
+        )}
+      </group>
+
+      {/* Rooftop Parapet Walls + Metal Coping */}
+      <mesh position={[0, totalHeight + 0.44, spec.depth / 2 - 0.15]} castShadow>
+        <boxGeometry args={[spec.width + 0.32, 0.88, 0.3]} />
+        <meshStandardMaterial color="#e5ded2" map={materials.stuccoMap} roughness={0.78} />
+      </mesh>
+      <mesh position={[0, totalHeight + 0.44, -spec.depth / 2 + 0.15]} castShadow>
+        <boxGeometry args={[spec.width + 0.32, 0.88, 0.3]} />
+        <meshStandardMaterial color="#e5ded2" map={materials.stuccoMap} roughness={0.78} />
+      </mesh>
+      <mesh position={[-spec.width / 2 + 0.15, totalHeight + 0.44, 0]} castShadow>
+        <boxGeometry args={[0.3, 0.88, spec.depth]} />
+        <meshStandardMaterial color="#e5ded2" map={materials.stuccoMap} roughness={0.78} />
+      </mesh>
+      <mesh position={[spec.width / 2 - 0.15, totalHeight + 0.44, 0]} castShadow>
+        <boxGeometry args={[0.3, 0.88, spec.depth]} />
+        <meshStandardMaterial color="#e5ded2" map={materials.stuccoMap} roughness={0.78} />
+      </mesh>
+      {/* Roof surface membrane */}
+      <mesh position={[0, totalHeight + 0.02, 0]} material={materials.concrete} receiveShadow>
+        <boxGeometry args={[spec.width - 0.3, 0.08, spec.depth - 0.3]} />
+      </mesh>
+
+      {/* Rooftop Penthouse Overrun + Solar Collectors + Water Tank */}
+      <mesh position={[0, totalHeight + 1.15, -f * 1.5]} castShadow receiveShadow>
+        <boxGeometry args={[4.4, 2.3, 3.4]} />
+        <meshStandardMaterial color={spec.accentColor} roughness={0.75} />
+      </mesh>
+      <mesh position={[0, totalHeight + 2.35, -f * 1.5]} castShadow>
+        <boxGeometry args={[4.85, 0.22, 3.85]} />
+        <meshStandardMaterial color={spec.trimColor} roughness={0.48} metalness={0.35} />
+      </mesh>
+      {[-4.8, 4.8].map((sx) => (
+        <group key={`solar-${sx}`} position={[sx, totalHeight + 0.35, 1.2]}>
+          <mesh rotation={[-0.38, 0, 0]} castShadow>
+            <boxGeometry args={[2.5, 0.08, 1.5]} />
+            <meshStandardMaterial color="#1d3247" metalness={0.7} roughness={0.18} />
+          </mesh>
+          <mesh position={[0, 0.35, -0.55]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.2, 0.2, 2.2, 10]} />
+            <meshStandardMaterial color="#d8dde0" metalness={0.65} roughness={0.28} />
+          </mesh>
+        </group>
+      ))}
+
+      {/* Subtle architectural selection highlight ring on ground */}
+      {isSelected && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
+          <ringGeometry args={[10.4, 10.9, 48]} />
+          <meshBasicMaterial color="#e5c185" transparent opacity={0.75} />
+        </mesh>
+      )}
+    </group>
+  )
+}
+
+function Gatehouse({ nightFactor }: { nightFactor: number }) {
+  const mats = useMemo(() => {
+    const lib = getMaterialLibrary()
+    return {
+      stone: new THREE.MeshStandardMaterial({
+        map: lib.stone.map,
+        bumpMap: lib.stone.bumpMap,
+        bumpScale: 0.03,
+        color: '#a3998b',
+        roughness: 0.85,
+      }),
+      stucco: new THREE.MeshStandardMaterial({
+        map: lib.stucco.map,
+        color: '#e7dfd2',
+        roughness: 0.75,
+      }),
+    }
+  }, [])
+
+  return (
+    <group position={[0, 0, -32]}>
+      {/* Central security kiosk */}
+      <mesh position={[0, 1.45, 0]} material={mats.stucco} castShadow receiveShadow>
+        <boxGeometry args={[2.5, 2.9, 2.8]} />
+      </mesh>
+      <mesh position={[0, 1.65, 0]}>
+        <boxGeometry args={[2.6, 1.15, 2.9]} />
+        <meshStandardMaterial
+          color="#263d4b"
+          emissive="#ffd28a"
+          emissiveIntensity={nightFactor * 1.1}
+          roughness={0.16}
+          metalness={0.55}
+        />
+      </mesh>
+      {/* Stone entrance pillars */}
+      {[-5.2, 5.2].map((px) => (
+        <mesh key={`gate-pillar-${px}`} position={[px, 2.0, 0]} material={mats.stone} castShadow receiveShadow>
+          <boxGeometry args={[1.15, 4.0, 1.45]} />
+        </mesh>
+      ))}
+      {/* Estate Entrance Signboard */}
+      <mesh position={[0, 4.0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[12.4, 0.48, 4.2]} />
+        <meshStandardMaterial color="#344149" metalness={0.45} roughness={0.42} />
+      </mesh>
+      <mesh position={[0, 3.74, 0]}>
+        <boxGeometry args={[11.8, 0.08, 3.6]} />
+        <meshStandardMaterial
+          color="#c89e6e"
+          emissive="#ffb866"
+          emissiveIntensity={nightFactor * 0.45}
+          roughness={0.55}
+        />
+      </mesh>
+      {/* Boom barrier gates (entry right, exit left) */}
+      {[-3.0, 3.0].map((bx) => (
+        <group key={`boom-${bx}`} position={[bx, 0, -0.5]}>
+          <mesh position={[bx > 0 ? 1.5 : -1.5, 0.55, 0]} castShadow>
+            <boxGeometry args={[0.32, 1.1, 0.32]} />
+            <meshStandardMaterial color="#d49b38" roughness={0.48} />
+          </mesh>
+          <mesh position={[0, 0.95, 0]} castShadow>
+            <boxGeometry args={[2.9, 0.08, 0.08]} />
+            <meshStandardMaterial color="#d94638" roughness={0.38} />
+          </mesh>
+        </group>
+      ))}
+      {nightFactor > 0.05 && (
+        <pointLight
+          position={[0, 3.4, 0]}
+          color="#ffd599"
+          intensity={nightFactor * 3.5}
+          distance={16}
+          decay={2}
+        />
+      )}
+    </group>
+  )
+}
+
+export default function Buildings({
+  nightFactor,
+  selectedBuildingId,
+  onSelectBuilding,
+}: BuildingsProps) {
+  const slabBandRef = useRef<THREE.InstancedMesh>(null)
+  const balconySlabRef = useRef<THREE.InstancedMesh>(null)
+  const balconyRailRef = useRef<THREE.InstancedMesh>(null)
+  const balconyGlassRef = useRef<THREE.InstancedMesh>(null)
+  const frameRef = useRef<THREE.InstancedMesh>(null)
+  const sillRef = useRef<THREE.InstancedMesh>(null)
+  const unlitGlassRef = useRef<THREE.InstancedMesh>(null)
+  const litGlassRef = useRef<THREE.InstancedMesh>(null)
+  const acUnitRef = useRef<THREE.InstancedMesh>(null)
+
+  const materials = useMemo(() => {
+    const lib = getMaterialLibrary()
+    return {
+      stone: new THREE.MeshStandardMaterial({
+        map: lib.stone.map,
+        bumpMap: lib.stone.bumpMap,
+        bumpScale: 0.028,
+        roughnessMap: lib.stone.roughnessMap,
+        color: '#9c9387',
+        roughness: 0.85,
+      }),
+      concrete: new THREE.MeshStandardMaterial({
+        map: lib.concrete.map,
+        bumpMap: lib.concrete.bumpMap,
+        bumpScale: 0.015,
+        color: '#d8d0c3',
+        roughness: 0.8,
+      }),
+      stuccoMap: lib.stucco.map,
+      stuccoBump: lib.stucco.bumpMap,
+      stuccoRough: lib.stucco.roughnessMap,
+    }
+  }, [])
+
+  const instances = useMemo(() => {
+    const slabBands: InstanceTransform[] = []
+    const balconySlabs: InstanceTransform[] = []
+    const balconyRails: InstanceTransform[] = []
+    const balconyGlasses: InstanceTransform[] = []
+    const frames: InstanceTransform[] = []
+    const sills: InstanceTransform[] = []
+    const unlitGlasses: InstanceTransform[] = []
+    const litGlasses: InstanceTransform[] = []
+    const acUnits: InstanceTransform[] = []
+
+    const bayXs = [-5.75, -2.05, 2.05, 5.75]
+    const sideZs = [-2.5, 2.5]
+
+    BUILDINGS.forEach((b) => {
+      const [bx, , bz] = b.position
+
+      // Horizontal floor slab cornices
+      for (let f = 1; f < b.floors; f++) {
+        const y = 3.2 + (f - 1) * b.floorHeight
+        slabBands.push({
+          position: [bx, y, bz],
+          scale: [b.width + 0.34, 0.22, b.depth + 0.34],
+        })
+      }
+
+      // Upper residential floors
+      for (let f = 1; f < b.floors; f++) {
+        const floorBaseY = 3.2 + (f - 1) * b.floorHeight
+        const winY = floorBaseY + 1.45
+
+        for (const side of [-1, 1] as const) {
+          const faceZ = bz + side * (b.depth / 2)
+
+          bayXs.forEach((ox, bayIdx) => {
+            const wx = bx + ox
+            // Skip middle stairwell slot on street-facing side
+            if (side === -b.facing && Math.abs(ox) < 2.5) return
+
+            // Skip open balcony sliding door & Unit 101 exterior slots on Floor 1 of explorable blocks
+            const isOpenBalconyBay =
+              b.hasExplorableInterior &&
+              f === 1 &&
+              side === b.facing &&
+              ox > 0 &&
+              ox < 4
+            if (isOpenBalconyBay) return
+
+            // Window / sliding door frame & concrete sill
+            frames.push({
+              position: [wx, winY, faceZ + side * 0.05],
+              scale: [2.18, 1.88, 0.16],
+            })
+            sills.push({
+              position: [wx, floorBaseY + 0.48, faceZ + side * 0.12],
+              scale: [2.32, 0.08, 0.22],
+            })
+
+            const isLit = ((f * 7 + bayIdx * 3 + b.warmLitSeed + (side > 0 ? 1 : 2)) % 10) < 6
+            const glassTarget = isLit ? litGlasses : unlitGlasses
+            glassTarget.push({
+              position: [wx, winY, faceZ + side * 0.09],
+              scale: [1.92, 1.64, 0.08],
+            })
+
+            // Projecting balcony on outer bays and courtyard-facing bays (except Unit 101 which has custom walkable balcony)
+            const isUnit101CustomBalcony =
+              b.hasExplorableInterior && f === 1 && side === b.facing && ox > -1 && ox < 4.2
+            const hasBalcony = !isUnit101CustomBalcony && (side === b.facing || Math.abs(ox) > 4)
+            if (hasBalcony) {
+              balconySlabs.push({
+                position: [wx, floorBaseY + 0.08, faceZ + side * 0.6],
+                scale: [2.65, 0.15, 1.2],
+              })
+              balconyGlasses.push({
+                position: [wx, floorBaseY + 0.56, faceZ + side * 1.15],
+                scale: [2.58, 0.84, 0.05],
+              })
+              balconyRails.push({
+                position: [wx, floorBaseY + 1.0, faceZ + side * 1.15],
+                scale: [2.64, 0.06, 0.08],
+              })
+              // Exterior AC condenser unit tucked on rear/outer balconies
+              if (side === -b.facing && f % 2 === 1) {
+                acUnits.push({
+                  position: [wx + (ox > 0 ? 0.72 : -0.72), floorBaseY + 0.55, faceZ + side * 0.35],
+                  scale: [0.68, 0.52, 0.28],
+                })
+              }
+            }
+          })
+        }
+
+        // Side gable windows (West & East)
+        for (const sideX of [-1, 1] as const) {
+          const faceX = bx + sideX * (b.width / 2)
+          sideZs.forEach((oz, zIdx) => {
+            const wz = bz + oz
+            frames.push({
+              position: [faceX + sideX * 0.05, winY, wz],
+              scale: [1.78, 1.52, 0.14],
+              rotationY: Math.PI / 2,
+            })
+            sills.push({
+              position: [faceX + sideX * 0.11, floorBaseY + 0.62, wz],
+              scale: [1.9, 0.08, 0.2],
+              rotationY: Math.PI / 2,
+            })
+            const isLit = ((f * 5 + zIdx * 4 + b.warmLitSeed) % 10) < 5
+            const glassTarget = isLit ? litGlasses : unlitGlasses
+            glassTarget.push({
+              position: [faceX + sideX * 0.09, winY, wz],
+              scale: [1.52, 1.28, 0.07],
+              rotationY: Math.PI / 2,
+            })
+          })
+        }
+      }
+    })
+
+    return {
+      slabBands,
+      balconySlabs,
+      balconyRails,
+      balconyGlasses,
+      frames,
+      sills,
+      unlitGlasses,
+      litGlasses,
+      acUnits,
+    }
+  }, [])
+
+  useLayoutEffect(() => {
+    populateInstances(slabBandRef.current, instances.slabBands)
+    populateInstances(balconySlabRef.current, instances.balconySlabs)
+    populateInstances(balconyRailRef.current, instances.balconyRails)
+    populateInstances(balconyGlassRef.current, instances.balconyGlasses)
+    populateInstances(frameRef.current, instances.frames)
+    populateInstances(sillRef.current, instances.sills)
+    populateInstances(unlitGlassRef.current, instances.unlitGlasses)
+    populateInstances(litGlassRef.current, instances.litGlasses)
+    populateInstances(acUnitRef.current, instances.acUnits)
+  }, [instances])
+
+  return (
+    <group name="buildings-layer">
+      {BUILDINGS.map((spec) => (
+        <ApartmentBlockBody
+          key={spec.id}
+          spec={spec}
+          nightFactor={nightFactor}
+          isSelected={selectedBuildingId === spec.id}
+          onSelect={onSelectBuilding}
+          materials={materials}
+        />
+      ))}
+
+      <Gatehouse nightFactor={nightFactor} />
+
+      <instancedMesh
+        ref={slabBandRef}
+        args={[undefined, undefined, instances.slabBands.length]}
+        material={materials.concrete}
+        castShadow
+        receiveShadow
+      >
+        <boxGeometry args={[1, 1, 1]} />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={balconySlabRef}
+        args={[undefined, undefined, instances.balconySlabs.length]}
+        material={materials.concrete}
+        castShadow
+        receiveShadow
+      >
+        <boxGeometry args={[1, 1, 1]} />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={balconyRailRef}
+        args={[undefined, undefined, instances.balconyRails.length]}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#36424a" metalness={0.7} roughness={0.28} />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={balconyGlassRef}
+        args={[undefined, undefined, instances.balconyGlasses.length]}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshPhysicalMaterial
+          color="#7fa4b5"
+          transparent
+          opacity={0.46}
+          roughness={0.1}
+          metalness={0.22}
+        />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={frameRef}
+        args={[undefined, undefined, instances.frames.length]}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#364047" roughness={0.45} metalness={0.5} />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={sillRef}
+        args={[undefined, undefined, instances.sills.length]}
+        material={materials.concrete}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={unlitGlassRef}
+        args={[undefined, undefined, instances.unlitGlasses.length]}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#243c4a" roughness={0.14} metalness={0.62} />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={litGlassRef}
+        args={[undefined, undefined, instances.litGlasses.length]}
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial
+          color="#2c4452"
+          emissive="#ffbe6b"
+          emissiveIntensity={nightFactor * 1.45}
+          roughness={0.18}
+          metalness={0.5}
+        />
+      </instancedMesh>
+
+      <instancedMesh
+        ref={acUnitRef}
+        args={[undefined, undefined, instances.acUnits.length]}
+        castShadow
+      >
+        <boxGeometry args={[1, 1, 1]} />
+        <meshStandardMaterial color="#d2d5d6" roughness={0.55} metalness={0.25} />
+      </instancedMesh>
+    </group>
+  )
+}

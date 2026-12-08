@@ -1,0 +1,430 @@
+import { useEffect, useMemo, useRef } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
+import * as THREE from 'three'
+import {
+  BUILDINGS,
+  buildWorldPhysicsData,
+  resolveZoneLabel,
+} from './estateLayout'
+import {
+  CharacterPhysicsState,
+  PLAYER_EYE_HEIGHT,
+  pushCameraOutOfBoxes,
+  resolveCameraBoomCollision,
+  stepCharacterPhysics,
+} from './physics'
+import { getDynamicObstaclesSnapshot, simulationStore } from './simulationStore'
+import PlayerAvatar from './PlayerAvatar'
+
+export type NavMode = 'aerial' | 'first-person' | 'third-person' | 'inspect'
+export type ViewpointPreset =
+  | 'aerial'
+  | 'courtyard'
+  | 'entrance'
+  | 'jacaranda-lobby'
+  | 'unit-101'
+  | 'balcony'
+
+export interface ViewpointRequest {
+  preset: ViewpointPreset
+  nonce: number
+}
+
+export interface WalkInput {
+  moveX: number // -1 left .. +1 right
+  moveZ: number // -1 back .. +1 forward
+  sprint: boolean
+  jump: boolean
+}
+
+interface CameraControllerProps {
+  mode: NavMode
+  viewpoint: ViewpointRequest | null
+  selectedBuildingId: string
+  buildingsVisible: boolean
+  mouseSensitivity: number
+  walkInputRef: React.MutableRefObject<WalkInput>
+  onZoneChange?: (zone: string) => void
+  onPointerLockChange?: (locked: boolean) => void
+}
+
+const AERIAL_VIEWPOINTS: Record<
+  'aerial' | 'courtyard' | 'entrance',
+  { pos: [number, number, number]; target: [number, number, number] }
+> = {
+  aerial: { pos: [68, 44, 72], target: [0, 8, 2] },
+  courtyard: { pos: [-26, 12, 26], target: [4, 6, 2] },
+  entrance: { pos: [14, 11, -58], target: [0, 5, -24] },
+}
+
+const WALK_SPAWNS: Record<
+  'courtyard' | 'entrance' | 'jacaranda-lobby' | 'unit-101' | 'balcony',
+  { pos: [number, number, number]; yaw: number; pitch: number }
+> = {
+  courtyard: { pos: [-22, 0.14, 4], yaw: -Math.PI / 2, pitch: 0.02 },
+  entrance: { pos: [0, 0.05, -37], yaw: Math.PI, pitch: 0.05 },
+  'jacaranda-lobby': { pos: [0, 0.22, -2.5], yaw: 0, pitch: 0.03 },
+  'unit-101': { pos: [2.5, 3.2, -10.5], yaw: Math.PI, pitch: -0.02 },
+  balcony: { pos: [1.8, 3.2, -3.2], yaw: Math.PI, pitch: -0.14 },
+}
+
+export default function CameraController({
+  mode,
+  viewpoint,
+  selectedBuildingId,
+  buildingsVisible,
+  mouseSensitivity,
+  walkInputRef,
+  onZoneChange,
+  onPointerLockChange,
+}: CameraControllerProps) {
+  const { camera, gl } = useThree()
+  const orbitRef = useRef<OrbitControlsImpl | null>(null)
+
+  const worldPhysics = useMemo(
+    () => buildWorldPhysicsData(buildingsVisible),
+    [buildingsVisible],
+  )
+
+  const keysRef = useRef<Record<string, boolean>>({})
+  const yawRef = useRef(-Math.PI / 2)
+  const pitchRef = useRef(0.02)
+  const bobPhaseRef = useRef(0)
+  const lastZoneRef = useRef('')
+  const prevModeRef = useRef<NavMode>(mode)
+
+  const charStateRef = useRef<CharacterPhysicsState>({
+    position: new THREE.Vector3(-22, 0.14, 4),
+    velocityY: 0,
+    grounded: true,
+    groundY: 0.14,
+    onStairs: false,
+  })
+
+  const dragRef = useRef<{
+    active: boolean
+    lastX: number
+    lastY: number
+    pointerId: number | null
+  }>({
+    active: false,
+    lastX: 0,
+    lastY: 0,
+    pointerId: null,
+  })
+
+  const forwardVec = useMemo(() => new THREE.Vector3(), [])
+  const rightVec = useMemo(() => new THREE.Vector3(), [])
+  const tempMove = useMemo(() => new THREE.Vector3(), [])
+  const camOrigin = useMemo(() => new THREE.Vector3(), [])
+  const camDesired = useMemo(() => new THREE.Vector3(), [])
+
+  const isWalkMode = mode === 'first-person' || mode === 'third-person'
+
+  // Apply viewpoint presets (aerial orbit targets OR walk-mode instant spawn points)
+  useEffect(() => {
+    if (!viewpoint) return
+
+    if (
+      viewpoint.preset === 'jacaranda-lobby' ||
+      viewpoint.preset === 'unit-101' ||
+      viewpoint.preset === 'balcony' ||
+      (isWalkMode && (viewpoint.preset === 'courtyard' || viewpoint.preset === 'entrance'))
+    ) {
+      const spawn = WALK_SPAWNS[viewpoint.preset as keyof typeof WALK_SPAWNS]
+      if (spawn) {
+        charStateRef.current.position.set(...spawn.pos)
+        charStateRef.current.velocityY = 0
+        charStateRef.current.grounded = true
+        yawRef.current = spawn.yaw
+        pitchRef.current = spawn.pitch
+      }
+      return
+    }
+
+    if (mode === 'aerial' && viewpoint.preset in AERIAL_VIEWPOINTS) {
+      const vp = AERIAL_VIEWPOINTS[viewpoint.preset as keyof typeof AERIAL_VIEWPOINTS]
+      camera.position.set(...vp.pos)
+      if (orbitRef.current) {
+        orbitRef.current.target.set(...vp.target)
+        orbitRef.current.update()
+      }
+    }
+  }, [viewpoint, mode, isWalkMode, camera])
+
+  // Focus selected building in Architectural Inspection mode
+  useEffect(() => {
+    if (mode !== 'inspect') return
+    const spec = BUILDINGS.find((b) => b.id === selectedBuildingId) ?? BUILDINGS[1]
+    const totalH = spec.floors * spec.floorHeight
+    const [bx, , bz] = spec.position
+    const targetY = totalH * 0.42
+    camera.position.set(bx + 22, totalH * 0.65, bz + spec.facing * 24)
+    if (orbitRef.current) {
+      orbitRef.current.target.set(bx, targetY, bz)
+      orbitRef.current.update()
+    }
+  }, [mode, selectedBuildingId, camera])
+
+  // Handle seamless mode transitions (preserve player position when toggling 1st <-> 3rd person)
+  useEffect(() => {
+    const prev = prevModeRef.current
+    prevModeRef.current = mode
+
+    if (mode === 'aerial' && prev !== 'aerial') {
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.()
+      }
+      camera.rotation.z = 0
+      const vp = AERIAL_VIEWPOINTS.aerial
+      camera.position.set(...vp.pos)
+      if (orbitRef.current) {
+        orbitRef.current.target.set(...vp.target)
+        orbitRef.current.update()
+      }
+    } else if (mode === 'inspect') {
+      if (document.pointerLockElement) {
+        document.exitPointerLock?.()
+      }
+    } else if (isWalkMode) {
+      const wasWalking = prev === 'first-person' || prev === 'third-person'
+      if (!wasWalking) {
+        // Keep last player pos if valid, otherwise default to promenade
+        if (charStateRef.current.position.lengthSq() < 0.01) {
+          charStateRef.current.position.set(-22, 0.14, 4)
+        }
+      }
+    }
+  }, [mode, isWalkMode, camera])
+
+  // Keyboard, Pointer Lock & Touch/Mouse Drag listeners for walking modes
+  useEffect(() => {
+    if (!isWalkMode) {
+      onPointerLockChange?.(false)
+      return
+    }
+
+    const dom = gl.domElement
+    const lookMult = 0.0022 * mouseSensitivity
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      keysRef.current[e.code] = true
+      if (e.code === 'Space' && document.activeElement === dom) {
+        e.preventDefault()
+      }
+    }
+    const onKeyUp = (e: KeyboardEvent) => {
+      keysRef.current[e.code] = false
+    }
+
+    const onPointerDown = (e: PointerEvent) => {
+      dragRef.current = {
+        active: true,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        pointerId: e.pointerId,
+      }
+      // Request pointer lock on desktop left-click when supported
+      if (e.pointerType === 'mouse' && e.button === 0 && document.pointerLockElement !== dom) {
+        try {
+          const promise = dom.requestPointerLock?.() as unknown as Promise<void> | undefined
+          if (promise && typeof promise.catch === 'function') {
+            promise.catch(() => {})
+          }
+        } catch {
+          // Fallback to drag-look seamlessly
+        }
+      }
+    }
+
+    const onMouseMoveLocked = (e: MouseEvent) => {
+      if (document.pointerLockElement !== dom) return
+      yawRef.current -= e.movementX * lookMult
+      pitchRef.current = Math.max(
+        -1.2,
+        Math.min(1.2, pitchRef.current - e.movementY * lookMult),
+      )
+    }
+
+    const onPointerMove = (e: PointerEvent) => {
+      if (document.pointerLockElement === dom) return
+      if (!dragRef.current.active || dragRef.current.pointerId !== e.pointerId) return
+      const dx = e.clientX - dragRef.current.lastX
+      const dy = e.clientY - dragRef.current.lastY
+      dragRef.current.lastX = e.clientX
+      dragRef.current.lastY = e.clientY
+
+      yawRef.current -= dx * lookMult * 1.75
+      pitchRef.current = Math.max(
+        -1.2,
+        Math.min(1.2, pitchRef.current - dy * lookMult * 1.5),
+      )
+    }
+
+    const onPointerUp = (e: PointerEvent) => {
+      if (dragRef.current.pointerId === e.pointerId) {
+        dragRef.current.active = false
+        dragRef.current.pointerId = null
+      }
+    }
+
+    const onLockChange = () => {
+      onPointerLockChange?.(document.pointerLockElement === dom)
+    }
+
+    window.addEventListener('keydown', onKeyDown)
+    window.addEventListener('keyup', onKeyUp)
+    dom.addEventListener('pointerdown', onPointerDown)
+    window.addEventListener('mousemove', onMouseMoveLocked)
+    window.addEventListener('pointermove', onPointerMove)
+    window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerUp)
+    document.addEventListener('pointerlockchange', onLockChange)
+
+    return () => {
+      keysRef.current = {}
+      window.removeEventListener('keydown', onKeyDown)
+      window.removeEventListener('keyup', onKeyUp)
+      dom.removeEventListener('pointerdown', onPointerDown)
+      window.removeEventListener('mousemove', onMouseMoveLocked)
+      window.removeEventListener('pointermove', onPointerMove)
+      window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerUp)
+      document.removeEventListener('pointerlockchange', onLockChange)
+    }
+  }, [isWalkMode, gl, mouseSensitivity, onPointerLockChange])
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05)
+
+    if (!isWalkMode) {
+      pushCameraOutOfBoxes(camera.position, 1.1, worldPhysics.colliders)
+      return
+    }
+
+    const keys = keysRef.current
+    const touch = walkInputRef.current
+
+    if (keys['KeyQ']) yawRef.current += 1.7 * dt
+    if (keys['KeyE']) yawRef.current -= 1.7 * dt
+
+    let moveForward = touch.moveZ
+    let moveStrafe = touch.moveX
+
+    if (keys['KeyW'] || keys['ArrowUp']) moveForward += 1
+    if (keys['KeyS'] || keys['ArrowDown']) moveForward -= 1
+    if (keys['KeyD'] || keys['ArrowRight']) moveStrafe += 1
+    if (keys['KeyA'] || keys['ArrowLeft']) moveStrafe -= 1
+
+    const sprint = touch.sprint || keys['ShiftLeft'] || keys['ShiftRight']
+    const wantsJump = touch.jump || Boolean(keys['Space'])
+    touch.jump = false
+
+    const speed = sprint ? 6.8 : 3.85
+    let deltaX = 0
+    let deltaZ = 0
+    const isMoving = Math.abs(moveForward) > 0.03 || Math.abs(moveStrafe) > 0.03
+
+    if (isMoving) {
+      const yaw = yawRef.current
+      forwardVec.set(-Math.sin(yaw), 0, -Math.cos(yaw)).normalize()
+      rightVec.set(Math.cos(yaw), 0, -Math.sin(yaw)).normalize()
+
+      tempMove
+        .set(0, 0, 0)
+        .addScaledVector(forwardVec, moveForward)
+        .addScaledVector(rightVec, moveStrafe)
+      if (tempMove.lengthSq() > 1) tempMove.normalize()
+      tempMove.multiplyScalar(speed * dt)
+      deltaX = tempMove.x
+      deltaZ = tempMove.z
+    }
+
+    const dynObstacles = getDynamicObstaclesSnapshot()
+    stepCharacterPhysics(
+      charStateRef.current,
+      deltaX,
+      deltaZ,
+      wantsJump,
+      dt,
+      worldPhysics,
+      dynObstacles,
+    )
+
+    const p = charStateRef.current.position
+    simulationStore.player.x = p.x
+    simulationStore.player.y = p.y
+    simulationStore.player.z = p.z
+    simulationStore.player.yaw = yawRef.current
+    simulationStore.player.moving = isMoving
+    simulationStore.player.sprinting = sprint
+    simulationStore.player.grounded = charStateRef.current.grounded
+
+    const zone = resolveZoneLabel(p.x, p.y, p.z)
+    simulationStore.player.zoneLabel = zone
+    if (zone !== lastZoneRef.current) {
+      lastZoneRef.current = zone
+      onZoneChange?.(zone)
+    }
+
+    if (mode === 'first-person') {
+      if (isMoving && charStateRef.current.grounded) {
+        bobPhaseRef.current += Math.hypot(deltaX, deltaZ) * (sprint ? 3.2 : 2.8)
+      }
+      const headBob =
+        isMoving && charStateRef.current.grounded
+          ? Math.sin(bobPhaseRef.current) * 0.022
+          : 0
+
+      camera.position.set(p.x, p.y + PLAYER_EYE_HEIGHT + headBob, p.z)
+      camera.rotation.order = 'YXZ'
+      camera.rotation.y = yawRef.current
+      camera.rotation.x = pitchRef.current
+      camera.rotation.z = 0
+    } else {
+      // Third-Person collision-safe follow camera
+      const yaw = yawRef.current
+      const pitch = Math.max(-0.55, Math.min(0.85, pitchRef.current))
+      const boomDist = 3.8
+
+      camOrigin.set(p.x, p.y + 1.48, p.z)
+      const horiz = Math.cos(pitch) * boomDist
+      const vert = Math.sin(pitch) * boomDist
+      camDesired.set(
+        p.x + Math.sin(yaw) * horiz,
+        Math.max(p.y + 0.5, p.y + 1.48 - vert + 0.45),
+        p.z + Math.cos(yaw) * horiz,
+      )
+
+      const safePos = resolveCameraBoomCollision(
+        camOrigin,
+        camDesired,
+        worldPhysics.colliders,
+      )
+      camera.position.lerp(safePos, Math.min(1, dt * 16))
+      camera.lookAt(p.x, p.y + 1.38, p.z)
+    }
+  })
+
+  if (mode === 'third-person') {
+    return <PlayerAvatar />
+  }
+  if (mode === 'first-person') {
+    return null
+  }
+
+  return (
+    <OrbitControls
+      ref={orbitRef}
+      makeDefault
+      minDistance={mode === 'inspect' ? 11 : 12}
+      maxDistance={mode === 'inspect' ? 48 : 155}
+      maxPolarAngle={Math.PI / 2.04}
+      target={mode === 'inspect' ? [0, 9, -9] : [0, 8, 2]}
+      enableDamping
+      dampingFactor={0.07}
+    />
+  )
+}

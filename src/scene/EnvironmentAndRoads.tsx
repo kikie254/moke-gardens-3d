@@ -1,0 +1,474 @@
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import {
+  BUILDINGS,
+  GARDEN_BEDS,
+  OUTDOOR_BENCHES,
+  PARKING_BAYS,
+  WASTE_BINS,
+} from './estateLayout'
+import { getMaterialLibrary, getWayfindingSignTexture } from './materials'
+
+interface EnvironmentAndRoadsProps {
+  nightFactor: number
+  showRoads: boolean
+  showLandscape: boolean
+}
+
+export default function EnvironmentAndRoads({
+  nightFactor,
+  showRoads,
+  showLandscape,
+}: EnvironmentAndRoadsProps) {
+  const dashRef = useRef<THREE.InstancedMesh>(null)
+  const bayLineRef = useRef<THREE.InstancedMesh>(null)
+  const hedgeRef = useRef<THREE.InstancedMesh>(null)
+  const drainGrateRef = useRef<THREE.InstancedMesh>(null)
+  const pierRef = useRef<THREE.InstancedMesh>(null)
+
+  const materials = useMemo(() => {
+    const lib = getMaterialLibrary()
+    return {
+      grass: new THREE.MeshStandardMaterial({
+        map: lib.grass.map,
+        bumpMap: lib.grass.bumpMap,
+        bumpScale: 0.04,
+        roughnessMap: lib.grass.roughnessMap,
+        color: '#b4c8ab',
+        roughness: 0.94,
+      }),
+      asphalt: new THREE.MeshStandardMaterial({
+        map: lib.asphalt.map,
+        bumpMap: lib.asphalt.bumpMap,
+        bumpScale: 0.025,
+        roughnessMap: lib.asphalt.roughnessMap,
+        color: '#aeb4ba',
+        roughness: 0.88,
+      }),
+      paver: new THREE.MeshStandardMaterial({
+        map: lib.paver.map,
+        bumpMap: lib.paver.bumpMap,
+        bumpScale: 0.025,
+        roughnessMap: lib.paver.roughnessMap,
+        color: '#ede6da',
+        roughness: 0.82,
+      }),
+      curb: new THREE.MeshStandardMaterial({
+        map: lib.concrete.map,
+        bumpMap: lib.concrete.bumpMap,
+        bumpScale: 0.015,
+        color: '#c2bab0',
+        roughness: 0.84,
+      }),
+      wood: new THREE.MeshStandardMaterial({
+        map: lib.wood.map,
+        bumpMap: lib.wood.bumpMap,
+        bumpScale: 0.02,
+        color: '#a37a57',
+        roughness: 0.68,
+      }),
+      stucco: new THREE.MeshStandardMaterial({
+        map: lib.stucco.map,
+        bumpMap: lib.stucco.bumpMap,
+        bumpScale: 0.015,
+        color: '#dfd8cb',
+        roughness: 0.84,
+      }),
+      stone: new THREE.MeshStandardMaterial({
+        map: lib.stone.map,
+        bumpMap: lib.stone.bumpMap,
+        bumpScale: 0.025,
+        color: '#9e968a',
+        roughness: 0.86,
+      }),
+    }
+  }, [])
+
+  const wayfindingTex = useMemo(
+    () =>
+      getWayfindingSignTexture([
+        '↑  02 Jacaranda Residence (Open)',
+        '↓  05 Moke Pavilion (Open)',
+        '←  01 Acacia  ·  04 Olive',
+        '→  03 Cedar   ·  06 Savanna',
+      ]),
+    [],
+  )
+
+  const dashes = useMemo(() => {
+    const items: Array<{ pos: [number, number, number]; rotY: number; len: number; width?: number }> = []
+    for (let x = -98; x <= 98; x += 5) {
+      if (Math.abs(x) < 6) continue
+      items.push({ pos: [x, 0.055, -40], rotY: 0, len: 2.4 })
+    }
+    for (let x = -38; x <= 38; x += 4.5) {
+      items.push({ pos: [x, 0.055, -24], rotY: 0, len: 2.0 })
+      items.push({ pos: [x, 0.055, 32], rotY: 0, len: 2.0 })
+    }
+    for (let z = -19; z <= 27; z += 4.5) {
+      items.push({ pos: [-44, 0.055, z], rotY: Math.PI / 2, len: 2.0 })
+      items.push({ pos: [44, 0.055, z], rotY: Math.PI / 2, len: 2.0 })
+    }
+    // Zebra crosswalk stripes at courtyard north/south & west/east walkways
+    for (let dx = -2.0; dx <= 2.0; dx += 0.8) {
+      items.push({ pos: [dx, 0.058, -24], rotY: Math.PI / 2, len: 3.4, width: 0.38 })
+      items.push({ pos: [dx, 0.058, 32], rotY: Math.PI / 2, len: 3.4, width: 0.38 })
+      items.push({ pos: [-12.5 + dx * 0.6, 0.058, -24], rotY: Math.PI / 2, len: 3.2, width: 0.34 })
+      items.push({ pos: [12.5 + dx * 0.6, 0.058, 32], rotY: Math.PI / 2, len: 3.2, width: 0.34 })
+    }
+    return items
+  }, [])
+
+  const bayLines = useMemo(() => {
+    return PARKING_BAYS.map((b) => [b.position[0] - 1.65, 0.055, b.position[2]] as [number, number, number])
+  }, [])
+
+  const drainGrates = useMemo(() => {
+    const items: Array<[number, number, number]> = []
+    for (let x = -34; x <= 34; x += 17) {
+      items.push([x, 0.05, -20.8], [x, 0.05, 28.8])
+    }
+    for (let z = -14; z <= 22; z += 18) {
+      items.push([-40.8, 0.05, z], [40.8, 0.05, z])
+    }
+    return items
+  }, [])
+
+  const hedges = useMemo(() => {
+    const list: Array<{ pos: [number, number, number]; scale: [number, number, number] }> = []
+    BUILDINGS.forEach((b) => {
+      const [bx, , bz] = b.position
+      list.push({ pos: [bx - 5.4, 0.42, bz + b.facing * 5.8], scale: [4.2, 0.58, 0.8] })
+      list.push({ pos: [bx + 5.4, 0.42, bz + b.facing * 5.8], scale: [4.2, 0.58, 0.8] })
+    })
+    return list
+  }, [])
+
+  const wallPiers = useMemo(() => {
+    const pts: Array<[number, number, number]> = []
+    for (let x = -53.5; x <= -8; x += 9.1) pts.push([x, 1.18, -33.5])
+    for (let x = 8; x <= 53.5; x += 9.1) pts.push([x, 1.18, -33.5])
+    for (let x = -53.5; x <= 53.5; x += 10.7) pts.push([x, 1.18, 42])
+    for (let z = -26; z <= 36; z += 12) {
+      pts.push([-53.5, 1.18, z], [53.5, 1.18, z])
+    }
+    return pts
+  }, [])
+
+  useLayoutEffect(() => {
+    const dummy = new THREE.Object3D()
+    if (dashRef.current) {
+      dashes.forEach((d, i) => {
+        dummy.position.set(...d.pos)
+        dummy.rotation.set(0, d.rotY, 0)
+        dummy.scale.set(d.len, 0.02, d.width ?? 0.22)
+        dummy.updateMatrix()
+        dashRef.current!.setMatrixAt(i, dummy.matrix)
+      })
+      dashRef.current.instanceMatrix.needsUpdate = true
+    }
+    if (bayLineRef.current) {
+      bayLines.forEach((pos, i) => {
+        dummy.position.set(...pos)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(0.12, 0.02, 4.1)
+        dummy.updateMatrix()
+        bayLineRef.current!.setMatrixAt(i, dummy.matrix)
+      })
+      bayLineRef.current.instanceMatrix.needsUpdate = true
+    }
+    if (drainGrateRef.current) {
+      drainGrates.forEach((pos, i) => {
+        dummy.position.set(...pos)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(0.85, 0.03, 0.48)
+        dummy.updateMatrix()
+        drainGrateRef.current!.setMatrixAt(i, dummy.matrix)
+      })
+      drainGrateRef.current.instanceMatrix.needsUpdate = true
+    }
+    if (hedgeRef.current) {
+      hedges.forEach((h, i) => {
+        dummy.position.set(...h.pos)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(...h.scale)
+        dummy.updateMatrix()
+        hedgeRef.current!.setMatrixAt(i, dummy.matrix)
+      })
+      hedgeRef.current.instanceMatrix.needsUpdate = true
+    }
+    if (pierRef.current) {
+      wallPiers.forEach((p, i) => {
+        dummy.position.set(...p)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(0.62, 2.36, 0.62)
+        dummy.updateMatrix()
+        pierRef.current!.setMatrixAt(i, dummy.matrix)
+      })
+      pierRef.current.instanceMatrix.needsUpdate = true
+    }
+  }, [dashes, bayLines, drainGrates, hedges, wallPiers])
+
+  return (
+    <group name="environment-and-roads">
+      {/* Ground terrain with natural variegated turf texture */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, 0]} material={materials.grass} receiveShadow>
+        <planeGeometry args={[320, 320]} />
+      </mesh>
+
+      {showRoads && (
+        <group name="roads-layer">
+          {/* North Public Avenue */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, -40]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[240, 9.2]} />
+          </mesh>
+          {/* Entry Boulevard */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.042, -31.5]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[8.4, 15]} />
+          </mesh>
+          {/* Internal Loop Drives */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, -24]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[95.2, 7.2]} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 32]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[95.2, 7.2]} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-44, 0.041, 4]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[7.2, 63.2]} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[44, 0.041, 4]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[7.2, 63.2]} />
+          </mesh>
+
+          {/* Speed Bumps at courtyard pedestrian crossings */}
+          {[-24, 32].map((z) => (
+            <mesh key={`bump-${z}`} position={[0, 0.055, z - 2.6]} receiveShadow>
+              <boxGeometry args={[7.0, 0.05, 0.42]} />
+              <meshStandardMaterial color="#d8a836" roughness={0.65} />
+            </mesh>
+          ))}
+
+          {/* Parking Bay Aprons */}
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-24.2, 0.038, -29.8]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[28.5, 4.6]} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[24.2, 0.038, -29.8]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[28.5, 4.6]} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.038, 37.8]} material={materials.asphalt} receiveShadow>
+            <planeGeometry args={[74, 4.6]} />
+          </mesh>
+
+          {/* Raised Inner Perimeter Sidewalks with Kerb Edges */}
+          <mesh position={[0, 0.07, -19.3]} material={materials.curb} receiveShadow>
+            <boxGeometry args={[80.8, 0.14, 2.2]} />
+          </mesh>
+          <mesh position={[0, 0.07, 27.3]} material={materials.curb} receiveShadow>
+            <boxGeometry args={[80.8, 0.14, 2.2]} />
+          </mesh>
+          <mesh position={[-39.3, 0.07, 4]} material={materials.curb} receiveShadow>
+            <boxGeometry args={[2.2, 0.14, 48.8]} />
+          </mesh>
+          <mesh position={[39.3, 0.07, 4]} material={materials.curb} receiveShadow>
+            <boxGeometry args={[2.2, 0.14, 48.8]} />
+          </mesh>
+
+          {/* Road Markings, Crosswalks, Bay Lines & Stormwater Drainage Grates */}
+          <instancedMesh ref={dashRef} args={[undefined, undefined, dashes.length]}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#e6dec8" roughness={0.6} />
+          </instancedMesh>
+          <instancedMesh ref={bayLineRef} args={[undefined, undefined, bayLines.length]}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#d4d7d9" roughness={0.65} />
+          </instancedMesh>
+          <instancedMesh ref={drainGrateRef} args={[undefined, undefined, drainGrates.length]}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#3c4348" metalness={0.75} roughness={0.42} />
+          </instancedMesh>
+        </group>
+      )}
+
+      {showLandscape && (
+        <group name="landscape-walkways-and-amenities">
+          {/* Central Courtyard Interlocking Stone Paver Promenade */}
+          <mesh position={[0, 0.075, 4]} material={materials.paver} receiveShadow>
+            <boxGeometry args={[76.4, 0.13, 3.6]} />
+          </mesh>
+
+          {/* Central Courtyard Plaza Pad + Decorative Feature Border */}
+          <mesh position={[0, 0.08, 4]} material={materials.paver} receiveShadow>
+            <cylinderGeometry args={[5.4, 5.4, 0.14, 32]} />
+          </mesh>
+          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.155, 4]}>
+            <ringGeometry args={[4.9, 5.35, 32]} />
+            <meshStandardMaterial color="#7a7367" roughness={0.85} />
+          </mesh>
+
+          {/* Three North-South Cross Walkways */}
+          {[-12.5, 0, 12.5].map((x) => (
+            <mesh key={`cross-${x}`} position={[x, 0.072, 4]} material={materials.paver} receiveShadow>
+              <boxGeometry args={[2.4, 0.12, 46]} />
+            </mesh>
+          ))}
+
+          {/* Building Lobby Entry Aprons */}
+          {BUILDINGS.map((b) => (
+            <mesh
+              key={`apron-${b.id}`}
+              position={[b.position[0], 0.072, b.position[2] + b.facing * 7.1]}
+              material={materials.paver}
+              receiveShadow
+            >
+              <boxGeometry args={[6.4, 0.12, 4.4]} />
+            </mesh>
+          ))}
+
+          {/* Walk-through Courtyard Timber & Stone Pergola */}
+          <group position={[0, 0.14, 4]}>
+            {[
+              [-3.0, -2.3],
+              [3.0, -2.3],
+              [-3.0, 2.3],
+              [3.0, 2.3],
+            ].map(([px, pz], idx) => (
+              <mesh key={`perg-col-${idx}`} position={[px, 1.65, pz]} material={materials.stone} castShadow receiveShadow>
+                <boxGeometry args={[0.44, 3.3, 0.44]} />
+              </mesh>
+            ))}
+            {[-2.3, 2.3].map((pz) => (
+              <mesh key={`beam-z-${pz}`} position={[0, 3.38, pz]} material={materials.wood} castShadow>
+                <boxGeometry args={[6.8, 0.24, 0.28]} />
+              </mesh>
+            ))}
+            {[-2.6, -1.7, -0.85, 0, 0.85, 1.7, 2.6].map((rx) => (
+              <mesh key={`rafter-${rx}`} position={[rx, 3.55, 0]} material={materials.wood} castShadow>
+                <boxGeometry args={[0.14, 0.16, 5.4]} />
+              </mesh>
+            ))}
+          </group>
+
+          {/* Detailed Timber & Steel Outdoor Benches */}
+          {OUTDOOR_BENCHES.map((bench) => (
+            <group key={bench.id} position={bench.position} rotation={[0, bench.rotationY, 0]}>
+              <mesh position={[0, 0.42, 0]} material={materials.wood} castShadow receiveShadow>
+                <boxGeometry args={[1.7, 0.08, 0.52]} />
+              </mesh>
+              <mesh position={[0, 0.72, -0.22]} rotation={[-0.15, 0, 0]} material={materials.wood} castShadow>
+                <boxGeometry args={[1.7, 0.34, 0.07]} />
+              </mesh>
+              {[-0.7, 0.7].map((lx) => (
+                <mesh key={lx} position={[lx, 0.21, 0]} castShadow>
+                  <boxGeometry args={[0.08, 0.42, 0.46]} />
+                  <meshStandardMaterial color="#2c353c" metalness={0.65} roughness={0.35} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+
+          {/* Street Waste & Recycling Bins */}
+          {WASTE_BINS.map((bin) => (
+            <group key={bin.id} position={bin.position} rotation={[0, bin.rotationY, 0]}>
+              <mesh position={[0, 0.42, 0]} castShadow>
+                <cylinderGeometry args={[0.2, 0.18, 0.84, 12]} />
+                <meshStandardMaterial color="#344047" metalness={0.5} roughness={0.45} />
+              </mesh>
+              <mesh position={[0, 0.86, 0]}>
+                <cylinderGeometry args={[0.22, 0.22, 0.08, 12]} />
+                <meshStandardMaterial color="#b98e62" metalness={0.4} roughness={0.4} />
+              </mesh>
+            </group>
+          ))}
+
+          {/* Estate Wayfinding Directory Signpost near Central Plaza */}
+          <group position={[-4.5, 0.14, -0.4]} rotation={[0, 0.35, 0]}>
+            <mesh position={[-0.7, 0.95, 0]} castShadow>
+              <cylinderGeometry args={[0.05, 0.05, 1.9, 8]} />
+              <meshStandardMaterial color="#2c353c" metalness={0.65} roughness={0.35} />
+            </mesh>
+            <mesh position={[0.7, 0.95, 0]} castShadow>
+              <cylinderGeometry args={[0.05, 0.05, 1.9, 8]} />
+              <meshStandardMaterial color="#2c353c" metalness={0.65} roughness={0.35} />
+            </mesh>
+            <mesh position={[0, 1.48, 0]} castShadow>
+              <boxGeometry args={[1.65, 0.85, 0.07]} />
+              <meshStandardMaterial map={wayfindingTex} roughness={0.38} />
+            </mesh>
+          </group>
+
+          {/* Landscaped Garden Beds with Soil, Edging & Flowering Shrubs */}
+          {GARDEN_BEDS.map((bed) => (
+            <group key={bed.id} position={bed.position}>
+              {/* Stone planter border */}
+              <mesh position={[0, 0.1, 0]} material={materials.stone} receiveShadow>
+                <boxGeometry args={[bed.size[0], 0.2, bed.size[1]]} />
+              </mesh>
+              {/* Rich garden soil bed */}
+              <mesh position={[0, 0.18, 0]} receiveShadow>
+                <boxGeometry args={[bed.size[0] - 0.22, 0.08, bed.size[1] - 0.22]} />
+                <meshStandardMaterial color="#423326" roughness={0.96} />
+              </mesh>
+              {/* Layered ornamental shrubs & blooms */}
+              {Array.from({ length: bed.shrubCount }).map((_, idx) => {
+                const frac = bed.shrubCount > 1 ? idx / (bed.shrubCount - 1) - 0.5 : 0
+                const sx = frac * (bed.size[0] - 1.1)
+                const sz = (idx % 2 === 0 ? -1 : 1) * 0.18
+                return (
+                  <group key={idx} position={[sx, 0.36, sz]}>
+                    <mesh castShadow>
+                      <dodecahedronGeometry args={[0.34, 1]} />
+                      <meshStandardMaterial
+                        color={nightFactor > 0.5 ? '#203824' : idx % 2 === 0 ? '#37643b' : '#437345'}
+                        roughness={0.9}
+                      />
+                    </mesh>
+                    {idx % 2 === 1 && (
+                      <mesh position={[0.08, 0.22, 0.06]}>
+                        <sphereGeometry args={[0.1, 6, 6]} />
+                        <meshStandardMaterial color={bed.flowerColor} roughness={0.75} />
+                      </mesh>
+                    )}
+                  </group>
+                )
+              })}
+            </group>
+          ))}
+
+          {/* Estate Perimeter Boundary Walls + Architectural Stone Piers */}
+          <mesh position={[-29.3, 1.05, -33.5]} material={materials.stucco} castShadow receiveShadow>
+            <boxGeometry args={[49.4, 2.1, 0.4]} />
+          </mesh>
+          <mesh position={[29.3, 1.05, -33.5]} material={materials.stucco} castShadow receiveShadow>
+            <boxGeometry args={[49.4, 2.1, 0.4]} />
+          </mesh>
+          <mesh position={[0, 1.05, 42]} material={materials.stucco} castShadow receiveShadow>
+            <boxGeometry args={[107.4, 2.1, 0.4]} />
+          </mesh>
+          <mesh position={[-53.5, 1.05, 4.25]} material={materials.stucco} castShadow receiveShadow>
+            <boxGeometry args={[0.4, 2.1, 75.9]} />
+          </mesh>
+          <mesh position={[53.5, 1.05, 4.25]} material={materials.stucco} castShadow receiveShadow>
+            <boxGeometry args={[0.4, 2.1, 75.9]} />
+          </mesh>
+
+          <instancedMesh ref={pierRef} args={[undefined, undefined, wallPiers.length]} material={materials.stone} castShadow receiveShadow>
+            <boxGeometry args={[1, 1, 1]} />
+          </instancedMesh>
+
+          <instancedMesh
+            ref={hedgeRef}
+            args={[undefined, undefined, hedges.length]}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial
+              color={nightFactor > 0.5 ? '#203824' : '#356039'}
+              roughness={0.9}
+            />
+          </instancedMesh>
+        </group>
+      )}
+    </group>
+  )
+}
