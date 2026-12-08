@@ -27,6 +27,7 @@ import TopBar from './ui/TopBar'
 import TourOverlay from './ui/TourOverlay'
 import UnitPanel from './ui/UnitPanel'
 import VirtualJoystick from './ui/VirtualJoystick'
+import ExperienceDock from './ui/ExperienceDock'
 
 const LazyDevelopmentScene = lazy(() => import('./scene/DevelopmentScene'))
 
@@ -347,8 +348,7 @@ export default function App() {
       activeSection: 'buildings',
       panelOpen: isNarrow ? false : prev.panelOpen,
       viewpoint:
-        prev.viewpoint?.customTarget
-          ? { nonce: (prev.viewpoint?.nonce ?? 0) + 1 }
+        prev.viewpoint?.customTarget          ? { nonce: (prev.viewpoint?.nonce ?? 0) + 1 }
           : prev.viewpoint,
     }))
   }, [])
@@ -494,6 +494,28 @@ export default function App() {
             </div>
           )}
         </div>
+
+        {!store.showSplash &&
+          !store.tourActive &&
+          !store.unitsOpen &&
+          !store.panelOpen &&
+          !isWalkMode && (
+            <ExperienceDock
+              buildingCount={layout.buildings.length}
+              unitCount={project.units.length}
+              tourCount={project.tour.length}
+              hasWalkableInterior={layout.buildings.some(
+                (building) => building.hasExplorableInterior,
+              )}
+              onExploreBuildings={() => handleSelectSection('buildings')}
+              onExploreHomes={() => setShowroomState({ unitsOpen: true, panelOpen: false })}
+              onWalkInside={() => handleEnterInterior(firstExplorableId, 'lobby')}
+              onStartTour={() => {
+                setShowroomState({ showSplash: false })
+                startTour()
+              }}
+            />
+          )}
 
         {isWalkMode && !store.showSplash && (
           <div className="walk-hud-pills" role="group" aria-label="Walk controls">
