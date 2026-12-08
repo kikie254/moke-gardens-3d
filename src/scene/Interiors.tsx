@@ -558,6 +558,9 @@ export default function Interiors({
             <mesh position={[6.25, floorY - 0.08, wz(-3.025)]} material={mats.stairConcrete} receiveShadow>
               <boxGeometry args={[3.2, 0.16, 3.65]} />
             </mesh>
+            <mesh position={[6.25, lowerY + spec.floorHeight * 0.5 - 0.08, wz(3.725)]} material={mats.stairConcrete} receiveShadow>
+              <boxGeometry args={[3.2, 0.16, 2.25]} />
+            </mesh>
             {Array.from({ length: 10 }, (_, step) => {
               const zA = -1.2 + (step + 0.5) * stepDepth
               const zB = 2.6 - (step + 0.5) * stepDepth
