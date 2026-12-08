@@ -8,11 +8,17 @@ interface VirtualJoystickProps {
 
 export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) {
   const baseRef = useRef<HTMLDivElement | null>(null)
+  const knobRef = useRef<HTMLDivElement | null>(null)
   const activePointerRef = useRef<number | null>(null)
-  const [knob, setKnob] = useState({ x: 0, y: 0 })
   const [sprintOn, setSprintOn] = useState(false)
 
   const maxRadius = 36
+
+  const applyKnobTransform = (dx: number, dy: number) => {
+    if (knobRef.current) {
+      knobRef.current.style.transform = `translate3d(${dx}px, ${dy}px, 0)`
+    }
+  }
 
   const updateStick = (clientX: number, clientY: number) => {
     const el = baseRef.current
@@ -27,14 +33,14 @@ export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) 
       dx = (dx / dist) * maxRadius
       dy = (dy / dist) * maxRadius
     }
-    setKnob({ x: dx, y: dy })
+    applyKnobTransform(dx, dy)
     walkInputRef.current.moveX = dx / maxRadius
     walkInputRef.current.moveZ = -dy / maxRadius
   }
 
   const resetStick = () => {
     activePointerRef.current = null
-    setKnob({ x: 0, y: 0 })
+    applyKnobTransform(0, 0)
     walkInputRef.current.moveX = 0
     walkInputRef.current.moveZ = 0
   }
@@ -65,12 +71,7 @@ export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) 
         }}
         onPointerCancel={resetStick}
       >
-        <div
-          className="joystick-knob"
-          style={{
-            transform: `translate(${knob.x}px, ${knob.y}px)`,
-          }}
-        />
+        <div ref={knobRef} className="joystick-knob" />
       </div>
 
       <div className="touch-action-btns">

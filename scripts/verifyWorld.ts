@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
 import * as THREE from 'three'
+import { ProjectConfigSchema } from '../src/config/schema'
 import {
-  BUILDINGS,
+  buildEstateLayout,
   buildWorldPhysicsData,
   resolveZoneLabel,
 } from '../src/scene/estateLayout'
@@ -10,7 +13,12 @@ import {
   stepCharacterPhysics,
 } from '../src/scene/physics'
 
-const world = buildWorldPhysicsData(true)
+const mokeRaw: unknown = JSON.parse(
+  fs.readFileSync(path.resolve('public/projects/moke-gardens.json'), 'utf-8'),
+)
+const mokeConfig = ProjectConfigSchema.parse(mokeRaw)
+const layout = buildEstateLayout(mokeConfig)
+const world = buildWorldPhysicsData(true, layout)
 
 function createState(x: number, y: number, z: number): CharacterPhysicsState {
   return {
@@ -49,7 +57,7 @@ function walkToward(
 }
 
 // 1. Test walking around every building's exterior perimeter
-for (const b of BUILDINGS) {
+for (const b of layout.buildings) {
   const [bx, , bz] = b.position
   const rx = b.width / 2 + 1.6
   const rz = b.depth / 2 + 2.3
@@ -80,12 +88,12 @@ console.log('PASS 2: Walked smoothly between buildings along both cross-paths')
 
 // 3. Test collision blocks entering solid non-explorable buildings and perimeter walls
 {
-  const s = createState(-25, 0.13, 0) // outside Acacia Court (block-a1 at z=-9, depth=10 -> south wall z=-4)
+  const s = createState(-25, 0.13, 0)
   walkToward(s, -25, -9, 300)
   assert(s.position.z > -3.5, `Player penetrated non-explorable Acacia Court! z=${s.position.z}`)
 
   const w = createState(0, 0, 40)
-  walkToward(w, 0, 46, 300) // South perimeter wall is at z=42
+  walkToward(w, 0, 46, 300)
   assert(w.position.z < 41.7, `Player penetrated south boundary wall! z=${w.position.z}`)
 }
 console.log('PASS 3: Solid walls and non-explorable buildings block penetration')
@@ -105,53 +113,46 @@ console.log('PASS 3: Solid walls and non-explorable buildings block penetration'
 }
 console.log('PASS 4: Gravity, jump arc, and ground landing verified')
 
-// 5. Test full interior walkthrough for BOTH explorable buildings (Jacaranda Residence & Moke Pavilion)
-for (const b of BUILDINGS.filter((x) => x.hasExplorableInterior)) {
+// 5. Test full interior walkthrough for BOTH explorable buildings
+for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
   const [bx, , bz] = b.position
   const f = b.facing
   const wz = (lz: number) => bz + f * lz
 
   const s = createState(bx, 0.13, wz(7.5))
 
-  // Walk through open lobby entrance into Ground Lobby
   walkToward(s, bx, wz(2.0), 400)
   assert(Math.abs(s.position.y - 0.22) < 0.05, `${b.id} Lobby floor height mismatch: ${s.position.y}`)
-  assert(resolveZoneLabel(s.position.x, s.position.y, s.position.z).includes('Ground Lobby'))
+  assert(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout).includes('Ground Lobby'))
 
-  // Walk to stairwell doorway (lx = 4.55, lz = -2.75) and enter Stairwell
   walkToward(s, bx + 2.5, wz(-2.75), 400)
   walkToward(s, bx + 5.4, wz(-2.75), 300)
   assert(Math.abs(s.position.x - (bx + 5.4)) < 0.3, `${b.id} Failed entering stairwell: x=${s.position.x}`)
 
-  // Climb Stair Flight 1 to Half-Landing (y = 1.71)
   walkToward(s, bx + 5.4, wz(3.6), 500)
   assert(Math.abs(s.position.y - 1.71) < 0.08, `${b.id} Half-landing height mismatch: ${s.position.y}`)
 
-  // Cross Half-Landing and climb Flight 2 to Floor 1 Top Landing (y = 3.20)
   walkToward(s, bx + 7.1, wz(3.6), 300)
   walkToward(s, bx + 7.1, wz(-2.8), 500)
-  assert(Math.abs(s.position.y - 3.20) < 0.08, `${b.id} Floor 1 top landing height mismatch: ${s.position.y}`)
+  assert(Math.abs(s.position.y - 3.2) < 0.08, `${b.id} Floor 1 top landing height mismatch: ${s.position.y}`)
 
-  // Walk through Corridor Doorway into Corridor, then Unit 101 Entry Door
   walkToward(s, bx + 2.55, wz(-3.2), 400)
   walkToward(s, bx + 2.55, wz(0.0), 400)
   assert(
-    resolveZoneLabel(s.position.x, s.position.y, s.position.z).includes('Unit 101 Living'),
-    `${b.id} Expected Unit 101 Living zone, got ${resolveZoneLabel(s.position.x, s.position.y, s.position.z)}`,
+    resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout).includes('Unit 101 Living'),
+    `${b.id} Expected Unit 101 Living zone, got ${resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout)}`,
   )
 
-  // Walk through open sliding patio door onto Accessible Balcony (via clear living walkway)
   walkToward(s, bx + 1.65, wz(2.5), 400)
   walkToward(s, bx + 1.8, wz(5.7), 400)
-  assert(Math.abs(s.position.y - 3.20) < 0.08, `${b.id} Balcony height mismatch: ${s.position.y}`)
+  assert(Math.abs(s.position.y - 3.2) < 0.08, `${b.id} Balcony height mismatch: ${s.position.y}`)
   assert(
-    resolveZoneLabel(s.position.x, s.position.y, s.position.z).includes('Balcony'),
-    `${b.id} Expected Balcony zone, got ${resolveZoneLabel(s.position.x, s.position.y, s.position.z)}`,
+    resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout).includes('Balcony'),
+    `${b.id} Expected Balcony zone, got ${resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout)}`,
   )
 
-  // Verify balcony glass railing stops player from walking off the edge
   walkToward(s, bx + 1.8, wz(8.5), 250)
   const localZ = (s.position.z - bz) * f
   assert(localZ < 6.1, `${b.id} Player walked past balcony railing! localZ=${localZ}`)
 }
-console.log('PASS 5: Full multi-storey interior walkthrough (Lobby -> Stairs -> Unit 101 -> Balcony + railing) verified on both explorable buildings')
+console.log('PASS 5: Full multi-storey interior walkthrough verified on both explorable buildings')

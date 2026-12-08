@@ -1,0 +1,253 @@
+import * as THREE from 'three'
+import { describe, expect, it } from 'vitest'
+import mokeRaw from '../../../public/projects/moke-gardens.json'
+import sampleRaw from '../../../public/projects/sample-estate.json'
+import { ProjectConfigSchema } from '../../config/schema'
+import {
+  buildEstateLayout,
+  buildWorldPhysicsData,
+  resolveZoneLabel,
+} from '../estateLayout'
+import { getBuildingInteriorSpawn } from '../CameraController'
+import {
+  CharacterPhysicsState,
+  PLAYER_HEIGHT,
+  PLAYER_RADIUS,
+  resolveCameraBoomCollision,
+  resolveHorizontalBoxes,
+  sampleCeilingHeight,
+  stepCharacterPhysics,
+} from '../physics'
+
+const mokeConfig = ProjectConfigSchema.parse(mokeRaw)
+const layout = buildEstateLayout(mokeConfig)
+const world = buildWorldPhysicsData(true, layout)
+
+function createState(x: number, y: number, z: number): CharacterPhysicsState {
+  return {
+    position: new THREE.Vector3(x, y, z),
+    velocityY: 0,
+    grounded: true,
+    groundY: y,
+    onStairs: false,
+  }
+}
+
+function walkToward(
+  state: CharacterPhysicsState,
+  targetX: number,
+  targetZ: number,
+  maxSteps = 400,
+  speed = 3.85,
+) {
+  const dt = 1 / 60
+  for (let i = 0; i < maxSteps; i++) {
+    const dx = targetX - state.position.x
+    const dz = targetZ - state.position.z
+    const dist = Math.hypot(dx, dz)
+    if (dist < 0.12) break
+    const step = Math.min(dist, speed * dt)
+    stepCharacterPhysics(
+      state,
+      (dx / dist) * step,
+      (dz / dist) * step,
+      false,
+      dt,
+      world,
+      [],
+    )
+  }
+}
+
+describe('ProjectConfig & World Physics', () => {
+  it('validates both moke-gardens.json and sample-estate.json against ProjectConfigSchema', () => {
+    expect(mokeConfig.blocks).toHaveLength(6)
+    const sampleConfig = ProjectConfigSchema.parse(sampleRaw)
+    expect(sampleConfig.blocks).toHaveLength(3)
+    const sampleLayout = buildEstateLayout(sampleConfig)
+    const sampleWorld = buildWorldPhysicsData(true, sampleLayout)
+    expect(sampleWorld.colliders.length).toBeGreaterThan(0)
+  })
+
+  it('allows unobstructed walking around the exterior of all 6 buildings', () => {
+    for (const b of layout.buildings) {
+      const [bx, , bz] = b.position
+      const rx = b.width / 2 + 1.6
+      const rz = b.depth / 2 + 2.3
+      const s = createState(bx - rx, 0, bz - rz)
+      const corners: Array<[number, number]> = [
+        [bx + rx, bz - rz],
+        [bx + rx, bz + rz],
+        [bx - rx, bz + rz],
+        [bx - rx, bz - rz],
+      ]
+      for (const [cx, cz] of corners) {
+        walkToward(s, cx, cz, 800)
+        const err = Math.hypot(s.position.x - cx, s.position.z - cz)
+        expect(err).toBeLessThan(0.45)
+      }
+    }
+  })
+
+  it('allows walking between buildings along both cross-paths', () => {
+    for (const x of [-12.5, 12.5]) {
+      const s = createState(x, 0.14, -18)
+      walkToward(s, x, 26, 1200)
+      expect(Math.abs(s.position.z - 26)).toBeLessThan(0.3)
+    }
+  })
+
+  it('blocks penetration into solid non-explorable buildings and perimeter walls', () => {
+    const s = createState(-25, 0.13, 0)
+    walkToward(s, -25, -9, 300)
+    expect(s.position.z).toBeGreaterThan(-3.5)
+
+    const w = createState(0, 0, 40)
+    walkToward(w, 0, 46, 300)
+    expect(w.position.z).toBeLessThan(41.7)
+  })
+
+  it('handles gravity, jump arc, and ground landing cleanly', () => {
+    const s = createState(-22, 0.14, 4)
+    stepCharacterPhysics(s, 0, 0, true, 1 / 60, world, [])
+    expect(s.grounded).toBe(false)
+    expect(s.velocityY).toBeGreaterThan(5)
+
+    let peakY = s.position.y
+    for (let i = 0; i < 90; i++) {
+      stepCharacterPhysics(s, 0, 0, false, 1 / 60, world, [])
+      if (s.position.y > peakY) peakY = s.position.y
+    }
+    expect(peakY).toBeGreaterThan(0.8)
+    expect(s.grounded).toBe(true)
+    expect(Math.abs(s.position.y - 0.14)).toBeLessThan(0.02)
+  })
+
+  it('verifies no walk spawn point lies inside any 3D collider for both explorable blocks', () => {
+    const spawns: Array<{ name: string; pos: [number, number, number] }> = [
+      { name: 'courtyard', pos: [-22, 0.14, 4] },
+      { name: 'entrance', pos: [0, 0.05, -37] },
+    ]
+    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
+      for (const spot of ['lobby', 'unit-101', 'balcony'] as const) {
+        const s = getBuildingInteriorSpawn(b, spot)
+        spawns.push({ name: `${b.id}-${spot}`, pos: s.pos })
+      }
+    }
+
+    for (const spawn of spawns) {
+      const [sx, sy, sz] = spawn.pos
+      expect(sx).toBeGreaterThanOrEqual(world.bounds.minX)
+      expect(sx).toBeLessThanOrEqual(world.bounds.maxX)
+      expect(sz).toBeGreaterThanOrEqual(world.bounds.minZ)
+      expect(sz).toBeLessThanOrEqual(world.bounds.maxZ)
+
+      const footY = sy + 0.28
+      const headY = sy + PLAYER_HEIGHT - 0.08
+      for (const c of world.colliders) {
+        const yOverlap = headY > c.minY && footY < c.maxY
+        const xzOverlap =
+          sx > c.minX - PLAYER_RADIUS &&
+          sx < c.maxX + PLAYER_RADIUS &&
+          sz > c.minZ - PLAYER_RADIUS &&
+          sz < c.maxZ + PLAYER_RADIUS
+        expect(
+          yOverlap && xzOverlap,
+          `Spawn "${spawn.name}" overlaps collider "${c.id}"`,
+        ).toBe(false)
+      }
+    }
+  })
+
+  it('supports full multi-storey interior walkthrough on both explorable buildings', () => {
+    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
+      const [bx, , bz] = b.position
+      const f = b.facing
+      const wz = (lz: number) => bz + f * lz
+
+      const s = createState(bx, 0.13, wz(7.5))
+
+      walkToward(s, bx, wz(2.0), 400)
+      expect(Math.abs(s.position.y - 0.22)).toBeLessThan(0.05)
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout)).toContain('Ground Lobby')
+
+      walkToward(s, bx + 2.5, wz(-2.75), 400)
+      walkToward(s, bx + 5.4, wz(-2.75), 300)
+      expect(Math.abs(s.position.x - (bx + 5.4))).toBeLessThan(0.3)
+
+      walkToward(s, bx + 5.4, wz(3.6), 500)
+      expect(Math.abs(s.position.y - 1.71)).toBeLessThan(0.08)
+
+      walkToward(s, bx + 7.1, wz(3.6), 300)
+      walkToward(s, bx + 7.1, wz(-2.8), 500)
+      expect(Math.abs(s.position.y - 3.2)).toBeLessThan(0.08)
+
+      walkToward(s, bx + 2.55, wz(-3.2), 400)
+      walkToward(s, bx + 2.55, wz(0.0), 400)
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout)).toContain(
+        'Unit 101 Living',
+      )
+
+      walkToward(s, bx + 1.65, wz(2.5), 400)
+      walkToward(s, bx + 1.8, wz(5.7), 400)
+      expect(Math.abs(s.position.y - 3.2)).toBeLessThan(0.08)
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout)).toContain('Balcony')
+
+      walkToward(s, bx + 1.8, wz(8.5), 250)
+      const localZ = (s.position.z - bz) * f
+      expect(localZ).toBeLessThan(6.1)
+    }
+  })
+
+  it('produces identical results with uniform spatial grid vs brute-force across sampled positions', () => {
+    const sampleCoords: Array<[number, number, number]> = []
+    for (let x = -48; x <= 48; x += 8) {
+      for (let z = -34; z <= 42; z += 8) {
+        sampleCoords.push([x, 0.14, z])
+      }
+    }
+    // Include dense interior points inside Block 02 (Jacaranda) & Block 05 (Moke Pavilion)
+    for (const bz of [-9, 17]) {
+      for (let lx = -7; lx <= 7; lx += 2.3) {
+        for (let lz = -4.5; lz <= 6; lz += 2.1) {
+          sampleCoords.push([lx, 0.22, bz + lz])
+          sampleCoords.push([lx, 3.2, bz + lz])
+        }
+      }
+    }
+
+    for (const [x, y, z] of sampleCoords) {
+      const pBrute = new THREE.Vector3(x, y, z)
+      const pGrid = new THREE.Vector3(x, y, z)
+      resolveHorizontalBoxes(pBrute, PLAYER_RADIUS, PLAYER_HEIGHT, world.colliders)
+      resolveHorizontalBoxes(pGrid, PLAYER_RADIUS, PLAYER_HEIGHT, world.colliders, world.colliderGrid)
+      expect(pGrid.x).toBeCloseTo(pBrute.x, 6)
+      expect(pGrid.y).toBeCloseTo(pBrute.y, 6)
+      expect(pGrid.z).toBeCloseTo(pBrute.z, 6)
+
+      const ceilBrute = sampleCeilingHeight(x, y, z, world.colliders)
+      const ceilGrid = sampleCeilingHeight(x, y, z, world.colliders, world.colliderGrid)
+      expect(ceilGrid).toBe(ceilBrute)
+
+      const origin = new THREE.Vector3(x, y + 1.48, z)
+      const desired = new THREE.Vector3(x + 2.4, y + 2.1, z - 2.9)
+      const boomBrute = resolveCameraBoomCollision(origin, desired, world.colliders)
+      const boomGrid = resolveCameraBoomCollision(origin, desired, world)
+      expect(boomGrid.x).toBeCloseTo(boomBrute.x, 6)
+      expect(boomGrid.y).toBeCloseTo(boomBrute.y, 6)
+      expect(boomGrid.z).toBeCloseTo(boomBrute.z, 6)
+    }
+
+    // Compare full stepCharacterPhysics trajectories including large dt clamping
+    const sBrute = createState(0, 0.22, -2.5)
+    const sGrid = createState(0, 0.22, -2.5)
+    for (let i = 0; i < 60; i++) {
+      stepCharacterPhysics(sBrute, 0.08, -0.06, i === 5, 0.25, world, [], false)
+      stepCharacterPhysics(sGrid, 0.08, -0.06, i === 5, 0.25, world, [], true)
+      expect(sGrid.position.x).toBeCloseTo(sBrute.position.x, 6)
+      expect(sGrid.position.y).toBeCloseTo(sBrute.position.y, 6)
+      expect(sGrid.position.z).toBeCloseTo(sBrute.position.z, 6)
+      expect(sGrid.grounded).toBe(sBrute.grounded)
+    }
+  })
+})

@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { MeshReflectorMaterial } from '@react-three/drei'
 import * as THREE from 'three'
 import { BuildingSpec } from './estateLayout'
 import { getMaterialLibrary } from './materials'
@@ -6,6 +7,12 @@ import { getMaterialLibrary } from './materials'
 interface InteriorsProps {
   spec: BuildingSpec
   nightFactor: number
+  enableReflector?: boolean
+  enableInteriorLights?: boolean
+  castDetailShadows?: boolean
+  usePhysicalGlass?: boolean
+  textureSize?: number
+  anisotropy?: number
 }
 
 function StepFlight({
@@ -18,7 +25,8 @@ function StepFlight({
   steps,
   facing,
   stepMat,
-  trimColor,
+  trimMat,
+  castDetailShadows,
 }: {
   xCenter: number
   width: number
@@ -29,7 +37,8 @@ function StepFlight({
   steps: number
   facing: 1 | -1
   stepMat: THREE.Material
-  trimColor: string
+  trimMat: THREE.Material
+  castDetailShadows: boolean
 }) {
   const items = []
   const dz = (zEnd - zStart) / steps
@@ -44,7 +53,7 @@ function StepFlight({
         key={i}
         position={[xCenter, stepTop - dy * 0.5, facing * lz]}
         material={stepMat}
-        castShadow
+        castShadow={castDetailShadows}
         receiveShadow
       >
         <boxGeometry args={[width, dy, treadDepth]} />
@@ -67,18 +76,27 @@ function StepFlight({
       <mesh
         position={[xCenter + (xCenter < 6.2 ? 0.68 : -0.68), midY, midZ]}
         rotation={[-pitch, 0, 0]}
-        castShadow
+        material={trimMat}
+        castShadow={castDetailShadows}
       >
         <boxGeometry args={[0.06, 0.05, len + 0.2]} />
-        <meshStandardMaterial color={trimColor} metalness={0.7} roughness={0.28} />
       </mesh>
     </group>
   )
 }
 
-export default function Interiors({ spec, nightFactor }: InteriorsProps) {
+export default function Interiors({
+  spec,
+  nightFactor,
+  enableReflector = false,
+  enableInteriorLights = true,
+  castDetailShadows = true,
+  usePhysicalGlass = true,
+  textureSize = 256,
+  anisotropy = 4,
+}: InteriorsProps) {
   const mats = useMemo(() => {
-    const lib = getMaterialLibrary()
+    const lib = getMaterialLibrary(textureSize, anisotropy)
     return {
       lobbyFloor: new THREE.MeshStandardMaterial({
         map: lib.lobbyTile.map,
@@ -114,15 +132,48 @@ export default function Interiors({ spec, nightFactor }: InteriorsProps) {
         color: '#735038',
         roughness: 0.52,
       }),
+      trim: new THREE.MeshStandardMaterial({
+        color: spec.trimColor,
+        metalness: 0.7,
+        roughness: 0.28,
+      }),
+      darkMetal: new THREE.MeshStandardMaterial({
+        color: '#2c3338',
+        metalness: 0.55,
+        roughness: 0.4,
+      }),
+      glass: usePhysicalGlass
+        ? new THREE.MeshPhysicalMaterial({
+            color: '#8fb4c4',
+            transparent: true,
+            opacity: 0.44,
+            roughness: 0.1,
+            metalness: 0.15,
+          })
+        : new THREE.MeshStandardMaterial({
+            color: '#8fb4c4',
+            transparent: true,
+            opacity: 0.44,
+            roughness: 0.14,
+            metalness: 0.22,
+          }),
     }
-  }, [])
+  }, [spec.trimColor, usePhysicalGlass, textureSize, anisotropy])
 
   const f = spec.facing
   const wz = (lz: number) => f * lz
   const lampPower = 0.55 + nightFactor * 1.4
 
+  useEffect(() => {
+    return () => {
+      Object.values(mats).forEach((m) => m.dispose())
+    }
+  }, [mats])
+
+  // Note: Interiors is rendered inside ApartmentBlockBody's <group position={spec.position}>
+  // so all coordinates here are in local building space.
   return (
-    <group position={spec.position} name={`interior-${spec.id}`}>
+    <group name={`interior-${spec.id}`}>
       {/* ==================== GROUND FLOOR LOBBY (y = 0.22 .. 3.20) ==================== */}
       {/* Entry step & tiled lobby floor */}
       <mesh position={[0, 0.16, wz(5.35)]} material={mats.stairConcrete} receiveShadow>
@@ -131,6 +182,24 @@ export default function Interiors({ spec, nightFactor }: InteriorsProps) {
       <mesh position={[0, 0.11, wz(0)]} material={mats.lobbyFloor} receiveShadow>
         <boxGeometry args={[15.7, 0.22, 10.0]} />
       </mesh>
+      {enableReflector && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.223, wz(0)]} receiveShadow>
+          <planeGeometry args={[15.5, 9.8]} />
+          <MeshReflectorMaterial
+            blur={[240, 80]}
+            resolution={512}
+            mixBlur={0.9}
+            mixStrength={0.62}
+            roughness={0.32}
+            depthScale={0.35}
+            minDepthThreshold={0.4}
+            maxDepthThreshold={1.2}
+            color="#d8d0c4"
+            metalness={0.12}
+            mirror={0.28}
+          />
+        </mesh>
+      )}
 
       {/* Stairwell partition wall (with doorway lx: 4.55, lz: -4.1..-1.4) */}
       <mesh position={[4.55, 1.71, wz(1.72)]} material={mats.wallPlaster} castShadow receiveShadow>
@@ -210,13 +279,15 @@ export default function Interiors({ spec, nightFactor }: InteriorsProps) {
           />
         </mesh>
       ))}
-      <pointLight
-        position={[0, 2.75, wz(1.2)]}
-        color="#ffe2b5"
-        intensity={1.6 + nightFactor * 2.4}
-        distance={14}
-        decay={1.8}
-      />
+      {enableInteriorLights && (
+        <pointLight
+          position={[0, 2.75, wz(1.2)]}
+          color="#ffe2b5"
+          intensity={1.6 + nightFactor * 2.4}
+          distance={14}
+          decay={1.8}
+        />
+      )}
 
       {/* ==================== INTERNAL STAIRWELL (lx: 4.65 .. 7.85) ==================== */}
       {/* Flight 1: Ground (0.22) -> Half Landing (1.71) */}
@@ -230,10 +301,11 @@ export default function Interiors({ spec, nightFactor }: InteriorsProps) {
         steps={10}
         facing={f}
         stepMat={mats.stairConcrete}
-        trimColor={spec.trimColor}
+        trimMat={mats.trim}
+        castDetailShadows={castDetailShadows}
       />
       {/* Half-Landing Slab (y = 1.71) */}
-      <mesh position={[6.25, 1.63, wz(3.72)]} material={mats.stairConcrete} castShadow receiveShadow>
+      <mesh position={[6.25, 1.63, wz(3.72)]} material={mats.stairConcrete} castShadow={castDetailShadows} receiveShadow>
         <boxGeometry args={[3.15, 0.16, 2.25]} />
       </mesh>
       {/* Flight 2: Half Landing (1.71) -> Floor 1 (3.20) */}
@@ -247,28 +319,29 @@ export default function Interiors({ spec, nightFactor }: InteriorsProps) {
         steps={10}
         facing={f}
         stepMat={mats.stairConcrete}
-        trimColor={spec.trimColor}
+        trimMat={mats.trim}
+        castDetailShadows={castDetailShadows}
       />
       {/* Center stairwell spine wall */}
-      <mesh position={[6.25, 2.2, wz(0.7)]} material={mats.wallPlaster} castShadow receiveShadow>
+      <mesh position={[6.25, 2.2, wz(0.7)]} material={mats.wallPlaster} castShadow={castDetailShadows} receiveShadow>
         <boxGeometry args={[0.14, 3.8, 3.8]} />
       </mesh>
       {/* Floor 1 Top Landing Glass Guardrail overlooking Flight 1 */}
-      <mesh position={[5.45, 3.68, wz(-1.17)]}>
+      <mesh position={[5.45, 3.68, wz(-1.17)]} material={mats.glass}>
         <boxGeometry args={[1.55, 0.92, 0.05]} />
-        <meshPhysicalMaterial color="#9fc0cf" transparent opacity={0.45} roughness={0.1} />
       </mesh>
-      <mesh position={[5.45, 4.16, wz(-1.17)]}>
+      <mesh position={[5.45, 4.16, wz(-1.17)]} material={mats.trim}>
         <boxGeometry args={[1.6, 0.06, 0.08]} />
-        <meshStandardMaterial color={spec.trimColor} metalness={0.7} roughness={0.28} />
       </mesh>
-      <pointLight
-        position={[6.25, 5.2, wz(1.2)]}
-        color="#ffe7c2"
-        intensity={1.2 + nightFactor * 1.5}
-        distance={11}
-        decay={1.8}
-      />
+      {enableInteriorLights && (
+        <pointLight
+          position={[6.25, 5.2, wz(1.2)]}
+          color="#ffe7c2"
+          intensity={1.2 + nightFactor * 1.5}
+          distance={11}
+          decay={1.8}
+        />
+      )}
 
       {/* ==================== FLOOR 1 SLAB & CEILING (y = 3.20) ==================== */}
       {/* Main Floor 1 slab */}
@@ -435,65 +508,60 @@ export default function Interiors({ spec, nightFactor }: InteriorsProps) {
         <boxGeometry args={[1.1, 0.9, 0.04]} />
         <meshStandardMaterial color="#cde0e8" metalness={0.92} roughness={0.08} />
       </mesh>
-      <mesh position={[-4.0, 4.25, wz(-1.1)]}>
+      <mesh position={[-4.0, 4.25, wz(-1.1)]} material={mats.glass}>
         <boxGeometry args={[0.04, 2.05, 1.4]} />
-        <meshPhysicalMaterial color="#a6cad9" transparent opacity={0.38} roughness={0.08} />
       </mesh>
 
       {/* ==================== ACCESSIBLE COURTYARD BALCONY (lx: -0.1..3.7, lz: 5.05..6.42) ==================== */}
-      <mesh position={[1.8, 3.12, wz(5.72)]} material={mats.lobbyFloor} castShadow receiveShadow>
+      <mesh position={[1.8, 3.12, wz(5.72)]} material={mats.lobbyFloor} castShadow={castDetailShadows} receiveShadow>
         <boxGeometry args={[3.9, 0.16, 1.42]} />
       </mesh>
       {/* Glass Balustrade + Steel Top Rail */}
-      <mesh position={[1.8, 3.68, wz(6.39)]}>
+      <mesh position={[1.8, 3.68, wz(6.39)]} material={mats.glass}>
         <boxGeometry args={[3.86, 0.96, 0.05]} />
-        <meshPhysicalMaterial color="#8fb4c4" transparent opacity={0.44} roughness={0.1} metalness={0.15} />
       </mesh>
-      <mesh position={[-0.12, 3.68, wz(5.75)]}>
+      <mesh position={[-0.12, 3.68, wz(5.75)]} material={mats.glass}>
         <boxGeometry args={[0.05, 0.96, 1.32]} />
-        <meshPhysicalMaterial color="#8fb4c4" transparent opacity={0.44} roughness={0.1} metalness={0.15} />
       </mesh>
-      <mesh position={[3.72, 3.68, wz(5.75)]}>
+      <mesh position={[3.72, 3.68, wz(5.75)]} material={mats.glass}>
         <boxGeometry args={[0.05, 0.96, 1.32]} />
-        <meshPhysicalMaterial color="#8fb4c4" transparent opacity={0.44} roughness={0.1} metalness={0.15} />
       </mesh>
-      <mesh position={[1.8, 4.18, wz(6.39)]}>
+      <mesh position={[1.8, 4.18, wz(6.39)]} material={mats.trim}>
         <boxGeometry args={[3.94, 0.06, 0.08]} />
-        <meshStandardMaterial color={spec.trimColor} metalness={0.72} roughness={0.28} />
       </mesh>
-      <mesh position={[-0.12, 4.18, wz(5.75)]}>
+      <mesh position={[-0.12, 4.18, wz(5.75)]} material={mats.trim}>
         <boxGeometry args={[0.08, 0.06, 1.36]} />
-        <meshStandardMaterial color={spec.trimColor} metalness={0.72} roughness={0.28} />
       </mesh>
-      <mesh position={[3.72, 4.18, wz(5.75)]}>
+      <mesh position={[3.72, 4.18, wz(5.75)]} material={mats.trim}>
         <boxGeometry args={[0.08, 0.06, 1.36]} />
-        <meshStandardMaterial color={spec.trimColor} metalness={0.72} roughness={0.28} />
       </mesh>
       {/* Outdoor balcony bistro table */}
-      <mesh position={[3.0, 3.55, wz(5.75)]}>
+      <mesh position={[3.0, 3.55, wz(5.75)]} material={mats.darkMetal}>
         <cylinderGeometry args={[0.28, 0.28, 0.04, 12]} />
-        <meshStandardMaterial color="#3c464d" metalness={0.5} roughness={0.4} />
       </mesh>
-      <mesh position={[3.0, 3.36, wz(5.75)]}>
+      <mesh position={[3.0, 3.36, wz(5.75)]} material={mats.darkMetal}>
         <cylinderGeometry args={[0.04, 0.14, 0.36, 10]} />
-        <meshStandardMaterial color="#3c464d" metalness={0.5} roughness={0.4} />
       </mesh>
 
       {/* Apartment Ceiling Illumination */}
-      <pointLight
-        position={[1.8, 5.7, wz(1.8)]}
-        color="#ffe3b8"
-        intensity={1.5 + nightFactor * 2.3}
-        distance={13}
-        decay={1.8}
-      />
-      <pointLight
-        position={[-2.6, 5.7, wz(2.4)]}
-        color="#ffdfb3"
-        intensity={0.9 + nightFactor * 1.6}
-        distance={9}
-        decay={1.8}
-      />
+      {enableInteriorLights && (
+        <>
+          <pointLight
+            position={[1.8, 5.7, wz(1.8)]}
+            color="#ffe3b8"
+            intensity={1.5 + nightFactor * 2.3}
+            distance={13}
+            decay={1.8}
+          />
+          <pointLight
+            position={[-2.6, 5.7, wz(2.4)]}
+            color="#ffdfb3"
+            intensity={0.9 + nightFactor * 1.6}
+            distance={9}
+            decay={1.8}
+          />
+        </>
+      )}
     </group>
   )
 }

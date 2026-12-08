@@ -1,64 +1,119 @@
-import { useRef, useState } from 'react'
-import {
-  Sun,
-  Moon,
-  Sunset,
-  Sunrise,
-  Building2,
-  Trees,
-  CarFront,
-  Route,
-  Footprints,
-  Orbit,
-  Compass,
-  SlidersHorizontal,
-  X,
-  User,
-  Eye,
-  DoorOpen,
-  MapPin,
-} from 'lucide-react'
-import DevelopmentScene, { SceneLayers } from './scene/DevelopmentScene'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Compass, Footprints, MapPin, User } from 'lucide-react'
+import type { SceneLayers } from './scene/DevelopmentScene'
 import { computeLighting } from './scene/LightingAndSky'
-import { BUILDINGS } from './scene/estateLayout'
+import { getQualityProfile } from './scene/quality'
+import { useProject } from './config/ProjectContext'
+import { UnitConfig } from './config/schema'
 import {
+  InteriorSpot,
   NavMode,
   ViewpointPreset,
-  ViewpointRequest,
   WalkInput,
 } from './scene/CameraController'
+import { track } from './services/analytics'
+import {
+  NavSection,
+  getShowroomState,
+  setShowroomState,
+  useShowroomStore,
+} from './state/showroomStore'
+import { buildHashState, parseHashState } from './utils/deepLinks'
+import ControlPanel from './ui/ControlPanel'
+import LeadForm from './ui/LeadForm'
+import Splash from './ui/Splash'
+import TopBar from './ui/TopBar'
+import TourOverlay from './ui/TourOverlay'
+import UnitPanel from './ui/UnitPanel'
 import VirtualJoystick from './ui/VirtualJoystick'
 
-const TIME_PRESETS = [
-  { label: 'Early Morning', hour: 6.25, icon: Sunrise },
-  { label: 'Midday', hour: 12.5, icon: Sun },
-  { label: 'Golden Hour', hour: 17.25, icon: Sun },
-  { label: 'Sunset', hour: 18.4, icon: Sunset },
-  { label: 'Night', hour: 21.5, icon: Moon },
-] as const
+const LazyDevelopmentScene = lazy(() => import('./scene/DevelopmentScene'))
 
-function formatHour(hour: number): string {
-  const h = Math.floor(hour)
-  const m = Math.round((hour - h) * 60)
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`
+const VALID_VIEW_PRESETS = new Set<ViewpointPreset>([
+  'aerial',
+  'courtyard',
+  'entrance',
+  'jacaranda-lobby',
+  'unit-101',
+  'balcony',
+])
+
+function SceneBootFallback({
+  projectName,
+  logoUrl,
+}: {
+  projectName: string
+  logoUrl: string
+}) {
+  return (
+    <div className="loading-overlay" role="status" aria-live="polite">
+      <div className="loading-card">
+        <img src={logoUrl} alt="" className="loading-logo" />
+        <strong>{projectName}</strong>
+        <span>Initializing 3D engine…</span>
+        <div className="loading-bar-track">
+          <div className="loading-bar-fill" style={{ width: '35%' }} />
+        </div>
+      </div>
+    </div>
+  )
 }
 
 export default function App() {
-  const [hour, setHour] = useState(14.5)
-  const [navMode, setNavMode] = useState<NavMode>('aerial')
-  const [selectedBuildingId, setSelectedBuildingId] = useState('block-a2')
-  const [mouseSensitivity, setMouseSensitivity] = useState(1.0)
-  const [panelOpen, setPanelOpen] = useState(true)
-  const [viewpoint, setViewpoint] = useState<ViewpointRequest | null>(null)
-  const [zoneLabel, setZoneLabel] = useState('Central Courtyard Promenade')
-  const [pointerLocked, setPointerLocked] = useState(false)
-  const [layers, setLayers] = useState<SceneLayers>({
-    buildings: true,
-    landscape: true,
-    vehicles: true,
-    roads: true,
-    pedestrians: true,
-  })
+  const { project, layout } = useProject()
+  const store = useShowroomStore()
+
+  // Initialize project-specific showroom state once per loaded project
+  useEffect(() => {
+    if (getShowroomState().initializedForProject === project.id) return
+
+    const initialHash =
+      typeof window !== 'undefined'
+        ? parseHashState(window.location.hash)
+        : {}
+    const initialUnit = initialHash.unitId
+      ? project.units.find((u) => u.id === initialHash.unitId) ?? null
+      : null
+    const firstExplorable = layout.buildings.find((b) => b.hasExplorableInterior)
+    const defaultBuildingId =
+      initialUnit?.blockId ??
+      firstExplorable?.id ??
+      layout.buildings[0]?.id ??
+      ''
+
+    let initialViewpoint = null
+    if (initialUnit) {
+      initialViewpoint = {
+        customTarget: {
+          position: initialUnit.viewpoint.position,
+          target: initialUnit.viewpoint.target,
+        },
+        nonce: 1,
+      }
+    } else if (
+      initialHash.view &&
+      VALID_VIEW_PRESETS.has(initialHash.view as ViewpointPreset)
+    ) {
+      initialViewpoint = {
+        preset: initialHash.view as ViewpointPreset,
+        nonce: 1,
+      }
+    }
+
+    setShowroomState({
+      initializedForProject: project.id,
+      hour: initialHash.time ?? project.defaultHour,
+      navMode: 'aerial',
+      activeSection: 'overview',
+      selectedBuildingId: defaultBuildingId,
+      selectedUnitId: initialUnit?.id ?? null,
+      unitsOpen: Boolean(initialUnit),
+      activePreset: initialHash.view,
+      viewpoint: initialViewpoint,
+      zoneLabel: `${project.name} Grounds`,
+      showSplash: !initialHash.unitId,
+    })
+  }, [layout.buildings, project])
 
   const walkInputRef = useRef<WalkInput>({
     moveX: 0,
@@ -67,296 +122,570 @@ export default function App() {
     jump: false,
   })
 
-  const lighting = computeLighting(hour)
-  const isNight = lighting.phaseLabel === 'NIGHT'
-  const isWalkMode = navMode === 'first-person' || navMode === 'third-person'
+  const lighting = useMemo(() => computeLighting(store.hour), [store.hour])
+  const isWalkMode =
+    store.navMode === 'first-person' || store.navMode === 'third-person'
+
+  const activeTier =
+    store.qualityPref === 'auto' ? store.autoTier : store.qualityPref
+  const qualityProfile = useMemo(
+    () => getQualityProfile(activeTier, store.prefersReducedMotion),
+    [activeTier, store.prefersReducedMotion],
+  )
+
+  // Sync deep-link state to URL hash
+  useEffect(() => {
+    if (typeof window === 'undefined' || store.initializedForProject !== project.id) {
+      return
+    }
+    const nextHash = buildHashState({
+      unitId: store.selectedUnitId ?? undefined,
+      view: store.activePreset,
+      time: store.hour,
+    })
+    if (window.location.hash !== nextHash) {
+      window.history.replaceState(
+        null,
+        '',
+        nextHash || window.location.pathname + window.location.search,
+      )
+    }
+  }, [
+    project.id,
+    store.initializedForProject,
+    store.selectedUnitId,
+    store.activePreset,
+    store.hour,
+  ])
+
+  // Keyboard Escape handler for active overlays/panels
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      const s = getShowroomState()
+      if (s.enquiryModal) setShowroomState({ enquiryModal: null })
+      else if (s.panelOpen) setShowroomState({ panelOpen: false })
+      else if (s.unitsOpen) setShowroomState({ unitsOpen: false })
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
+
+  const applyTourStop = useCallback(
+    (idx: number) => {
+      const stop = project.tour[idx]
+      if (!stop) return
+      setShowroomState((prev) => ({
+        navMode: 'aerial',
+        selectedUnitId: null,
+        selectedBuildingId: stop.blockId ?? prev.selectedBuildingId,
+        hour: typeof stop.hour === 'number' ? stop.hour : prev.hour,
+        viewpoint: {
+          customTarget: {
+            position: stop.position,
+            target: stop.target,
+          },
+          nonce: (prev.viewpoint?.nonce ?? 0) + 1,
+        },
+      }))
+    },
+    [project.tour],
+  )
+
+  const startTour = useCallback(() => {
+    if (project.tour.length === 0) return
+    setShowroomState({
+      tourActive: true,
+      tourPaused: false,
+      tourIndex: 0,
+      panelOpen: false,
+      unitsOpen: false,
+      settingsOpen: false,
+    })
+    applyTourStop(0)
+    track('tour_started', { projectId: project.id })
+  }, [applyTourStop, project.id, project.tour.length])
+
+  useEffect(() => {
+    if (!store.tourActive || store.tourPaused || project.tour.length === 0) {
+      return
+    }
+    const currentStop = project.tour[store.tourIndex]
+    const ms = Math.max(2000, (currentStop?.duration ?? 5) * 1000)
+    const timer = window.setTimeout(() => {
+      const nextIdx = (store.tourIndex + 1) % project.tour.length
+      setShowroomState({ tourIndex: nextIdx })
+      applyTourStop(nextIdx)
+    }, ms)
+    return () => window.clearTimeout(timer)
+  }, [
+    store.tourActive,
+    store.tourPaused,
+    store.tourIndex,
+    project.tour,
+    applyTourStop,
+  ])
 
   const toggleLayer = (key: keyof SceneLayers) =>
-    setLayers((prev) => ({ ...prev, [key]: !prev[key] }))
+    setShowroomState((prev) => ({
+      layers: { ...prev.layers, [key]: !prev.layers[key] },
+    }))
 
-  const jumpToViewpoint = (preset: ViewpointPreset) => {
-    if (
-      preset === 'jacaranda-lobby' ||
-      preset === 'unit-101' ||
-      preset === 'balcony'
-    ) {
-      if (!isWalkMode) setNavMode('first-person')
-    } else if (!isWalkMode && navMode !== 'aerial') {
-      setNavMode('aerial')
+  const handleResetView = useCallback(() => {
+    setShowroomState((prev) => ({
+      showSplash: false,
+      tourActive: false,
+      navMode: 'aerial',
+      activeSection: 'overview',
+      selectedUnitId: null,
+      activePreset: 'aerial',
+      panelOpen: false,
+      unitsOpen: false,
+      settingsOpen: false,
+      viewpoint: {
+        preset: 'aerial',
+        nonce: (prev.viewpoint?.nonce ?? 0) + 1,
+      },
+    }))
+  }, [])
+
+  const handleSelectSection = useCallback((section: NavSection) => {
+    if (section === 'overview') {
+      setShowroomState((prev) => ({
+        tourActive: false,
+        activeSection: 'overview',
+        navMode: 'aerial',
+        panelOpen: false,
+        unitsOpen: false,
+        viewpoint:
+          prev.navMode !== 'aerial'
+            ? { preset: 'aerial', nonce: (prev.viewpoint?.nonce ?? 0) + 1 }
+            : prev.viewpoint,
+      }))
+      return
     }
-    setViewpoint((prev) => ({ preset, nonce: (prev?.nonce ?? 0) + 1 }))
+
+    setShowroomState((prev) => {
+      const togglingSame = prev.panelOpen && prev.activeSection === section
+      return {
+        activeSection: section,
+        panelOpen: !togglingSame,
+        unitsOpen: false,
+        settingsOpen: false,
+      }
+    })
+  }, [])
+
+  const jumpToViewpoint = useCallback((preset: ViewpointPreset) => {
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
+    setShowroomState((prev) => {
+      const nextMode: NavMode =
+        preset === 'jacaranda-lobby' ||
+        preset === 'unit-101' ||
+        preset === 'balcony'
+          ? prev.navMode === 'first-person' || prev.navMode === 'third-person'
+            ? prev.navMode
+            : 'first-person'
+          : prev.navMode === 'first-person' ||
+              prev.navMode === 'third-person' ||
+              prev.navMode === 'aerial'
+            ? prev.navMode
+            : 'aerial'
+      return {
+        tourActive: false,
+        activePreset: preset,
+        navMode: nextMode,
+        panelOpen: isNarrow ? false : prev.panelOpen,
+        viewpoint: { preset, nonce: (prev.viewpoint?.nonce ?? 0) + 1 },
+      }
+    })
+  }, [])
+
+  const handleEnterInterior = useCallback(
+    (buildingId: string, spot: InteriorSpot) => {
+      const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
+      setShowroomState((prev) => ({
+        showSplash: false,
+        tourActive: false,
+        selectedBuildingId: buildingId,
+        selectedUnitId: null,
+        activeSection: 'interiors',
+        navMode:
+          prev.navMode === 'first-person' || prev.navMode === 'third-person'
+            ? prev.navMode
+            : 'first-person',
+        panelOpen: isNarrow ? false : prev.panelOpen,
+        unitsOpen: false,
+        viewpoint: {
+          buildingId,
+          interiorSpot: spot,
+          nonce: (prev.viewpoint?.nonce ?? 0) + 1,
+        },
+      }))
+    },
+    [],
+  )
+
+  const handleSelectBuilding = useCallback((id: string) => {
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
+    setShowroomState((prev) => ({
+      tourActive: false,
+      selectedBuildingId: id,
+      selectedUnitId: null,
+      navMode: 'inspect',
+      activeSection: 'buildings',
+      panelOpen: isNarrow ? false : prev.panelOpen,
+      viewpoint:
+        prev.viewpoint?.customTarget
+          ? { nonce: (prev.viewpoint?.nonce ?? 0) + 1 }
+          : prev.viewpoint,
+    }))
+  }, [])
+
+  const handleSelectUnit = useCallback(
+    (unit: UnitConfig | null) => {
+      if (!unit) {
+        setShowroomState({ tourActive: false, selectedUnitId: null })
+        return
+      }
+      setShowroomState((prev) => ({
+        tourActive: false,
+        selectedUnitId: unit.id,
+        selectedBuildingId: unit.blockId,
+        activePreset: unit.viewpoint.preset,
+        navMode: 'aerial',
+        viewpoint: {
+          customTarget: {
+            position: unit.viewpoint.position,
+            target: unit.viewpoint.target,
+          },
+          nonce: (prev.viewpoint?.nonce ?? 0) + 1,
+        },
+      }))
+      track('unit_viewed', {
+        projectId: project.id,
+        unitId: unit.id,
+        unitLabel: unit.label,
+        price: unit.price,
+      })
+    },
+    [project.id],
+  )
+
+  const handleCopyLink = async (): Promise<boolean> => {
+    if (typeof navigator === 'undefined' || !navigator.clipboard) return false
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      return true
+    } catch {
+      return false
+    }
   }
 
-  const handleSelectBuilding = (id: string) => {
-    setSelectedBuildingId(id)
-    if (navMode === 'aerial') {
-      setNavMode('inspect')
-    }
-  }
+  const shortMark =
+    project.brand.shortMark ??
+    project.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('')
+  const summarySubtitle =
+    project.subtitle ??
+    `${project.blocks.length} residential blocks · ${project.units.length} featured units`
+  const footerLine =
+    project.footerText ??
+    `${project.name} · Interactive 3D Real-Estate Showroom`
+  const firstExplorableId =
+    layout.buildings.find((b) => b.hasExplorableInterior)?.id ??
+    layout.buildings[0]?.id ??
+    ''
+
+  const showJoystick =
+    isWalkMode && !store.panelOpen && !store.unitsOpen && !store.tourActive && !store.showSplash
 
   return (
-    <main className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <b>MG</b>
-          <div>
-            <strong>MOKE GARDENS</strong>
-            <span>ARCHITECTURAL WORLD · FREE-ROAM 3D</span>
-          </div>
-        </div>
-
-        <div className="topbar-actions">
-          <div className="mode-switch" role="group" aria-label="Camera mode">
-            <button
-              type="button"
-              className={navMode === 'aerial' ? 'active' : ''}
-              onClick={() => setNavMode('aerial')}
-            >
-              <Orbit size={14} />
-              <span>Aerial</span>
-            </button>
-            <button
-              type="button"
-              className={navMode === 'first-person' ? 'active' : ''}
-              onClick={() => setNavMode('first-person')}
-            >
-              <Footprints size={14} />
-              <span>First-Person</span>
-            </button>
-            <button
-              type="button"
-              className={navMode === 'third-person' ? 'active' : ''}
-              onClick={() => setNavMode('third-person')}
-            >
-              <User size={14} />
-              <span>Third-Person</span>
-            </button>
-            <button
-              type="button"
-              className={navMode === 'inspect' ? 'active' : ''}
-              onClick={() => setNavMode('inspect')}
-            >
-              <Eye size={14} />
-              <span>Inspect</span>
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className="panel-toggle"
-            onClick={() => setPanelOpen((v) => !v)}
-            aria-label={panelOpen ? 'Hide scene controls' : 'Show scene controls'}
-          >
-            {panelOpen ? <X size={15} /> : <SlidersHorizontal size={15} />}
-            <span>{panelOpen ? 'Hide' : 'Controls'}</span>
-          </button>
-        </div>
-      </header>
+    <main
+      className="app-shell"
+      data-reduced-motion={store.prefersReducedMotion ? 'true' : 'false'}
+    >
+      <TopBar
+        projectName={project.name}
+        tagline={project.tagline}
+        logoUrl={project.brand.logoUrl}
+        shortMark={shortMark}
+        activeSection={store.activeSection}
+        panelOpen={store.panelOpen}
+        unitCount={project.units.length}
+        unitsOpen={store.unitsOpen}
+        onSelectSection={handleSelectSection}
+        onToggleUnits={() =>
+          setShowroomState((prev) => ({
+            unitsOpen: !prev.unitsOpen,
+            panelOpen: false,
+            settingsOpen: false,
+          }))
+        }
+        onResetView={handleResetView}
+      />
 
       <section className="viewer">
-        <DevelopmentScene
-          hour={hour}
-          layers={layers}
-          navMode={navMode}
-          viewpoint={viewpoint}
-          selectedBuildingId={selectedBuildingId}
-          mouseSensitivity={mouseSensitivity}
-          walkInputRef={walkInputRef}
-          onSelectBuilding={handleSelectBuilding}
-          onZoneChange={setZoneLabel}
-          onPointerLockChange={setPointerLocked}
-        />
+        <Suspense
+          fallback={
+            <SceneBootFallback
+              projectName={project.name}
+              logoUrl={project.brand.logoUrl}
+            />
+          }
+        >
+          <LazyDevelopmentScene
+            layout={layout}
+            projectName={project.name}
+            logoUrl={project.brand.logoUrl}
+            posterUrl={project.brand.posterUrl}
+            contact={project.contact}
+            units={project.units}
+            showStatusOverlay={store.showStatusOverlay}
+            selectedUnitId={store.selectedUnitId}
+            hour={store.hour}
+            layers={store.layers}
+            navMode={store.navMode}
+            tourActive={store.tourActive}
+            viewpoint={store.viewpoint}
+            selectedBuildingId={store.selectedBuildingId}
+            mouseSensitivity={store.mouseSensitivity}
+            prefersReducedMotion={store.prefersReducedMotion}
+            qualityPref={store.qualityPref}
+            qualityProfile={qualityProfile}
+            onAutoTierChange={(autoTier) => setShowroomState({ autoTier })}
+            walkInputRef={walkInputRef}
+            onSelectBuilding={handleSelectBuilding}
+            onSelectUnit={(unit) => {
+              setShowroomState({ unitsOpen: true, panelOpen: false })
+              handleSelectUnit(unit)
+            }}
+            onZoneChange={(zoneLabel) => setShowroomState({ zoneLabel })}
+            onPointerLockChange={(pointerLocked) =>
+              setShowroomState({ pointerLocked })
+            }
+          />
+        </Suspense>
 
         <div className="scene-title">
-          <small>ARCHITECTURAL VISUALISATION</small>
-          <h1>Moke Gardens</h1>
-          <p>6 Residential Blocks · Explorable Interiors · Live Estate</p>
+          <span className="eyebrow">{project.tagline}</span>
+          <h1>{project.name}</h1>
+          <p>{summarySubtitle}</p>
           {isWalkMode && (
-            <div className="zone-pill">
+            <div className="zone-pill" aria-live="polite">
               <MapPin size={12} />
-              <span>{zoneLabel}</span>
+              <span>{store.zoneLabel}</span>
             </div>
           )}
         </div>
 
-        {navMode === 'first-person' && (
+        {isWalkMode && !store.showSplash && (
+          <div className="walk-hud-pills" role="group" aria-label="Walk controls">
+            <button
+              type="button"
+              className={store.navMode === 'first-person' ? 'active' : ''}
+              onClick={() => setShowroomState({ navMode: 'first-person' })}
+            >
+              <Footprints size={14} />
+              <span>1st Person</span>
+            </button>
+            <button
+              type="button"
+              className={store.navMode === 'third-person' ? 'active' : ''}
+              onClick={() => setShowroomState({ navMode: 'third-person' })}
+            >
+              <User size={14} />
+              <span>3rd Person</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResetView}
+              aria-label="Exit walk to Aerial overview"
+            >
+              <Compass size={14} />
+              <span>Aerial</span>
+            </button>
+          </div>
+        )}
+
+        {store.navMode === 'first-person' && (
           <div className="crosshair" aria-hidden="true" />
         )}
 
-        {isWalkMode && <VirtualJoystick walkInputRef={walkInputRef} />}
+        {showJoystick && <VirtualJoystick walkInputRef={walkInputRef} />}
 
-        {panelOpen && (
-          <aside className="control-panel">
-            <small>ENVIRONMENT LIGHTING</small>
-            <h2>Time of Day</h2>
-
-            <div className="time-row">
-              {isNight ? (
-                <Moon size={16} />
-              ) : lighting.phaseLabel === 'SUNSET' ||
-                lighting.phaseLabel === 'GOLDEN HOUR' ? (
-                <Sunset size={16} />
-              ) : (
-                <Sun size={16} />
-              )}
-              <b>
-                {formatHour(hour)} — {lighting.phaseLabel}
-              </b>
-            </div>
-
-            <input
-              aria-label="Time of day"
-              type="range"
-              min="0"
-              max="23.5"
-              step="0.25"
-              value={hour}
-              onChange={(e) => setHour(Number(e.target.value))}
-            />
-
-            <div className="presets">
-              {TIME_PRESETS.map(({ label, hour: presetHour, icon: Icon }) => {
-                const active = Math.abs(hour - presetHour) < 0.35
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    className={active ? 'active' : ''}
-                    onClick={() => setHour(presetHour)}
-                  >
-                    <Icon size={12} />
-                    <span>{label}</span>
-                  </button>
-                )
-              })}
-            </div>
-
-            <hr />
-
-            <small>EXPLORE LOCATIONS</small>
-            <div className="viewpoints">
-              <button type="button" onClick={() => jumpToViewpoint('aerial')}>
-                <Compass size={13} />
-                <span>Aerial</span>
-              </button>
-              <button type="button" onClick={() => jumpToViewpoint('courtyard')}>
-                <Trees size={13} />
-                <span>Courtyard</span>
-              </button>
-              <button type="button" onClick={() => jumpToViewpoint('entrance')}>
-                <Building2 size={13} />
-                <span>Gatehouse</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => jumpToViewpoint('jacaranda-lobby')}
-              >
-                <DoorOpen size={13} />
-                <span>Lobby 02</span>
-              </button>
-              <button type="button" onClick={() => jumpToViewpoint('unit-101')}>
-                <Building2 size={13} />
-                <span>Unit 101</span>
-              </button>
-              <button type="button" onClick={() => jumpToViewpoint('balcony')}>
-                <Eye size={13} />
-                <span>Balcony</span>
-              </button>
-            </div>
-
-            {navMode === 'inspect' && (
-              <>
-                <hr />
-                <small>ARCHITECTURAL INSPECTION</small>
-                <div className="building-list">
-                  {BUILDINGS.map((b) => (
-                    <button
-                      key={b.id}
-                      type="button"
-                      className={
-                        selectedBuildingId === b.id ? 'active' : ''
-                      }
-                      onClick={() => setSelectedBuildingId(b.id)}
-                    >
-                      <span>
-                        {b.blockNumber} · {b.name}
-                      </span>
-                      {b.hasExplorableInterior && <em>OPEN</em>}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-
-            {isWalkMode && (
-              <>
-                <hr />
-                <div className="sens-row">
-                  <small>LOOK SENSITIVITY</small>
-                  <span>{mouseSensitivity.toFixed(1)}x</span>
-                </div>
-                <input
-                  aria-label="Mouse sensitivity"
-                  type="range"
-                  min="0.4"
-                  max="2.2"
-                  step="0.1"
-                  value={mouseSensitivity}
-                  onChange={(e) => setMouseSensitivity(Number(e.target.value))}
-                />
-              </>
-            )}
-
-            <hr />
-
-            <small>VISIBLE ELEMENTS</small>
-            {(
-              [
-                ['buildings', 'Buildings & interiors', Building2],
-                ['landscape', 'Landscape & trees', Trees],
-                ['vehicles', 'Vehicles & parking', CarFront],
-                ['roads', 'Roads & crosswalks', Route],
-                ['pedestrians', 'Pedestrians', Footprints],
-              ] as const
-            ).map(([key, label, Icon]) => (
-              <button
-                type="button"
-                className="layer"
-                key={key}
-                onClick={() => toggleLayer(key)}
-              >
-                <Icon size={15} />
-                {label}
-                <span className={layers[key] ? 'on' : 'off'}>
-                  {layers[key] ? 'ON' : 'OFF'}
-                </span>
-              </button>
-            ))}
-
-            <p className="hint">
-              {navMode === 'aerial' || navMode === 'inspect'
-                ? 'Drag to orbit · Scroll to zoom · Right-drag to pan · Click a building to inspect'
-                : pointerLocked
-                  ? 'Pointer locked · Esc to release · WASD to walk · Shift run · Space jump'
-                  : 'Click view for Pointer Lock or drag to look · WASD / Joystick to move · Shift run · Space jump'}
-            </p>
-          </aside>
+        {store.unitsOpen && (
+          <UnitPanel
+            projectId={project.id}
+            projectName={project.name}
+            currency={project.currency}
+            locale={project.locale}
+            whatsapp={project.contact.whatsapp}
+            blocks={project.blocks}
+            units={project.units}
+            selectedUnitId={store.selectedUnitId}
+            showStatusOverlay={store.showStatusOverlay}
+            onToggleStatusOverlay={() =>
+              setShowroomState((prev) => ({
+                showStatusOverlay: !prev.showStatusOverlay,
+              }))
+            }
+            onSelectUnit={handleSelectUnit}
+            onOpenEnquiry={(unit, mode) =>
+              setShowroomState({ enquiryModal: { unit, mode } })
+            }
+            onCopyLink={handleCopyLink}
+            onClose={() => setShowroomState({ unitsOpen: false })}
+          />
         )}
 
-        <div className="bottom-note">
-          {navMode === 'aerial'
-            ? 'AERIAL MODE · DRAG TO ORBIT · SCROLL TO ZOOM · CLICK BUILDING TO INSPECT'
-            : navMode === 'inspect'
-              ? 'INSPECT MODE · SELECT ANY BLOCK TO EXAMINE FACADES, BALCONIES & ROOFTOP'
-              : pointerLocked
-                ? 'MOUSE LOCKED · ESC TO RELEASE · WASD MOVE · SHIFT RUN · SPACE JUMP'
-                : 'FREE-ROAM · CLICK FOR POINTER LOCK OR DRAG VIEW · WASD / JOYSTICK MOVE · WALK INSIDE LOBBY 02 & 05'}
-        </div>
+        {store.panelOpen && (
+          <ControlPanel
+            activeSection={store.activeSection}
+            hour={store.hour}
+            lighting={lighting}
+            navMode={store.navMode}
+            isWalkMode={isWalkMode}
+            pointerLocked={store.pointerLocked}
+            mouseSensitivity={store.mouseSensitivity}
+            buildings={layout.buildings}
+            selectedBuildingId={store.selectedBuildingId}
+            layers={store.layers}
+            tourCount={project.tour.length}
+            tourActive={store.tourActive}
+            qualityPref={store.qualityPref}
+            activeTier={activeTier}
+            prefersReducedMotion={store.prefersReducedMotion}
+            onSelectSection={handleSelectSection}
+            onSelectMode={(navMode) => setShowroomState({ navMode })}
+            onChangeHour={(hour) => setShowroomState({ hour })}
+            onJumpViewpoint={jumpToViewpoint}
+            onEnterInterior={handleEnterInterior}
+            onSelectBuilding={handleSelectBuilding}
+            onOpenUnitsForBuilding={(id) => {
+              const firstBlockUnit = project.units.find((u) => u.blockId === id) ?? null
+              setShowroomState({
+                selectedBuildingId: id,
+                unitsOpen: true,
+                panelOpen: false,
+              })
+              if (firstBlockUnit) {
+                handleSelectUnit(firstBlockUnit)
+              }
+            }}
+            onToggleTour={() =>
+              store.tourActive
+                ? setShowroomState({ tourActive: false })
+                : startTour()
+            }
+            onResetView={handleResetView}
+            onChangeSensitivity={(mouseSensitivity) =>
+              setShowroomState({ mouseSensitivity })
+            }
+            onToggleLayer={toggleLayer}
+            onChangeQuality={(qualityPref) => setShowroomState({ qualityPref })}
+            onToggleReducedMotion={() =>
+              setShowroomState((prev) => ({
+                prefersReducedMotion: !prev.prefersReducedMotion,
+              }))
+            }
+            onClose={() => setShowroomState({ panelOpen: false })}
+          />
+        )}
+
+        {store.tourActive && (
+          <TourOverlay
+            stops={project.tour}
+            currentIndex={store.tourIndex}
+            paused={store.tourPaused}
+            onTogglePause={() =>
+              setShowroomState((prev) => ({ tourPaused: !prev.tourPaused }))
+            }
+            onPrev={() => {
+              const prevIdx =
+                (store.tourIndex - 1 + project.tour.length) %
+                project.tour.length
+              setShowroomState({ tourIndex: prevIdx })
+              applyTourStop(prevIdx)
+            }}
+            onNext={() => {
+              const nextIdx = (store.tourIndex + 1) % project.tour.length
+              setShowroomState({ tourIndex: nextIdx })
+              applyTourStop(nextIdx)
+            }}
+            onExit={() => setShowroomState({ tourActive: false })}
+          />
+        )}
+
+        {store.showSplash && (
+          <Splash
+            project={project}
+            onExploreEstate={() =>
+              setShowroomState({
+                showSplash: false,
+                navMode: 'aerial',
+                activeSection: 'overview',
+              })
+            }
+            onViewBuildings={() =>
+              setShowroomState({
+                showSplash: false,
+                navMode: 'inspect',
+                activeSection: 'buildings',
+                panelOpen: true,
+              })
+            }
+            onExploreInteriors={() => {
+              if (firstExplorableId) {
+                handleEnterInterior(firstExplorableId, 'lobby')
+              } else {
+                setShowroomState({
+                  showSplash: false,
+                  activeSection: 'interiors',
+                  panelOpen: true,
+                })
+              }
+            }}
+            onResetView={handleResetView}
+            onStartTour={() => {
+              setShowroomState({ showSplash: false })
+              startTour()
+            }}
+          />
+        )}
+
+        {!store.tourActive && !store.showSplash && (
+          <div className="bottom-note">
+            {store.navMode === 'aerial'
+              ? 'Aerial overview · Drag to orbit · Scroll to zoom · Click any building to inspect'
+              : store.navMode === 'inspect'
+                ? 'Inspect mode · Drag to rotate around building · Choose another block in Buildings'
+                : store.pointerLocked
+                  ? 'Mouse locked · Esc to release · WASD move · Shift run · Space jump'
+                  : 'Walk mode · Drag to look · WASD or Joystick to move · Space jump'}
+          </div>
+        )}
       </section>
 
-      <footer>
-        MOKE GARDENS 3D · PBR ARCHITECTURAL WORLD · FIRST-PERSON, THIRD-PERSON & AERIAL EXPLORATION
-      </footer>
+      {store.enquiryModal && (
+        <LeadForm
+          projectId={project.id}
+          projectName={project.name}
+          currency={project.currency}
+          locale={project.locale}
+          contactEmail={project.contact.email}
+          whatsapp={project.contact.whatsapp}
+          unit={store.enquiryModal.unit}
+          initialMode={store.enquiryModal.mode}
+          onClose={() => setShowroomState({ enquiryModal: null })}
+        />
+      )}
+
+      <footer>{footerLine}</footer>
     </main>
   )
 }

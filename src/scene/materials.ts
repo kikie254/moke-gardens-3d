@@ -44,12 +44,13 @@ function configureTexture(
   repeatX: number,
   repeatY: number,
   srgb: boolean,
+  anisotropy = 4,
 ): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas)
   tex.wrapS = THREE.RepeatWrapping
   tex.wrapT = THREE.RepeatWrapping
   tex.repeat.set(repeatX, repeatY)
-  tex.anisotropy = 8
+  tex.anisotropy = anisotropy
   tex.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace
   tex.needsUpdate = true
   return tex
@@ -61,8 +62,7 @@ export interface PBRTextureSet {
   roughnessMap: THREE.CanvasTexture
 }
 
-function buildAsphaltTextures(): PBRTextureSet {
-  const size = 256
+function buildAsphaltTextures(size: number, anisotropy: number): PBRTextureSet {
   const [cCol, ctxCol] = createCanvas(size)
   const [cBump, ctxBump] = createCanvas(size)
   const [cRough, ctxRough] = createCanvas(size)
@@ -70,12 +70,15 @@ function buildAsphaltTextures(): PBRTextureSet {
   const imgCol = ctxCol.createImageData(size, size)
   const imgBump = ctxBump.createImageData(size, size)
   const imgRough = ctxRough.createImageData(size, size)
+  const scale = 256 / size
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4
-      const fine = hash2D(x, y, 3)
-      const coarse = fbm(x * 0.04, y * 0.04, 3, 11)
+      const sx = x * scale
+      const sy = y * scale
+      const fine = hash2D(sx, sy, 3)
+      const coarse = fbm(sx * 0.04, sy * 0.04, 3, 11)
       const grit = fine * 0.55 + coarse * 0.45
 
       const base = 36 + grit * 26
@@ -103,14 +106,13 @@ function buildAsphaltTextures(): PBRTextureSet {
   ctxRough.putImageData(imgRough, 0, 0)
 
   return {
-    map: configureTexture(cCol, 8, 8, true),
-    bumpMap: configureTexture(cBump, 8, 8, false),
-    roughnessMap: configureTexture(cRough, 8, 8, false),
+    map: configureTexture(cCol, 8, 8, true, anisotropy),
+    bumpMap: configureTexture(cBump, 8, 8, false, anisotropy),
+    roughnessMap: configureTexture(cRough, 8, 8, false, anisotropy),
   }
 }
 
-function buildGrassTextures(): PBRTextureSet {
-  const size = 256
+function buildGrassTextures(size: number, anisotropy: number): PBRTextureSet {
   const [cCol, ctxCol] = createCanvas(size)
   const [cBump, ctxBump] = createCanvas(size)
   const [cRough, ctxRough] = createCanvas(size)
@@ -118,13 +120,16 @@ function buildGrassTextures(): PBRTextureSet {
   const imgCol = ctxCol.createImageData(size, size)
   const imgBump = ctxBump.createImageData(size, size)
   const imgRough = ctxRough.createImageData(size, size)
+  const scale = 256 / size
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4
-      const patch = fbm(x * 0.025, y * 0.025, 4, 21)
-      const blade = hash2D(x * 1.3, y * 1.3, 41)
-      const dry = fbm(x * 0.06, y * 0.06, 2, 73)
+      const sx = x * scale
+      const sy = y * scale
+      const patch = fbm(sx * 0.025, sy * 0.025, 4, 21)
+      const blade = hash2D(sx * 1.3, sy * 1.3, 41)
+      const dry = fbm(sx * 0.06, sy * 0.06, 2, 73)
 
       const r = Math.round(62 + patch * 24 + dry * 16 + blade * 10)
       const g = Math.round(94 + patch * 32 + blade * 18)
@@ -154,14 +159,13 @@ function buildGrassTextures(): PBRTextureSet {
   ctxRough.putImageData(imgRough, 0, 0)
 
   return {
-    map: configureTexture(cCol, 28, 28, true),
-    bumpMap: configureTexture(cBump, 28, 28, false),
-    roughnessMap: configureTexture(cRough, 28, 28, false),
+    map: configureTexture(cCol, 28, 28, true, anisotropy),
+    bumpMap: configureTexture(cBump, 28, 28, false, anisotropy),
+    roughnessMap: configureTexture(cRough, 28, 28, false, anisotropy),
   }
 }
 
-function buildPaverTextures(): PBRTextureSet {
-  const size = 256
+function buildPaverTextures(size: number, anisotropy: number): PBRTextureSet {
   const [cCol, ctxCol] = createCanvas(size)
   const [cBump, ctxBump] = createCanvas(size)
   const [cRough, ctxRough] = createCanvas(size)
@@ -177,6 +181,7 @@ function buildPaverTextures(): PBRTextureSet {
   const cols = 4
   const rowH = size / rows
   const colW = size / cols
+  const gap = Math.max(1, Math.round(size / 128))
 
   for (let r = 0; r < rows; r++) {
     const offset = (r % 2) * (colW * 0.5)
@@ -188,35 +193,33 @@ function buildPaverTextures(): PBRTextureSet {
       const mid = Math.round(181 + shade * 22)
       const cool = Math.round(163 + shade * 20)
       ctxCol.fillStyle = `rgb(${warm},${mid},${cool})`
-      ctxCol.fillRect(px + 2, py + 2, colW - 4, rowH - 4)
+      ctxCol.fillRect(px + gap, py + gap, colW - gap * 2, rowH - gap * 2)
 
-      // Subtle speckle
       ctxCol.fillStyle = `rgba(110,100,88,0.10)`
       for (let s = 0; s < 5; s++) {
-        const sx = px + 4 + hash2D(c * 7 + s, r, 5) * (colW - 8)
-        const sy = py + 4 + hash2D(c, r * 7 + s, 6) * (rowH - 8)
-        ctxCol.fillRect(sx, sy, 2, 2)
+        const sx = px + gap * 2 + hash2D(c * 7 + s, r, 5) * (colW - gap * 4)
+        const sy = py + gap * 2 + hash2D(c, r * 7 + s, 6) * (rowH - gap * 4)
+        ctxCol.fillRect(sx, sy, gap, gap)
       }
 
       const bTone = Math.round(185 + shade * 45)
       ctxBump.fillStyle = `rgb(${bTone},${bTone},${bTone})`
-      ctxBump.fillRect(px + 2, py + 2, colW - 4, rowH - 4)
+      ctxBump.fillRect(px + gap, py + gap, colW - gap * 2, rowH - gap * 2)
 
       const rTone = Math.round(190 + shade * 35)
       ctxRough.fillStyle = `rgb(${rTone},${rTone},${rTone})`
-      ctxRough.fillRect(px + 2, py + 2, colW - 4, rowH - 4)
+      ctxRough.fillRect(px + gap, py + gap, colW - gap * 2, rowH - gap * 2)
     }
   }
 
   return {
-    map: configureTexture(cCol, 6, 6, true),
-    bumpMap: configureTexture(cBump, 6, 6, false),
-    roughnessMap: configureTexture(cRough, 6, 6, false),
+    map: configureTexture(cCol, 6, 6, true, anisotropy),
+    bumpMap: configureTexture(cBump, 6, 6, false, anisotropy),
+    roughnessMap: configureTexture(cRough, 6, 6, false, anisotropy),
   }
 }
 
-function buildStuccoTextures(): PBRTextureSet {
-  const size = 256
+function buildStuccoTextures(size: number, anisotropy: number): PBRTextureSet {
   const [cCol, ctxCol] = createCanvas(size)
   const [cBump, ctxBump] = createCanvas(size)
   const [cRough, ctxRough] = createCanvas(size)
@@ -224,12 +227,15 @@ function buildStuccoTextures(): PBRTextureSet {
   const imgCol = ctxCol.createImageData(size, size)
   const imgBump = ctxBump.createImageData(size, size)
   const imgRough = ctxRough.createImageData(size, size)
+  const scale = 256 / size
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4
-      const n1 = fbm(x * 0.05, y * 0.05, 3, 17)
-      const n2 = hash2D(x, y, 55)
+      const sx = x * scale
+      const sy = y * scale
+      const n1 = fbm(sx * 0.05, sy * 0.05, 3, 17)
+      const n2 = hash2D(sx, sy, 55)
       const val = 236 + (n1 - 0.5) * 18 + (n2 - 0.5) * 10
       const clamped = Math.max(200, Math.min(255, Math.round(val)))
       imgCol.data[idx] = clamped
@@ -256,14 +262,13 @@ function buildStuccoTextures(): PBRTextureSet {
   ctxRough.putImageData(imgRough, 0, 0)
 
   return {
-    map: configureTexture(cCol, 3, 3, true),
-    bumpMap: configureTexture(cBump, 3, 3, false),
-    roughnessMap: configureTexture(cRough, 3, 3, false),
+    map: configureTexture(cCol, 3, 3, true, anisotropy),
+    bumpMap: configureTexture(cBump, 3, 3, false, anisotropy),
+    roughnessMap: configureTexture(cRough, 3, 3, false, anisotropy),
   }
 }
 
-function buildStoneTextures(): PBRTextureSet {
-  const size = 256
+function buildStoneTextures(size: number, anisotropy: number): PBRTextureSet {
   const [cCol, ctxCol] = createCanvas(size)
   const [cBump, ctxBump] = createCanvas(size)
   const [cRough, ctxRough] = createCanvas(size)
@@ -275,27 +280,29 @@ function buildStoneTextures(): PBRTextureSet {
   ctxRough.fillStyle = '#dcdcdc'
   ctxRough.fillRect(0, 0, size, size)
 
+  const scale = size / 256
   const rows = 6
   const rowH = size / rows
+  const gap = Math.max(1, Math.round(2 * scale))
   for (let r = 0; r < rows; r++) {
-    let x = -((r % 2) * 26)
+    let x = -((r % 2) * 26 * scale)
     let c = 0
     while (x < size) {
-      const w = 44 + Math.round(hash2D(c, r, 108) * 38)
+      const w = (44 + Math.round(hash2D(c, r, 108) * 38)) * scale
       const hRand = hash2D(c * 3, r * 5, 211)
       const red = Math.round(136 + hRand * 32)
       const grn = Math.round(128 + hRand * 30)
       const blu = Math.round(118 + hRand * 26)
       ctxCol.fillStyle = `rgb(${red},${grn},${blu})`
-      ctxCol.fillRect(x + 2, r * rowH + 2, w - 4, rowH - 4)
+      ctxCol.fillRect(x + gap, r * rowH + gap, w - gap * 2, rowH - gap * 2)
 
       const bTone = Math.round(155 + hRand * 75)
       ctxBump.fillStyle = `rgb(${bTone},${bTone},${bTone})`
-      ctxBump.fillRect(x + 2, r * rowH + 2, w - 4, rowH - 4)
+      ctxBump.fillRect(x + gap, r * rowH + gap, w - gap * 2, rowH - gap * 2)
 
       const rTone = Math.round(195 + hRand * 45)
       ctxRough.fillStyle = `rgb(${rTone},${rTone},${rTone})`
-      ctxRough.fillRect(x + 2, r * rowH + 2, w - 4, rowH - 4)
+      ctxRough.fillRect(x + gap, r * rowH + gap, w - gap * 2, rowH - gap * 2)
 
       x += w
       c++
@@ -303,56 +310,84 @@ function buildStoneTextures(): PBRTextureSet {
   }
 
   return {
-    map: configureTexture(cCol, 3, 1.5, true),
-    bumpMap: configureTexture(cBump, 3, 1.5, false),
-    roughnessMap: configureTexture(cRough, 3, 1.5, false),
+    map: configureTexture(cCol, 3, 1.5, true, anisotropy),
+    bumpMap: configureTexture(cBump, 3, 1.5, false, anisotropy),
+    roughnessMap: configureTexture(cRough, 3, 1.5, false, anisotropy),
   }
 }
 
-function buildWoodTextures(): PBRTextureSet {
-  const size = 256
+function buildWoodTextures(size: number, anisotropy: number): PBRTextureSet {
   const [cCol, ctxCol] = createCanvas(size)
   const [cBump, ctxBump] = createCanvas(size)
   const [cRough, ctxRough] = createCanvas(size)
 
+  const imgCol = ctxCol.createImageData(size, size)
+  const imgBump = ctxBump.createImageData(size, size)
+  const imgRough = ctxRough.createImageData(size, size)
+
   const planks = 6
   const plankH = size / planks
-  for (let p = 0; p < planks; p++) {
+  const scale = 256 / size
+
+  for (let y = 0; y < size; y++) {
+    const p = Math.min(planks - 1, Math.floor(y / plankH))
+    const localY = y - p * plankH
+    const isSeam = localY < Math.max(1, size / 128)
     const shade = hash2D(p, 4, 303)
-    const y0 = p * plankH
-    for (let y = 0; y < plankH; y++) {
-      for (let x = 0; x < size; x++) {
-        const grain = Math.sin((y + fbm(x * 0.03, y * 0.25, 2, p + 5) * 8) * 0.9) * 0.5 + 0.5
-        const r = Math.round(148 + shade * 30 + grain * 24)
-        const g = Math.round(108 + shade * 24 + grain * 18)
-        const b = Math.round(72 + shade * 16 + grain * 12)
-        ctxCol.fillStyle = `rgb(${r},${g},${b})`
-        ctxCol.fillRect(x, y0 + y, 1, 1)
+    const sy = localY * scale
+
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4
+      if (isSeam) {
+        imgCol.data[idx] = 91
+        imgCol.data[idx + 1] = 64
+        imgCol.data[idx + 2] = 42
+        imgCol.data[idx + 3] = 255
+
+        imgBump.data[idx] = 48
+        imgBump.data[idx + 1] = 48
+        imgBump.data[idx + 2] = 48
+        imgBump.data[idx + 3] = 255
+
+        imgRough.data[idx] = 220
+        imgRough.data[idx + 1] = 220
+        imgRough.data[idx + 2] = 220
+        imgRough.data[idx + 3] = 255
+      } else {
+        const sx = x * scale
+        const grain = Math.sin((sy + fbm(sx * 0.03, sy * 0.25, 2, p + 5) * 8) * 0.9) * 0.5 + 0.5
+        imgCol.data[idx] = Math.round(148 + shade * 30 + grain * 24)
+        imgCol.data[idx + 1] = Math.round(108 + shade * 24 + grain * 18)
+        imgCol.data[idx + 2] = Math.round(72 + shade * 16 + grain * 12)
+        imgCol.data[idx + 3] = 255
 
         const bVal = Math.round(140 + grain * 70)
-        ctxBump.fillStyle = `rgb(${bVal},${bVal},${bVal})`
-        ctxBump.fillRect(x, y0 + y, 1, 1)
+        imgBump.data[idx] = bVal
+        imgBump.data[idx + 1] = bVal
+        imgBump.data[idx + 2] = bVal
+        imgBump.data[idx + 3] = 255
 
         const rVal = Math.round(135 + (1 - grain) * 55)
-        ctxRough.fillStyle = `rgb(${rVal},${rVal},${rVal})`
-        ctxRough.fillRect(x, y0 + y, 1, 1)
+        imgRough.data[idx] = rVal
+        imgRough.data[idx + 1] = rVal
+        imgRough.data[idx + 2] = rVal
+        imgRough.data[idx + 3] = 255
       }
     }
-    ctxCol.fillStyle = '#5b402a'
-    ctxCol.fillRect(0, y0, size, 2)
-    ctxBump.fillStyle = '#303030'
-    ctxBump.fillRect(0, y0, size, 2)
   }
 
+  ctxCol.putImageData(imgCol, 0, 0)
+  ctxBump.putImageData(imgBump, 0, 0)
+  ctxRough.putImageData(imgRough, 0, 0)
+
   return {
-    map: configureTexture(cCol, 2, 2, true),
-    bumpMap: configureTexture(cBump, 2, 2, false),
-    roughnessMap: configureTexture(cRough, 2, 2, false),
+    map: configureTexture(cCol, 2, 2, true, anisotropy),
+    bumpMap: configureTexture(cBump, 2, 2, false, anisotropy),
+    roughnessMap: configureTexture(cRough, 2, 2, false, anisotropy),
   }
 }
 
-function buildLobbyTileTextures(): PBRTextureSet {
-  const size = 256
+function buildLobbyTileTextures(size: number, anisotropy: number): PBRTextureSet {
   const [cCol, ctxCol] = createCanvas(size)
   const [cBump, ctxBump] = createCanvas(size)
   const [cRough, ctxRough] = createCanvas(size)
@@ -366,31 +401,31 @@ function buildLobbyTileTextures(): PBRTextureSet {
 
   const grid = 4
   const cell = size / grid
+  const gap = Math.max(1, Math.round(size / 128))
   for (let r = 0; r < grid; r++) {
     for (let c = 0; c < grid; c++) {
       const shade = hash2D(c, r, 412)
       const v = Math.round(212 + shade * 18)
       ctxCol.fillStyle = `rgb(${v},${v - 4},${v - 11})`
-      ctxCol.fillRect(c * cell + 2, r * cell + 2, cell - 4, cell - 4)
+      ctxCol.fillRect(c * cell + gap, r * cell + gap, cell - gap * 2, cell - gap * 2)
 
       ctxBump.fillStyle = '#d4d4d4'
-      ctxBump.fillRect(c * cell + 2, r * cell + 2, cell - 4, cell - 4)
+      ctxBump.fillRect(c * cell + gap, r * cell + gap, cell - gap * 2, cell - gap * 2)
 
       const rv = Math.round(70 + shade * 35)
       ctxRough.fillStyle = `rgb(${rv},${rv},${rv})`
-      ctxRough.fillRect(c * cell + 2, r * cell + 2, cell - 4, cell - 4)
+      ctxRough.fillRect(c * cell + gap, r * cell + gap, cell - gap * 2, cell - gap * 2)
     }
   }
 
   return {
-    map: configureTexture(cCol, 4, 3, true),
-    bumpMap: configureTexture(cBump, 4, 3, false),
-    roughnessMap: configureTexture(cRough, 4, 3, false),
+    map: configureTexture(cCol, 4, 3, true, anisotropy),
+    bumpMap: configureTexture(cBump, 4, 3, false, anisotropy),
+    roughnessMap: configureTexture(cRough, 4, 3, false, anisotropy),
   }
 }
 
-function buildConcreteTextures(): PBRTextureSet {
-  const size = 256
+function buildConcreteTextures(size: number, anisotropy: number): PBRTextureSet {
   const [cCol, ctxCol] = createCanvas(size)
   const [cBump, ctxBump] = createCanvas(size)
   const [cRough, ctxRough] = createCanvas(size)
@@ -398,12 +433,15 @@ function buildConcreteTextures(): PBRTextureSet {
   const imgCol = ctxCol.createImageData(size, size)
   const imgBump = ctxBump.createImageData(size, size)
   const imgRough = ctxRough.createImageData(size, size)
+  const scale = 256 / size
 
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
       const idx = (y * size + x) * 4
-      const n = fbm(x * 0.04, y * 0.04, 3, 88)
-      const grain = hash2D(x, y, 89)
+      const sx = x * scale
+      const sy = y * scale
+      const n = fbm(sx * 0.04, sy * 0.04, 3, 88)
+      const grain = hash2D(sx, sy, 89)
       const val = Math.round(188 + n * 24 + (grain - 0.5) * 14)
       imgCol.data[idx] = val
       imgCol.data[idx + 1] = val - 2
@@ -429,9 +467,9 @@ function buildConcreteTextures(): PBRTextureSet {
   ctxRough.putImageData(imgRough, 0, 0)
 
   return {
-    map: configureTexture(cCol, 4, 4, true),
-    bumpMap: configureTexture(cBump, 4, 4, false),
-    roughnessMap: configureTexture(cRough, 4, 4, false),
+    map: configureTexture(cCol, 4, 4, true, anisotropy),
+    bumpMap: configureTexture(cBump, 4, 4, false, anisotropy),
+    roughnessMap: configureTexture(cRough, 4, 4, false, anisotropy),
   }
 }
 
@@ -447,18 +485,27 @@ export interface MaterialLibrary {
 }
 
 let cachedLibrary: MaterialLibrary | null = null
+let cachedSize = 0
 
-export function getMaterialLibrary(): MaterialLibrary {
-  if (!cachedLibrary) {
+export function getMaterialLibrary(textureSize = 256, anisotropy = 4): MaterialLibrary {
+  if (!cachedLibrary || cachedSize < textureSize) {
+    if (cachedLibrary) {
+      Object.values(cachedLibrary).forEach((set) => {
+        set.map.dispose()
+        set.bumpMap.dispose()
+        set.roughnessMap.dispose()
+      })
+    }
+    cachedSize = textureSize
     cachedLibrary = {
-      asphalt: buildAsphaltTextures(),
-      grass: buildGrassTextures(),
-      paver: buildPaverTextures(),
-      stucco: buildStuccoTextures(),
-      stone: buildStoneTextures(),
-      wood: buildWoodTextures(),
-      lobbyTile: buildLobbyTileTextures(),
-      concrete: buildConcreteTextures(),
+      asphalt: buildAsphaltTextures(textureSize, anisotropy),
+      grass: buildGrassTextures(textureSize, anisotropy),
+      paver: buildPaverTextures(textureSize, anisotropy),
+      stucco: buildStuccoTextures(textureSize, anisotropy),
+      stone: buildStoneTextures(textureSize, anisotropy),
+      wood: buildWoodTextures(textureSize, anisotropy),
+      lobbyTile: buildLobbyTileTextures(textureSize, anisotropy),
+      concrete: buildConcreteTextures(textureSize, anisotropy),
     }
   }
   return cachedLibrary
@@ -528,8 +575,11 @@ export function getBuildingSignTexture(
   return tex
 }
 
-export function getWayfindingSignTexture(lines: string[]): THREE.CanvasTexture {
-  const key = `way|${lines.join('|')}`
+export function getWayfindingSignTexture(
+  lines: string[],
+  directoryTitle = 'ESTATE DIRECTORY',
+): THREE.CanvasTexture {
+  const key = `way|${directoryTitle}|${lines.join('|')}`
   const existing = signTextureCache.get(key)
   if (existing) return existing
 
@@ -546,7 +596,7 @@ export function getWayfindingSignTexture(lines: string[]): THREE.CanvasTexture {
 
   ctx.fillStyle = '#c8aa80'
   ctx.font = '700 20px Manrope, sans-serif'
-  ctx.fillText('MOKE GARDENS DIRECTORY', 26, 44)
+  ctx.fillText(directoryTitle, 26, 44)
 
   ctx.fillStyle = '#eef1f0'
   ctx.font = '600 22px DM Sans, sans-serif'
@@ -560,4 +610,17 @@ export function getWayfindingSignTexture(lines: string[]): THREE.CanvasTexture {
   tex.needsUpdate = true
   signTextureCache.set(key, tex)
   return tex
+}
+
+export function disposeMaterialLibrary(): void {
+  if (cachedLibrary) {
+    Object.values(cachedLibrary).forEach((set) => {
+      set.map.dispose()
+      set.bumpMap.dispose()
+      set.roughnessMap.dispose()
+    })
+    cachedLibrary = null
+  }
+  signTextureCache.forEach((tex) => tex.dispose())
+  signTextureCache.clear()
 }

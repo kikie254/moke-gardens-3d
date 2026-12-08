@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { PEDESTRIAN_ROUTES, PedestrianRoute } from './estateLayout'
+import { EstateLayoutData, PedestrianRoute } from './estateLayout'
 import { simulationStore } from './simulationStore'
 
 interface SampledPedPath {
@@ -9,6 +9,8 @@ interface SampledPedPath {
   cumLen: number[]
   totalLen: number
 }
+
+const _pedAheadPos = new THREE.Vector3()
 
 function buildPedPath(route: PedestrianRoute): SampledPedPath {
   const raw = route.waypoints.map((p) => new THREE.Vector3(...p))
@@ -86,13 +88,13 @@ function samplePedPath(
   }
   const lAlpha =
     (lookD - cumLen[lLo]) / Math.max(0.0001, cumLen[lLo + 1] - cumLen[lLo])
-  const pAhead = new THREE.Vector3().lerpVectors(
+  _pedAheadPos.lerpVectors(
     points[lLo],
     points[(lLo + 1) % points.length],
     lAlpha,
   )
 
-  outDir.subVectors(pAhead, outPos)
+  outDir.subVectors(_pedAheadPos, outPos)
   if (outDir.lengthSq() < 1e-6) {
     outDir.subVectors(pB, pA)
     if (reverse) outDir.negate()
@@ -144,8 +146,71 @@ interface PedRigRefs {
   rightShin: THREE.Group | null
 }
 
-export default function Pedestrians() {
-  const paths = useMemo(() => PEDESTRIAN_ROUTES.map(buildPedPath), [])
+export default function Pedestrians({
+  layout,
+  maxPedestrians = 99,
+  castDetailShadows = true,
+}: {
+  layout: EstateLayoutData
+  maxPedestrians?: number
+  castDetailShadows?: boolean
+}) {
+  const sharedGeos = useMemo(
+    () => ({
+      head: new THREE.SphereGeometry(0.115, 12, 12),
+      neck: new THREE.CylinderGeometry(0.048, 0.055, 0.09, 8),
+      hair: new THREE.SphereGeometry(0.118, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
+      torso: new THREE.CylinderGeometry(0.165, 0.135, 0.44, 10),
+      pelvis: new THREE.BoxGeometry(0.27, 0.14, 0.17),
+      bag: new THREE.BoxGeometry(0.24, 0.3, 0.1),
+      upperArm: new THREE.CylinderGeometry(0.045, 0.04, 0.26, 8),
+      forearm: new THREE.CylinderGeometry(0.038, 0.032, 0.24, 8),
+      thigh: new THREE.CylinderGeometry(0.062, 0.052, 0.42, 8),
+      shin: new THREE.CylinderGeometry(0.05, 0.04, 0.4, 8),
+      shoe: new THREE.BoxGeometry(0.085, 0.06, 0.16),
+    }),
+    [],
+  )
+
+  const sharedMats = useMemo(() => {
+    const map = new Map<string, THREE.MeshStandardMaterial>()
+    const getMat = (color: string, roughness: number) => {
+      const key = `${color}|${roughness}`
+      let m = map.get(key)
+      if (!m) {
+        m = new THREE.MeshStandardMaterial({ color, roughness })
+        map.set(key, m)
+      }
+      return m
+    }
+    return {
+      map,
+      shoe: getMat('#1e2226', 0.7),
+      bag: getMat('#3c342e', 0.85),
+      getMat,
+    }
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      Object.values(sharedGeos).forEach((g) => g.dispose())
+      sharedMats.map.forEach((m) => m.dispose())
+      sharedMats.map.clear()
+    }
+  }, [sharedGeos, sharedMats])
+
+  const paths = useMemo(
+    () => layout.pedestrianRoutes.map(buildPedPath),
+    [layout.pedestrianRoutes],
+  )
+  const activePedestrians = useMemo(
+    () =>
+      PEDESTRIANS.filter((p) => p.routeIndex < layout.pedestrianRoutes.length).slice(
+        0,
+        maxPedestrians,
+      ),
+    [layout.pedestrianRoutes.length, maxPedestrians],
+  )
   const rigRefs = useRef<PedRigRefs[]>(
     PEDESTRIANS.map(() => ({
       root: null,
@@ -173,7 +238,7 @@ export default function Pedestrians() {
   const tempDir = useMemo(() => new THREE.Vector3(), [])
 
   useEffect(() => {
-    simulationStore.pedestrians = PEDESTRIANS.map((p) => ({
+    simulationStore.pedestrians = activePedestrians.map((p) => ({
       id: p.id,
       x: 0,
       y: 0.14,
@@ -186,20 +251,19 @@ export default function Pedestrians() {
     return () => {
       simulationStore.pedestrians = []
     }
-  }, [])
+  }, [activePedestrians])
 
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05)
+    const dt = Math.min(delta, 1 / 30)
 
-    for (let i = 0; i < PEDESTRIANS.length; i++) {
-      const spec = PEDESTRIANS[i]
+    for (let i = 0; i < activePedestrians.length; i++) {
+      const spec = activePedestrians[i]
       const path = paths[spec.routeIndex]
       const state = simState.current[i]
       const rig = rigRefs.current[i]
 
       samplePedPath(path, state.dist, spec.reverse, tempPos, tempDir)
 
-      // Yield briefly if player stands directly in pedestrian's immediate forward cone
       let yieldFactor = 1.0
       const pdx = simulationStore.player.x - tempPos.x
       const pdz = simulationStore.player.z - tempPos.z
@@ -248,156 +312,107 @@ export default function Pedestrians() {
 
   return (
     <group name="pedestrians-layer">
-      {PEDESTRIANS.map((ped, idx) => (
-        <group
-          key={ped.id}
-          ref={(el) => {
-            rigRefs.current[idx].root = el
-          }}
-          scale={[ped.scale, ped.scale, ped.scale]}
-        >
+      {activePedestrians.map((ped, idx) => {
+        const skinMat = sharedMats.getMat(ped.skinColor, 0.75)
+        const hairMat = sharedMats.getMat(ped.hairColor, 0.9)
+        const shirtMat = sharedMats.getMat(ped.shirtColor, 0.8)
+        const pantsMat = sharedMats.getMat(ped.pantsColor, 0.85)
+        return (
           <group
+            key={ped.id}
             ref={(el) => {
-              rigRefs.current[idx].body = el
+              rigRefs.current[idx].root = el
             }}
+            scale={[ped.scale, ped.scale, ped.scale]}
           >
-            {/* Head & Neck */}
-            <mesh position={[0, 1.57, 0]} castShadow>
-              <sphereGeometry args={[0.115, 12, 12]} />
-              <meshStandardMaterial color={ped.skinColor} roughness={0.75} />
-            </mesh>
-            <mesh position={[0, 1.44, 0]}>
-              <cylinderGeometry args={[0.048, 0.055, 0.09, 8]} />
-              <meshStandardMaterial color={ped.skinColor} roughness={0.75} />
-            </mesh>
-            {/* Hair */}
-            <mesh position={[0, 1.62, -0.015]}>
-              <sphereGeometry args={[0.118, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58]} />
-              <meshStandardMaterial color={ped.hairColor} roughness={0.9} />
-            </mesh>
-
-            {/* Torso (shoulders tapered) + Pelvis */}
-            <mesh position={[0, 1.21, 0]} castShadow>
-              <cylinderGeometry args={[0.165, 0.135, 0.44, 10]} />
-              <meshStandardMaterial color={ped.shirtColor} roughness={0.8} />
-            </mesh>
-            <mesh position={[0, 0.94, 0]} castShadow>
-              <boxGeometry args={[0.27, 0.14, 0.17]} />
-              <meshStandardMaterial color={ped.pantsColor} roughness={0.85} />
-            </mesh>
-            {ped.hasBag && (
-              <mesh position={[0, 1.18, -0.14]} castShadow>
-                <boxGeometry args={[0.24, 0.3, 0.1]} />
-                <meshStandardMaterial color="#3c342e" roughness={0.85} />
-              </mesh>
-            )}
-
-            {/* Left Articulated Arm */}
             <group
-              position={[-0.21, 1.38, 0]}
               ref={(el) => {
-                rigRefs.current[idx].leftArm = el
+                rigRefs.current[idx].body = el
               }}
             >
-              <mesh position={[0, -0.13, 0]} castShadow>
-                <cylinderGeometry args={[0.045, 0.04, 0.26, 8]} />
-                <meshStandardMaterial color={ped.shirtColor} roughness={0.8} />
-              </mesh>
+              <mesh position={[0, 1.57, 0]} geometry={sharedGeos.head} material={skinMat} castShadow={castDetailShadows} />
+              <mesh position={[0, 1.44, 0]} geometry={sharedGeos.neck} material={skinMat} />
+              <mesh position={[0, 1.62, -0.015]} geometry={sharedGeos.hair} material={hairMat} />
+
+              <mesh position={[0, 1.21, 0]} geometry={sharedGeos.torso} material={shirtMat} castShadow={castDetailShadows} />
+              <mesh position={[0, 0.94, 0]} geometry={sharedGeos.pelvis} material={pantsMat} castShadow={castDetailShadows} />
+              {ped.hasBag && (
+                <mesh position={[0, 1.18, -0.14]} geometry={sharedGeos.bag} material={sharedMats.bag} castShadow={castDetailShadows} />
+              )}
+
               <group
-                position={[0, -0.26, 0]}
+                position={[-0.21, 1.38, 0]}
                 ref={(el) => {
-                  rigRefs.current[idx].leftForearm = el
+                  rigRefs.current[idx].leftArm = el
                 }}
               >
-                <mesh position={[0, -0.12, 0]} castShadow>
-                  <cylinderGeometry args={[0.038, 0.032, 0.24, 8]} />
-                  <meshStandardMaterial color={ped.skinColor} roughness={0.75} />
-                </mesh>
+                <mesh position={[0, -0.13, 0]} geometry={sharedGeos.upperArm} material={shirtMat} castShadow={castDetailShadows} />
+                <group
+                  position={[0, -0.26, 0]}
+                  ref={(el) => {
+                    rigRefs.current[idx].leftForearm = el
+                  }}
+                >
+                  <mesh position={[0, -0.12, 0]} geometry={sharedGeos.forearm} material={skinMat} castShadow={castDetailShadows} />
+                </group>
               </group>
-            </group>
 
-            {/* Right Articulated Arm */}
-            <group
-              position={[0.21, 1.38, 0]}
-              ref={(el) => {
-                rigRefs.current[idx].rightArm = el
-              }}
-            >
-              <mesh position={[0, -0.13, 0]} castShadow>
-                <cylinderGeometry args={[0.045, 0.04, 0.26, 8]} />
-                <meshStandardMaterial color={ped.shirtColor} roughness={0.8} />
-              </mesh>
               <group
-                position={[0, -0.26, 0]}
+                position={[0.21, 1.38, 0]}
                 ref={(el) => {
-                  rigRefs.current[idx].rightForearm = el
+                  rigRefs.current[idx].rightArm = el
                 }}
               >
-                <mesh position={[0, -0.12, 0]} castShadow>
-                  <cylinderGeometry args={[0.038, 0.032, 0.24, 8]} />
-                  <meshStandardMaterial color={ped.skinColor} roughness={0.75} />
-                </mesh>
+                <mesh position={[0, -0.13, 0]} geometry={sharedGeos.upperArm} material={shirtMat} castShadow={castDetailShadows} />
+                <group
+                  position={[0, -0.26, 0]}
+                  ref={(el) => {
+                    rigRefs.current[idx].rightForearm = el
+                  }}
+                >
+                  <mesh position={[0, -0.12, 0]} geometry={sharedGeos.forearm} material={skinMat} castShadow={castDetailShadows} />
+                </group>
               </group>
-            </group>
 
-            {/* Left Articulated Leg + Knee + Shoe */}
-            <group
-              position={[-0.085, 0.88, 0]}
-              ref={(el) => {
-                rigRefs.current[idx].leftLeg = el
-              }}
-            >
-              <mesh position={[0, -0.21, 0]} castShadow>
-                <cylinderGeometry args={[0.062, 0.052, 0.42, 8]} />
-                <meshStandardMaterial color={ped.pantsColor} roughness={0.85} />
-              </mesh>
               <group
-                position={[0, -0.43, 0]}
+                position={[-0.085, 0.88, 0]}
                 ref={(el) => {
-                  rigRefs.current[idx].leftShin = el
+                  rigRefs.current[idx].leftLeg = el
                 }}
               >
-                <mesh position={[0, -0.2, 0]} castShadow>
-                  <cylinderGeometry args={[0.05, 0.04, 0.4, 8]} />
-                  <meshStandardMaterial color={ped.pantsColor} roughness={0.85} />
-                </mesh>
-                <mesh position={[0, -0.42, 0.035]}>
-                  <boxGeometry args={[0.085, 0.06, 0.16]} />
-                  <meshStandardMaterial color="#1e2226" roughness={0.7} />
-                </mesh>
+                <mesh position={[0, -0.21, 0]} geometry={sharedGeos.thigh} material={pantsMat} castShadow={castDetailShadows} />
+                <group
+                  position={[0, -0.43, 0]}
+                  ref={(el) => {
+                    rigRefs.current[idx].leftShin = el
+                  }}
+                >
+                  <mesh position={[0, -0.2, 0]} geometry={sharedGeos.shin} material={pantsMat} castShadow={castDetailShadows} />
+                  <mesh position={[0, -0.42, 0.035]} geometry={sharedGeos.shoe} material={sharedMats.shoe} />
+                </group>
               </group>
-            </group>
 
-            {/* Right Articulated Leg + Knee + Shoe */}
-            <group
-              position={[0.085, 0.88, 0]}
-              ref={(el) => {
-                rigRefs.current[idx].rightLeg = el
-              }}
-            >
-              <mesh position={[0, -0.21, 0]} castShadow>
-                <cylinderGeometry args={[0.062, 0.052, 0.42, 8]} />
-                <meshStandardMaterial color={ped.pantsColor} roughness={0.85} />
-              </mesh>
               <group
-                position={[0, -0.43, 0]}
+                position={[0.085, 0.88, 0]}
                 ref={(el) => {
-                  rigRefs.current[idx].rightShin = el
+                  rigRefs.current[idx].rightLeg = el
                 }}
               >
-                <mesh position={[0, -0.2, 0]} castShadow>
-                  <cylinderGeometry args={[0.05, 0.04, 0.4, 8]} />
-                  <meshStandardMaterial color={ped.pantsColor} roughness={0.85} />
-                </mesh>
-                <mesh position={[0, -0.42, 0.035]}>
-                  <boxGeometry args={[0.085, 0.06, 0.16]} />
-                  <meshStandardMaterial color="#1e2226" roughness={0.7} />
-                </mesh>
+                <mesh position={[0, -0.21, 0]} geometry={sharedGeos.thigh} material={pantsMat} castShadow={castDetailShadows} />
+                <group
+                  position={[0, -0.43, 0]}
+                  ref={(el) => {
+                    rigRefs.current[idx].rightShin = el
+                  }}
+                >
+                  <mesh position={[0, -0.2, 0]} geometry={sharedGeos.shin} material={pantsMat} castShadow={castDetailShadows} />
+                  <mesh position={[0, -0.42, 0.035]} geometry={sharedGeos.shoe} material={sharedMats.shoe} />
+                </group>
               </group>
             </group>
           </group>
-        </group>
-      ))}
+        )
+      })}
     </group>
   )
 }

@@ -101,7 +101,7 @@ export function computeLighting(hour: number): LightingState {
   const hemiIntensity = 0.3 + daylight * 0.38
   const exposure = 1.0 + nightFactor * 0.14
 
-  let phaseLabel: LightingState['phaseLabel'] = 'MIDDAY'
+  let phaseLabel: LightingState['phaseLabel']
   if (hour < 5.5 || hour >= 19.2) phaseLabel = 'NIGHT'
   else if (hour < 9.5) phaseLabel = 'EARLY MORNING'
   else if (hour < 16.5) phaseLabel = 'MIDDAY'
@@ -127,7 +127,17 @@ export function computeLighting(hour: number): LightingState {
   }
 }
 
-export default function LightingAndSky({ hour }: { hour: number }) {
+export default function LightingAndSky({
+  hour,
+  shadowMapSize = 2048,
+  envResolution = 128,
+  lowPower = false,
+}: {
+  hour: number
+  shadowMapSize?: number
+  envResolution?: number
+  lowPower?: boolean
+}) {
   const state = useMemo(() => computeLighting(hour), [hour])
   const isNight = state.nightFactor > 0.55
   const { gl } = useThree()
@@ -140,11 +150,11 @@ export default function LightingAndSky({ hour }: { hour: number }) {
   const skyShader = useMemo(
     () => ({
       uniforms: {
-        uTopColor: { value: new THREE.Color(state.skyColor) },
-        uHorizonColor: { value: new THREE.Color(state.horizonColor) },
-        uSunDir: { value: new THREE.Vector3(...state.sunPosition).normalize() },
-        uSunColor: { value: new THREE.Color(state.sunColor) },
-        uDaylight: { value: state.daylight },
+        uTopColor: { value: new THREE.Color('#78add4') },
+        uHorizonColor: { value: new THREE.Color('#c9e0ef') },
+        uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+        uSunColor: { value: new THREE.Color('#fff4de') },
+        uDaylight: { value: 1 },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -207,7 +217,7 @@ export default function LightingAndSky({ hour }: { hour: number }) {
         intensity={state.sunIntensity}
         color={state.sunColor}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={[shadowMapSize, shadowMapSize]}
         shadow-bias={-0.00035}
         shadow-normalBias={0.025}
         shadow-camera-left={-75}
@@ -227,31 +237,49 @@ export default function LightingAndSky({ hour }: { hour: number }) {
       </mesh>
 
       {state.nightFactor > 0.25 && (
-        <Stars radius={140} depth={55} count={2000} factor={3.2} fade speed={0.4} />
+        <Stars
+          radius={140}
+          depth={55}
+          count={lowPower ? 600 : 2000}
+          factor={3.2}
+          fade
+          speed={0.4}
+        />
       )}
 
-      {/* Procedural offline-safe IBL Environment */}
-      <Environment resolution={128} frames={1} key={isNight ? 'night' : 'day'}>
+      {/* Procedural offline-safe IBL Environment tied to time of day */}
+      <Environment
+        resolution={envResolution}
+        frames={1}
+        key={`${lowPower ? (isNight ? 'night' : 'day') : state.phaseLabel}-${envResolution}`}
+      >
         <Lightformer
           form="rect"
-          intensity={isNight ? 0.35 : 1.5}
-          color={isNight ? '#355078' : '#e8f3fb'}
-          scale={[30, 30, 1]}
-          position={[0, 15, 0]}
+          intensity={isNight ? 0.35 : 1.55}
+          color={state.skyColor}
+          scale={[34, 34, 1]}
+          position={[0, 16, 0]}
           rotation={[Math.PI / 2, 0, 0]}
         />
         <Lightformer
           form="rect"
-          intensity={isNight ? 0.2 : 0.95}
-          color={isNight ? '#1b2838' : state.horizonColor}
-          scale={[40, 12, 1]}
+          intensity={isNight ? 0.22 : state.phaseLabel === 'GOLDEN HOUR' || state.phaseLabel === 'SUNSET' ? 1.45 : 1.0}
+          color={state.horizonColor}
+          scale={[46, 14, 1]}
           position={[20, 4, 20]}
           rotation={[0, -Math.PI / 4, 0]}
         />
         <Lightformer
+          form="circle"
+          intensity={isNight ? 0.3 : 2.1}
+          color={state.sunColor}
+          scale={[12, 12, 1]}
+          position={state.sunPosition}
+        />
+        <Lightformer
           form="rect"
           intensity={isNight ? 0.15 : 0.55}
-          color="#556b4e"
+          color={state.hemiGroundColor}
           scale={[40, 40, 1]}
           position={[0, -10, 0]}
           rotation={[-Math.PI / 2, 0, 0]}
