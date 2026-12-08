@@ -196,11 +196,11 @@ describe('ProjectConfig & World Physics', () => {
     expect(layout.buildings).toHaveLength(6)
     const explorable = layout.buildings.filter((b) => b.hasExplorableInterior)
     expect(explorable.map((b) => b.id).sort()).toEqual(['block-a2', 'block-b2'])
-    for (const b of explorable)
+    for (const b of explorable) {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (localZ: number) => bz + f * localZ
-      for (let floor = 2; floor <= b.floors - 1; floor++)
+      for (let floor = 2; floor <= b.floors - 1; floor++) {
         const floorY = 3.2 + (floor - 1) * b.floorHeight
         const deck = world.surfaces.find((surface) => surface.id === `${b.id}-floor-${floor}`)
         const landing = world.surfaces.find((surface) => surface.id === `${b.id}-landing-${floor}`)
