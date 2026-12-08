@@ -155,14 +155,13 @@ describe('ProjectConfig & World Physics', () => {
           expect(localLobbyZ).toBeGreaterThan(1.5)
           expect(localLobbyZ).toBeLessThan(2.5)
           expect(zone).toContain('Ground Lobby')
-        } else if (spot === 'corridor') {
-          expect(zone).toContain('1st Floor Corridor')
-        } else if (spot === 'living-room') {
-          expect(zone).toContain('Living Room')
-        } else if (spot === 'dining-area') {
-          expect(zone).toContain('Dining Area')
-        } else if (spot === 'kitchen') {
-          expect(zone).toContain('Kitchen')
+        } else if (b.subtitle.includes('Show Lobby')) {
+          if (spot === 'corridor') expect(zone).toContain('1st Floor Corridor')
+          else if (spot === 'living-room') expect(zone).toContain('Living Room')
+          else if (spot === 'dining-area') expect(zone).toContain('Dining Area')
+          else if (spot === 'kitchen') expect(zone).toContain('Kitchen')
+        } else {
+          expect(zone).toContain('Floor 1 Concept Layout')
         }
         spawns.push({ name: `${b.id}-${spot}`, pos: s.pos })
       }
@@ -225,8 +224,8 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
 
-  it('supports full multi-storey interior walkthrough on both explorable buildings', () => {
-    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
+  it('supports full multi-storey show-apartment walkthrough on both show blocks', () => {
+    for (const b of layout.buildings.filter((x) => x.subtitle.includes('Show Lobby'))) {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (lz: number) => bz + f * lz
@@ -265,8 +264,8 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
 
-  it('allows comfortable movement between every room in the complete show apartment', () => {
-    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
+  it('allows comfortable movement between every room in the two furnished show apartments', () => {
+    for (const b of layout.buildings.filter((x) => x.subtitle.includes('Show Lobby'))) {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (lz: number) => bz + f * lz
@@ -355,7 +354,7 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
   it('keeps the balcony threshold continuously supported at slow joystick speed', () => {
-    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+    for (const b of layout.buildings.filter((item) => item.subtitle.includes('Show Lobby'))) {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (localZ: number) => bz + f * localZ
@@ -367,7 +366,7 @@ describe('ProjectConfig & World Physics', () => {
   })
 
   it('keeps kitchenette furniture out of the corridor wall collider', () => {
-    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+    for (const b of layout.buildings.filter((item) => item.subtitle.includes('Show Lobby'))) {
       const wall = world.colliders.find((item) => item.id === `${b.id}-f1-corr-w`)
       const furniture = world.colliders.filter((item) =>
         [`${b.id}-furn-kitchen`, `${b.id}-furn-fridge`].includes(item.id),
@@ -386,7 +385,7 @@ describe('ProjectConfig & World Physics', () => {
   })
 
   it('labels the balcony only after the continuous floor threshold begins', () => {
-    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+    for (const b of layout.buildings.filter((item) => item.subtitle.includes('Show Lobby'))) {
       const [bx, , bz] = b.position
       const f = b.facing
       const before = resolveZoneLabel(bx + 1.8, 3.2, bz + f * 4.7, layout)
