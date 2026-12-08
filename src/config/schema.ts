@@ -176,13 +176,53 @@ export const ProjectConfigSchema = z
     site: SiteLayoutConfigSchema.optional(),
   })
   .superRefine((cfg, ctx) => {
-    const blockIds = new Set(cfg.blocks.map((b) => b.id))
+    const checkUniqueIds = (
+      items: Array<{ id: string }>,
+      path: 'blocks' | 'units' | 'tour',
+    ) => {
+      const seen = new Set<string>()
+      items.forEach((item, idx) => {
+        if (seen.has(item.id)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: [path, idx, 'id'],
+            message: `Duplicate ${path.slice(0, -1)} id "${item.id}"`,
+          })
+        }
+        seen.add(item.id)
+      })
+    }
+
+    checkUniqueIds(cfg.blocks, 'blocks')
+    checkUniqueIds(cfg.units, 'units')
+    checkUniqueIds(cfg.tour, 'tour')
+
+    const blocksById = new Map(cfg.blocks.map((block) => [block.id, block]))
     cfg.units.forEach((unit, idx) => {
-      if (!blockIds.has(unit.blockId)) {
+      const block = blocksById.get(unit.blockId)
+      if (!block) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ['units', idx, 'blockId'],
           message: `Unit "${unit.id}" references unknown blockId "${unit.blockId}"`,
+        })
+        return
+      }
+      if (unit.floor >= block.floors) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['units', idx, 'floor'],
+          message: `Unit "${unit.id}" floor ${unit.floor} is outside block "${block.id}" which has ${block.floors} floors`,
+        })
+      }
+    })
+
+    cfg.tour.forEach((stop, idx) => {
+      if (stop.blockId && !blocksById.has(stop.blockId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['tour', idx, 'blockId'],
+          message: `Tour stop "${stop.id}" references unknown blockId "${stop.blockId}"`,
         })
       }
     })
