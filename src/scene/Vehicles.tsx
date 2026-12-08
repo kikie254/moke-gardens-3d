@@ -818,6 +818,9 @@ export default function Vehicles({
         const idx = routeCarIndices[k]
         const spec = activeCars[idx]
         const state = simState.current[idx]
+        if (!path.closed) {
+          state.dist = Math.min(state.dist, Math.max(0, path.totalLen - 1e-4))
+        }
 
         samplePath(path, state.dist, tempPos, tempDir)
         state.pos.copy(tempPos)
