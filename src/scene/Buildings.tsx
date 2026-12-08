@@ -287,10 +287,13 @@ function ApartmentBlockBody({
         </>
       )}
 
-      {/* Main Upper Facade Volume */}
-      <mesh position={[0, upperStartY + upperHeight / 2, 0]} material={blockMats.facade} castShadow receiveShadow>
-        <boxGeometry args={[spec.width, upperHeight, spec.depth]} />
-      </mesh>
+      {/* Closed massing is retained only for blocks without explorable interiors.
+          Explorable blocks receive per-storey perimeter walls from Interiors. */}
+      {!spec.hasExplorableInterior && (
+        <mesh position={[0, upperStartY + upperHeight / 2, 0]} material={blockMats.facade} castShadow receiveShadow>
+          <boxGeometry args={[spec.width, upperHeight, spec.depth]} />
+        </mesh>
+      )}
 
       {/* Vertical Architectural Accent Fins on Front & Back */}
       {[-5.6, 0, 5.6].map((x) => (
