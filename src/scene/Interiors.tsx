@@ -543,6 +543,44 @@ export default function Interiors({
         <cylinderGeometry args={[0.04, 0.14, 0.36, 10]} />
       </mesh>
 
+
+      {/* ==================== UPPER STOREY CONCEPT CIRCULATION ==================== */}
+      {Array.from({ length: Math.max(0, spec.floors - 1) }, (_, index) => index + 2).map((floor) => {
+        const floorY = 3.2 + (floor - 1) * spec.floorHeight
+        const lowerY = floorY - spec.floorHeight
+        const stepRise = (spec.floorHeight / 2) / 10
+        const stepDepth = 3.8 / 10
+        return (
+          <group key={`concept-floor-${floor}`}>
+            <mesh position={[-1.7, floorY - 0.08, 0]} material={mats.oakFloor} receiveShadow>
+              <boxGeometry args={[12.3, 0.16, 9.7]} />
+            </mesh>
+            <mesh position={[6.25, floorY - 0.08, wz(-3.025)]} material={mats.stairConcrete} receiveShadow>
+              <boxGeometry args={[3.2, 0.16, 3.65]} />
+            </mesh>
+            {Array.from({ length: 10 }, (_, step) => {
+              const zA = -1.2 + (step + 0.5) * stepDepth
+              const zB = 2.6 - (step + 0.5) * stepDepth
+              const yA = lowerY + (step + 1) * stepRise
+              const yB = lowerY + spec.floorHeight / 2 + (step + 1) * stepRise
+              return (
+                <group key={`stair-treads-${step}`}>
+                  <mesh position={[5.4, yA - stepRise / 2, wz(zA)]} material={mats.stairConcrete} castShadow={castDetailShadows} receiveShadow>
+                    <boxGeometry args={[1.5, stepRise, stepDepth + 0.035]} />
+                  </mesh>
+                  <mesh position={[7.1, yB - stepRise / 2, wz(zB)]} material={mats.stairConcrete} castShadow={castDetailShadows} receiveShadow>
+                    <boxGeometry args={[1.5, stepRise, stepDepth + 0.035]} />
+                  </mesh>
+                </group>
+              )
+            })}
+            {enableInteriorLights && (
+              <pointLight position={[-1.2, floorY + 2.25, wz(0)]} color="#ffe3bd" intensity={0.75 + nightFactor * 1.25} distance={12} decay={1.8} />
+            )}
+          </group>
+        )
+      })}
+
       {/* Apartment Ceiling Illumination */}
       {enableInteriorLights && (
         <>
