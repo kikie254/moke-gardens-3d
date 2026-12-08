@@ -345,7 +345,7 @@ export default function Pedestrians({
                 rigRefs.current[idx].body = el
               }}
             >
-              <mesh position={[0, 1.57, 0]} geometry={sharedGeos.head} material={skinMat} castShadow={castDetailShadows} />
+              <mesh position={[0, 1.57, 0]} geometry={sharedGeos.head} material={skinMat} castShadow={castDetailShadows} scale={ped.gender === "child" ? [1.12, 1.12, 1.12] : [1, 1, 1]} />
               <mesh position={[0, 1.44, 0]} geometry={sharedGeos.neck} material={skinMat} />
               <mesh position={[0, 1.62, -0.015]} geometry={sharedGeos.hair} material={hairMat} />
               {/* Small facial features give residents a readable, less mannequin-like face. */}
@@ -358,9 +358,6 @@ export default function Pedestrians({
               <mesh position={[0.112, 1.56, 0]} geometry={sharedGeos.ear} material={skinMat} />
               {ped.gender === 'woman' && (
                 <mesh position={[0, 1.56, -0.105]} geometry={sharedGeos.bun} material={hairMat} />
-              )}
-              {ped.gender === 'child' && (
-                <mesh position={[0, 1.58, 0]} geometry={sharedGeos.head} material={skinMat} scale={[1.12, 1.12, 1.12]} />
               )}
 
               <mesh position={[0, 1.21, 0]} geometry={sharedGeos.torso} material={shirtMat} castShadow={castDetailShadows} />
