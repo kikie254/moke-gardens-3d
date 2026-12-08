@@ -7,6 +7,7 @@ import { simulationStore } from './simulationStore'
 interface VehiclesProps {
   layout: EstateLayoutData
   nightFactor: number
+  maxVehicles?: number
 }
 
 interface SampledPath {
@@ -317,7 +318,11 @@ const MOVING_CARS: MovingCarSpec[] = [
   { id: 'car-ave-w2', routeIndex: 3, initialDist: 155, baseSpeed: 8.1, color: '#265c52', variant: 'sedan' },
 ]
 
-export default function Vehicles({ layout, nightFactor }: VehiclesProps) {
+export default function Vehicles({
+  layout,
+  nightFactor,
+  maxVehicles = 99,
+}: VehiclesProps) {
   const paths = useMemo(
     () =>
       layout.vehicleRoutes.map((r) =>
@@ -326,8 +331,12 @@ export default function Vehicles({ layout, nightFactor }: VehiclesProps) {
     [layout.vehicleRoutes],
   )
   const activeCars = useMemo(
-    () => MOVING_CARS.filter((c) => c.routeIndex < layout.vehicleRoutes.length),
-    [layout.vehicleRoutes.length],
+    () =>
+      MOVING_CARS.filter((c) => c.routeIndex < layout.vehicleRoutes.length).slice(
+        0,
+        maxVehicles,
+      ),
+    [layout.vehicleRoutes.length, maxVehicles],
   )
 
   const carGroupRefs = useRef<Array<THREE.Group | null>>([])

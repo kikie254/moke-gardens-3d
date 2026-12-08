@@ -19,9 +19,16 @@ import {
   MapPin,
   Home,
   Play,
+  Settings,
 } from 'lucide-react'
 import DevelopmentScene, { SceneLayers } from './scene/DevelopmentScene'
 import { computeLighting } from './scene/LightingAndSky'
+import {
+  QualityPreference,
+  QualityTier,
+  detectInitialQualityTier,
+  getQualityProfile,
+} from './scene/quality'
 import { useProject } from './config/ProjectContext'
 import { UnitConfig } from './config/schema'
 import {
@@ -36,6 +43,8 @@ import VirtualJoystick from './ui/VirtualJoystick'
 import UnitPanel from './ui/UnitPanel'
 import LeadForm from './ui/LeadForm'
 import TourOverlay from './ui/TourOverlay'
+import Splash from './ui/Splash'
+import SettingsMenu from './ui/SettingsMenu'
 
 const TIME_PRESETS = [
   { label: 'Early Morning', hour: 6.25, icon: Sunrise },
@@ -137,6 +146,22 @@ export default function App() {
     unit: UnitConfig | null
     mode: 'enquiry' | 'reserve'
   } | null>(null)
+
+  // Phase 4: Branded splash, quality tiering & reduced-motion
+  const [showSplash, setShowSplash] = useState(!initialHash.unitId)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [qualityPref, setQualityPref] = useState<QualityPreference>('auto')
+  const [autoTier, setAutoTier] = useState<QualityTier>(() => detectInitialQualityTier())
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
+  )
+
+  const activeTier = qualityPref === 'auto' ? autoTier : qualityPref
+  const qualityProfile = useMemo(
+    () => getQualityProfile(activeTier, prefersReducedMotion),
+    [activeTier, prefersReducedMotion],
+  )
 
   const walkInputRef = useRef<WalkInput>({
     moveX: 0,
@@ -358,11 +383,24 @@ export default function App() {
             onClick={() => {
               setPanelOpen((v) => !v)
               setUnitsOpen(false)
+              setSettingsOpen(false)
             }}
             aria-label={panelOpen ? 'Hide scene controls' : 'Show scene controls'}
           >
             {panelOpen ? <X size={15} /> : <SlidersHorizontal size={15} />}
             <span>{panelOpen ? 'Hide' : 'Controls'}</span>
+          </button>
+
+          <button
+            type="button"
+            className={`panel-toggle ${settingsOpen ? 'active' : ''}`}
+            onClick={() => {
+              setSettingsOpen((v) => !v)
+            }}
+            aria-label="Graphics and motion settings"
+            aria-expanded={settingsOpen}
+          >
+            <Settings size={15} />
           </button>
         </div>
       </header>
@@ -370,6 +408,10 @@ export default function App() {
       <section className="viewer">
         <DevelopmentScene
           layout={layout}
+          projectName={project.name}
+          logoUrl={project.brand.logoUrl}
+          posterUrl={project.brand.posterUrl}
+          contact={project.contact}
           units={project.units}
           showStatusOverlay={showStatusOverlay}
           selectedUnitId={selectedUnitId}
@@ -379,6 +421,10 @@ export default function App() {
           viewpoint={viewpoint}
           selectedBuildingId={selectedBuildingId}
           mouseSensitivity={mouseSensitivity}
+          prefersReducedMotion={prefersReducedMotion}
+          qualityPref={qualityPref}
+          qualityProfile={qualityProfile}
+          onAutoTierChange={setAutoTier}
           walkInputRef={walkInputRef}
           onSelectBuilding={handleSelectBuilding}
           onSelectUnit={(unit) => {
@@ -603,6 +649,28 @@ export default function App() {
               applyTourStop(nextIdx)
             }}
             onExit={() => setTourActive(false)}
+          />
+        )}
+
+        {settingsOpen && (
+          <SettingsMenu
+            qualityPref={qualityPref}
+            activeTier={activeTier}
+            prefersReducedMotion={prefersReducedMotion}
+            onChangeQuality={setQualityPref}
+            onToggleReducedMotion={() => setPrefersReducedMotion((v) => !v)}
+            onClose={() => setSettingsOpen(false)}
+          />
+        )}
+
+        {showSplash && (
+          <Splash
+            project={project}
+            onStartTour={() => {
+              setShowSplash(false)
+              startTour()
+            }}
+            onExploreFreely={() => setShowSplash(false)}
           />
         )}
 

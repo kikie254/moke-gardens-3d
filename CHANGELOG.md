@@ -28,3 +28,11 @@ All notable changes to this project will be documented in this file.
 - Added deep-link URL hash persistence (`#unit=`, `#view=`, `#time=`) in `src/utils/deepLinks.ts` with a Copy link action.
 - Added M-Pesa STK Push payment stub (`PaymentProvider`, `MpesaStkProvider` in `src/services/payments.ts`) and backend contract docs (`docs/MPESA.md`).
 - Added pluggable analytics wrapper (`src/services/analytics.ts`) with optional Plausible support and unit tests (`src/utils/__tests__/salesUtils.test.ts`).
+
+### Phase 4: Premium visuals
+- Added `@react-three/postprocessing` (`N8AO`, subtle `Bloom`, `Vignette`, `SMAA`) in `src/scene/PostEffects.tsx`, quality-tiered and reduced-motion aware.
+- Enhanced `LightingAndSky.tsx` with a time-of-day-responsive procedural `Environment` (`Lightformer` rig) and quality-gated shadow map / IBL resolutions while preserving the Rayleigh sky dome.
+- Added `PerformanceMonitor` auto-tiering (`low`, `medium`, `high`) in `src/scene/quality.ts` & `DevelopmentScene.tsx` plus a `SettingsMenu` (`Auto / Low / Medium / High` and `Reduce motion`).
+- Added branded `LoadingOverlay` (`useProgress`), intro `Splash` (logo, "Start tour", "Explore freely"), and WebGL-unsupported `WebGLFallback` with poster image and direct contact CTAs.
+- Added optional Draco/KTX2 GLTF block model loading (`src/scene/BlockGltfModel.tsx`) via `blocks[].modelUrl` with procedural fallback.
+- Added quality-gated `MeshReflectorMaterial` on explorable lobby floors (`Interiors.tsx`) and polished storefront glass & night warmth (`Buildings.tsx`).

@@ -1,20 +1,24 @@
-import React, { Component, useMemo } from 'react'
+import React, { Component, Suspense, useMemo, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
-import { PerspectiveCamera } from '@react-three/drei'
-import { UnitConfig } from '../config/schema'
-import { EstateLayoutData } from './estateLayout'
+import { PerformanceMonitor, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
+import { ContactConfig, UnitConfig } from '../config/schema'
+import { buildWhatsAppUrl } from '../services/leads'
+import LoadingOverlay from '../ui/LoadingOverlay'
 import Buildings from './Buildings'
-import EnvironmentAndRoads from './EnvironmentAndRoads'
-import TreesAndLights from './TreesAndLights'
-import Vehicles from './Vehicles'
-import Pedestrians from './Pedestrians'
-import LightingAndSky, { computeLighting } from './LightingAndSky'
 import CameraController, {
   NavMode,
   ViewpointRequest,
   WalkInput,
 } from './CameraController'
+import EnvironmentAndRoads from './EnvironmentAndRoads'
+import { EstateLayoutData } from './estateLayout'
+import LightingAndSky, { computeLighting } from './LightingAndSky'
+import Pedestrians from './Pedestrians'
+import PostEffects from './PostEffects'
+import { QualityPreference, QualityProfile, QualityTier } from './quality'
+import TreesAndLights from './TreesAndLights'
+import Vehicles from './Vehicles'
 
 export interface SceneLayers {
   buildings: boolean
@@ -26,6 +30,10 @@ export interface SceneLayers {
 
 interface DevelopmentSceneProps {
   layout: EstateLayoutData
+  projectName: string
+  logoUrl: string
+  posterUrl?: string
+  contact: ContactConfig
   units: UnitConfig[]
   showStatusOverlay: boolean
   selectedUnitId: string | null
@@ -36,11 +44,70 @@ interface DevelopmentSceneProps {
   selectedBuildingId: string
   mouseSensitivity: number
   prefersReducedMotion?: boolean
+  qualityPref: QualityPreference
+  qualityProfile: QualityProfile
+  onAutoTierChange: (tier: QualityTier) => void
   walkInputRef: React.MutableRefObject<WalkInput>
   onSelectBuilding?: (id: string) => void
   onSelectUnit?: (unit: UnitConfig) => void
   onZoneChange?: (zone: string) => void
   onPointerLockChange?: (locked: boolean) => void
+}
+
+function checkWebGLSupport(): boolean {
+  if (typeof document === 'undefined') return true
+  try {
+    const canvas = document.createElement('canvas')
+    return Boolean(
+      window.WebGLRenderingContext &&
+        (canvas.getContext('webgl2') || canvas.getContext('webgl')),
+    )
+  } catch {
+    return false
+  }
+}
+
+interface FallbackProps {
+  projectName: string
+  posterUrl?: string
+  contact: ContactConfig
+  reason?: string
+}
+
+function WebGLFallback({ projectName, posterUrl, contact, reason }: FallbackProps) {
+  return (
+    <div className="scene-fallback">
+      {posterUrl && (
+        <img
+          src={posterUrl}
+          alt={`${projectName} architectural preview`}
+          className="scene-fallback-poster"
+        />
+      )}
+      <div className="scene-fallback-content">
+        <h2>Interactive 3D viewport unavailable</h2>
+        <p>
+          {reason
+            ? `Your browser could not initialize WebGL (${reason}).`
+            : 'Your device or browser does not currently support WebGL 3D rendering.'}{' '}
+          Contact our sales team directly for floor plans and a private tour.
+        </p>
+        <div className="scene-fallback-actions">
+          <a
+            className="btn-whatsapp"
+            href={buildWhatsAppUrl(contact.whatsapp, projectName)}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Chat on WhatsApp
+          </a>
+          <a className="btn-primary" href={`mailto:${contact.email}`}>
+            Email sales team
+          </a>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 interface ErrorBoundaryState {
@@ -49,7 +116,12 @@ interface ErrorBoundaryState {
 }
 
 class SceneErrorBoundary extends Component<
-  { children: React.ReactNode },
+  {
+    projectName: string
+    posterUrl?: string
+    contact: ContactConfig
+    children: React.ReactNode
+  },
   ErrorBoundaryState
 > {
   state: ErrorBoundaryState = { hasError: false, message: '' }
@@ -61,12 +133,12 @@ class SceneErrorBoundary extends Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="scene-fallback">
-          <h2>3D Viewport Unavailable</h2>
-          <p>
-            Unable to initialize the WebGL scene ({this.state.message || 'renderer error'}).
-          </p>
-        </div>
+        <WebGLFallback
+          projectName={this.props.projectName}
+          posterUrl={this.props.posterUrl}
+          contact={this.props.contact}
+          reason={this.state.message}
+        />
       )
     }
     return this.props.children
@@ -75,6 +147,10 @@ class SceneErrorBoundary extends Component<
 
 export default function DevelopmentScene({
   layout,
+  projectName,
+  logoUrl,
+  posterUrl,
+  contact,
   units,
   showStatusOverlay,
   selectedUnitId,
@@ -85,6 +161,9 @@ export default function DevelopmentScene({
   selectedBuildingId,
   mouseSensitivity,
   prefersReducedMotion = false,
+  qualityPref,
+  qualityProfile,
+  onAutoTierChange,
   walkInputRef,
   onSelectBuilding,
   onSelectUnit,
@@ -92,19 +171,47 @@ export default function DevelopmentScene({
   onPointerLockChange,
 }: DevelopmentSceneProps) {
   const { nightFactor } = useMemo(() => computeLighting(hour), [hour])
+  const [webglSupported] = useState(() => checkWebGLSupport())
+
+  if (!webglSupported) {
+    return (
+      <WebGLFallback
+        projectName={projectName}
+        posterUrl={posterUrl}
+        contact={contact}
+      />
+    )
+  }
 
   return (
-    <SceneErrorBoundary>
+    <SceneErrorBoundary
+      projectName={projectName}
+      posterUrl={posterUrl}
+      contact={contact}
+    >
       <Canvas
         shadows
-        dpr={[1, 1.5]}
+        dpr={qualityProfile.dpr}
         gl={{
-          antialias: true,
+          antialias: !qualityProfile.enableSMAA,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.02,
           powerPreference: 'high-performance',
         }}
       >
+        {qualityPref === 'auto' && (
+          <PerformanceMonitor
+            onDecline={() => {
+              if (qualityProfile.tier === 'high') onAutoTierChange('medium')
+              else if (qualityProfile.tier === 'medium') onAutoTierChange('low')
+            }}
+            onIncline={() => {
+              if (qualityProfile.tier === 'low') onAutoTierChange('medium')
+              else if (qualityProfile.tier === 'medium') onAutoTierChange('high')
+            }}
+          />
+        )}
+
         <PerspectiveCamera
           makeDefault
           position={layout.aerialViewpoint.position}
@@ -113,37 +220,59 @@ export default function DevelopmentScene({
           far={460}
         />
 
-        <LightingAndSky hour={hour} />
-
-        <EnvironmentAndRoads
-          layout={layout}
-          nightFactor={nightFactor}
-          showRoads={layers.roads}
-          showLandscape={layers.landscape}
-        />
-
-        {layers.buildings && (
-          <Buildings
-            layout={layout}
-            units={units}
-            showStatusOverlay={showStatusOverlay}
-            selectedUnitId={selectedUnitId}
-            nightFactor={nightFactor}
-            selectedBuildingId={navMode === 'inspect' || selectedUnitId ? selectedBuildingId : null}
-            onSelectBuilding={onSelectBuilding}
-            onSelectUnit={onSelectUnit}
+        <Suspense fallback={null}>
+          <LightingAndSky
+            hour={hour}
+            shadowMapSize={qualityProfile.shadowMapSize}
+            envResolution={qualityProfile.envResolution}
           />
-        )}
 
-        <TreesAndLights
-          layout={layout}
-          nightFactor={nightFactor}
-          showLandscape={layers.landscape}
-        />
+          <EnvironmentAndRoads
+            layout={layout}
+            nightFactor={nightFactor}
+            showRoads={layers.roads}
+            showLandscape={layers.landscape}
+          />
 
-        {layers.vehicles && <Vehicles layout={layout} nightFactor={nightFactor} />}
+          {layers.buildings && (
+            <Buildings
+              layout={layout}
+              units={units}
+              showStatusOverlay={showStatusOverlay}
+              selectedUnitId={selectedUnitId}
+              nightFactor={nightFactor}
+              enableReflector={qualityProfile.enableReflector}
+              selectedBuildingId={
+                navMode === 'inspect' || selectedUnitId ? selectedBuildingId : null
+              }
+              onSelectBuilding={onSelectBuilding}
+              onSelectUnit={onSelectUnit}
+            />
+          )}
 
-        {layers.pedestrians && <Pedestrians layout={layout} />}
+          <TreesAndLights
+            layout={layout}
+            nightFactor={nightFactor}
+            showLandscape={layers.landscape}
+          />
+
+          {layers.vehicles && (
+            <Vehicles
+              layout={layout}
+              nightFactor={nightFactor}
+              maxVehicles={qualityProfile.maxVehicles}
+            />
+          )}
+
+          {layers.pedestrians && (
+            <Pedestrians
+              layout={layout}
+              maxPedestrians={qualityProfile.maxPedestrians}
+            />
+          )}
+
+          <PostEffects profile={qualityProfile} />
+        </Suspense>
 
         <CameraController
           layout={layout}
@@ -158,6 +287,7 @@ export default function DevelopmentScene({
           onPointerLockChange={onPointerLockChange}
         />
       </Canvas>
+      <LoadingOverlay projectName={projectName} logoUrl={logoUrl} />
     </SceneErrorBoundary>
   )
 }

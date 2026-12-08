@@ -144,14 +144,24 @@ interface PedRigRefs {
   rightShin: THREE.Group | null
 }
 
-export default function Pedestrians({ layout }: { layout: EstateLayoutData }) {
+export default function Pedestrians({
+  layout,
+  maxPedestrians = 99,
+}: {
+  layout: EstateLayoutData
+  maxPedestrians?: number
+}) {
   const paths = useMemo(
     () => layout.pedestrianRoutes.map(buildPedPath),
     [layout.pedestrianRoutes],
   )
   const activePedestrians = useMemo(
-    () => PEDESTRIANS.filter((p) => p.routeIndex < layout.pedestrianRoutes.length),
-    [layout.pedestrianRoutes.length],
+    () =>
+      PEDESTRIANS.filter((p) => p.routeIndex < layout.pedestrianRoutes.length).slice(
+        0,
+        maxPedestrians,
+      ),
+    [layout.pedestrianRoutes.length, maxPedestrians],
   )
   const rigRefs = useRef<PedRigRefs[]>(
     PEDESTRIANS.map(() => ({

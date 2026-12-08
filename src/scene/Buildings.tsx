@@ -1,6 +1,7 @@
 import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { UnitConfig } from '../config/schema'
+import BlockGltfModel from './BlockGltfModel'
 import { BuildingSpec, EstateLayoutData } from './estateLayout'
 import { getBuildingSignTexture, getMaterialLibrary } from './materials'
 
@@ -18,6 +19,7 @@ interface BuildingsProps {
   showStatusOverlay: boolean
   selectedUnitId: string | null
   nightFactor: number // 0 = full day, 1 = full night
+  enableReflector?: boolean
   selectedBuildingId?: string | null
   onSelectBuilding?: (id: string) => void
   onSelectUnit?: (unit: UnitConfig) => void
@@ -52,6 +54,7 @@ function ApartmentBlockBody({
   showStatusOverlay,
   selectedUnitId,
   nightFactor,
+  enableReflector,
   isSelected,
   onSelect,
   onSelectUnit,
@@ -62,6 +65,7 @@ function ApartmentBlockBody({
   showStatusOverlay: boolean
   selectedUnitId: string | null
   nightFactor: number
+  enableReflector: boolean
   isSelected: boolean
   onSelect?: (id: string) => void
   onSelectUnit?: (unit: UnitConfig) => void
@@ -131,10 +135,14 @@ function ApartmentBlockBody({
               <boxGeometry args={[2.5, 2.4, 0.08]} />
               <meshPhysicalMaterial
                 color="#7fa4b5"
+                emissive="#ffcf8c"
+                emissiveIntensity={nightFactor * 0.42}
                 transparent
-                opacity={0.42}
-                roughness={0.1}
-                metalness={0.25}
+                opacity={0.44}
+                roughness={0.08}
+                metalness={0.28}
+                reflectivity={0.85}
+                ior={1.45}
               />
             </mesh>
           ))}
@@ -211,7 +219,11 @@ function ApartmentBlockBody({
           </mesh>
           {/* Mount Full Lazy-Loaded Interior */}
           <Suspense fallback={null}>
-            <LazyInteriors spec={spec} nightFactor={nightFactor} />
+            <LazyInteriors
+              spec={spec}
+              nightFactor={nightFactor}
+              enableReflector={enableReflector}
+            />
           </Suspense>
         </>
       ) : (
@@ -540,6 +552,7 @@ export default function Buildings({
   showStatusOverlay,
   selectedUnitId,
   nightFactor,
+  enableReflector = false,
   selectedBuildingId,
   onSelectBuilding,
   onSelectUnit,
@@ -725,20 +738,38 @@ export default function Buildings({
 
   return (
     <group name="buildings-layer">
-      {layout.buildings.map((spec) => (
-        <ApartmentBlockBody
-          key={spec.id}
-          spec={spec}
-          blockUnits={units.filter((u) => u.blockId === spec.id)}
-          showStatusOverlay={showStatusOverlay}
-          selectedUnitId={selectedUnitId}
-          nightFactor={nightFactor}
-          isSelected={selectedBuildingId === spec.id}
-          onSelect={onSelectBuilding}
-          onSelectUnit={onSelectUnit}
-          materials={materials}
-        />
-      ))}
+      {layout.buildings.map((spec) => {
+        const proceduralBody = (
+          <ApartmentBlockBody
+            key={spec.id}
+            spec={spec}
+            blockUnits={units.filter((u) => u.blockId === spec.id)}
+            showStatusOverlay={showStatusOverlay}
+            selectedUnitId={selectedUnitId}
+            nightFactor={nightFactor}
+            enableReflector={enableReflector}
+            isSelected={selectedBuildingId === spec.id}
+            onSelect={onSelectBuilding}
+            onSelectUnit={onSelectUnit}
+            materials={materials}
+          />
+        )
+
+        if (spec.modelUrl) {
+          return (
+            <BlockGltfModel
+              key={spec.id}
+              modelUrl={spec.modelUrl}
+              position={spec.position}
+              rotationY={spec.rotation}
+              blockId={spec.id}
+              onSelect={onSelectBuilding}
+              fallback={proceduralBody}
+            />
+          )
+        }
+        return proceduralBody
+      })}
 
       {layout.hasGatehouse && (
         <Gatehouse nightFactor={nightFactor} zPos={layout.bounds.minZ + 1.5} />

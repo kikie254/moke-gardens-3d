@@ -1,4 +1,5 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { MeshReflectorMaterial } from '@react-three/drei'
 import * as THREE from 'three'
 import { BuildingSpec } from './estateLayout'
 import { getMaterialLibrary } from './materials'
@@ -6,6 +7,7 @@ import { getMaterialLibrary } from './materials'
 interface InteriorsProps {
   spec: BuildingSpec
   nightFactor: number
+  enableReflector?: boolean
 }
 
 function StepFlight({
@@ -76,7 +78,11 @@ function StepFlight({
   )
 }
 
-export default function Interiors({ spec, nightFactor }: InteriorsProps) {
+export default function Interiors({
+  spec,
+  nightFactor,
+  enableReflector = false,
+}: InteriorsProps) {
   const mats = useMemo(() => {
     const lib = getMaterialLibrary()
     return {
@@ -121,6 +127,12 @@ export default function Interiors({ spec, nightFactor }: InteriorsProps) {
   const wz = (lz: number) => f * lz
   const lampPower = 0.55 + nightFactor * 1.4
 
+  useEffect(() => {
+    return () => {
+      Object.values(mats).forEach((m) => m.dispose())
+    }
+  }, [mats])
+
   return (
     <group position={spec.position} name={`interior-${spec.id}`}>
       {/* ==================== GROUND FLOOR LOBBY (y = 0.22 .. 3.20) ==================== */}
@@ -131,6 +143,24 @@ export default function Interiors({ spec, nightFactor }: InteriorsProps) {
       <mesh position={[0, 0.11, wz(0)]} material={mats.lobbyFloor} receiveShadow>
         <boxGeometry args={[15.7, 0.22, 10.0]} />
       </mesh>
+      {enableReflector && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.223, wz(0)]} receiveShadow>
+          <planeGeometry args={[15.5, 9.8]} />
+          <MeshReflectorMaterial
+            blur={[240, 80]}
+            resolution={512}
+            mixBlur={0.9}
+            mixStrength={0.62}
+            roughness={0.32}
+            depthScale={0.35}
+            minDepthThreshold={0.4}
+            maxDepthThreshold={1.2}
+            color="#d8d0c4"
+            metalness={0.12}
+            mirror={0.28}
+          />
+        </mesh>
+      )}
 
       {/* Stairwell partition wall (with doorway lx: 4.55, lz: -4.1..-1.4) */}
       <mesh position={[4.55, 1.71, wz(1.72)]} material={mats.wallPlaster} castShadow receiveShadow>
