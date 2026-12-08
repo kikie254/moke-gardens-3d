@@ -43,7 +43,7 @@ export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) 
   const resetStick = () => {
     activePointerRef.current = null
     setStickValue(0)
-    applyKnobTransform(0, 0)
+    if (knobRef.current) knobRef.current.style.transform = 'translate3d(0px, 0px, 0)'
     walkInputRef.current.moveX = 0
     walkInputRef.current.moveZ = 0
   }
