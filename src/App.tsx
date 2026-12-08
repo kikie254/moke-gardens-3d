@@ -422,7 +422,7 @@ export default function App() {
       walkInputRef.current.sprint = false
       walkInputRef.current.jump = false
     }
-  }, [showJoystick])
+  }, [showJoystick, walkInputRef])
 
   return (
     <main
