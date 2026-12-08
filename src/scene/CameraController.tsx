@@ -111,7 +111,7 @@ export function getBuildingInteriorSpawn(
       pitch: -0.02,
     },
     'unit-101': {
-      pos: [bx + 1.2, 3.2, bz - f * 1.4],
+      pos: [bx + 2.55, 3.2, bz - f * 1.4],
       yaw: f === 1 ? Math.PI : 0,
       pitch: -0.02,
     },
@@ -521,7 +521,7 @@ export default function CameraController({
       window.removeEventListener('pointercancel', onPointerUp)
       document.removeEventListener('pointerlockchange', onLockChange)
     }
-  }, [isWalkMode, gl, mouseSensitivity, onPointerLockChange])
+  }, [isWalkMode, gl, mouseSensitivity, onPointerLockChange, invalidate, walkInputRef, layout, selectedBuildingId])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 30)
