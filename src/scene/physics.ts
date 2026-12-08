@@ -292,7 +292,6 @@ export function resolveCameraBoomCollision(
   dir.divideScalar(maxDist)
 
   const steps = 14
-  let safeDist = maxDist
   const sample = new THREE.Vector3()
 
   for (let s = 1; s <= steps; s++) {
@@ -308,7 +307,7 @@ export function resolveCameraBoomCollision(
         sample.z > c.minZ - padding &&
         sample.z < c.maxZ + padding
       ) {
-        safeDist = Math.max(0.55, ((s - 1) / steps) * maxDist)
+        const safeDist = Math.max(0.55, ((s - 1) / steps) * maxDist)
         return origin.clone().addScaledVector(dir, safeDist)
       }
     }

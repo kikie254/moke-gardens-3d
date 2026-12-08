@@ -1,0 +1,180 @@
+import * as THREE from 'three'
+import { describe, expect, it } from 'vitest'
+import {
+  BUILDINGS,
+  buildWorldPhysicsData,
+  resolveZoneLabel,
+} from '../estateLayout'
+import {
+  CharacterPhysicsState,
+  PLAYER_HEIGHT,
+  PLAYER_RADIUS,
+  stepCharacterPhysics,
+} from '../physics'
+
+const world = buildWorldPhysicsData(true)
+
+function createState(x: number, y: number, z: number): CharacterPhysicsState {
+  return {
+    position: new THREE.Vector3(x, y, z),
+    velocityY: 0,
+    grounded: true,
+    groundY: y,
+    onStairs: false,
+  }
+}
+
+function walkToward(
+  state: CharacterPhysicsState,
+  targetX: number,
+  targetZ: number,
+  maxSteps = 400,
+  speed = 3.85,
+) {
+  const dt = 1 / 60
+  for (let i = 0; i < maxSteps; i++) {
+    const dx = targetX - state.position.x
+    const dz = targetZ - state.position.z
+    const dist = Math.hypot(dx, dz)
+    if (dist < 0.12) break
+    const step = Math.min(dist, speed * dt)
+    stepCharacterPhysics(
+      state,
+      (dx / dist) * step,
+      (dz / dist) * step,
+      false,
+      dt,
+      world,
+      [],
+    )
+  }
+}
+
+describe('World Physics & Navigation', () => {
+  it('allows unobstructed walking around the exterior of all 6 buildings', () => {
+    for (const b of BUILDINGS) {
+      const [bx, , bz] = b.position
+      const rx = b.width / 2 + 1.6
+      const rz = b.depth / 2 + 2.3
+      const s = createState(bx - rx, 0, bz - rz)
+      const corners: Array<[number, number]> = [
+        [bx + rx, bz - rz],
+        [bx + rx, bz + rz],
+        [bx - rx, bz + rz],
+        [bx - rx, bz - rz],
+      ]
+      for (const [cx, cz] of corners) {
+        walkToward(s, cx, cz, 800)
+        const err = Math.hypot(s.position.x - cx, s.position.z - cz)
+        expect(err).toBeLessThan(0.45)
+      }
+    }
+  })
+
+  it('allows walking between buildings along both cross-paths', () => {
+    for (const x of [-12.5, 12.5]) {
+      const s = createState(x, 0.14, -18)
+      walkToward(s, x, 26, 1200)
+      expect(Math.abs(s.position.z - 26)).toBeLessThan(0.3)
+    }
+  })
+
+  it('blocks penetration into solid non-explorable buildings and perimeter walls', () => {
+    const s = createState(-25, 0.13, 0)
+    walkToward(s, -25, -9, 300)
+    expect(s.position.z).toBeGreaterThan(-3.5)
+
+    const w = createState(0, 0, 40)
+    walkToward(w, 0, 46, 300)
+    expect(w.position.z).toBeLessThan(41.7)
+  })
+
+  it('handles gravity, jump arc, and ground landing cleanly', () => {
+    const s = createState(-22, 0.14, 4)
+    stepCharacterPhysics(s, 0, 0, true, 1 / 60, world, [])
+    expect(s.grounded).toBe(false)
+    expect(s.velocityY).toBeGreaterThan(5)
+
+    let peakY = s.position.y
+    for (let i = 0; i < 90; i++) {
+      stepCharacterPhysics(s, 0, 0, false, 1 / 60, world, [])
+      if (s.position.y > peakY) peakY = s.position.y
+    }
+    expect(peakY).toBeGreaterThan(0.8)
+    expect(s.grounded).toBe(true)
+    expect(Math.abs(s.position.y - 0.14)).toBeLessThan(0.02)
+  })
+
+  it('verifies no walk spawn point lies inside any 3D collider', () => {
+    const spawns: Array<{ name: string; pos: [number, number, number] }> = [
+      { name: 'courtyard', pos: [-22, 0.14, 4] },
+      { name: 'entrance', pos: [0, 0.05, -37] },
+      { name: 'jacaranda-lobby', pos: [0, 0.22, -2.5] },
+      { name: 'unit-101', pos: [2.5, 3.2, -10.5] },
+      { name: 'balcony', pos: [1.8, 3.2, -3.2] },
+    ]
+
+    for (const spawn of spawns) {
+      const [sx, sy, sz] = spawn.pos
+      expect(sx).toBeGreaterThanOrEqual(world.bounds.minX)
+      expect(sx).toBeLessThanOrEqual(world.bounds.maxX)
+      expect(sz).toBeGreaterThanOrEqual(world.bounds.minZ)
+      expect(sz).toBeLessThanOrEqual(world.bounds.maxZ)
+
+      const footY = sy + 0.28
+      const headY = sy + PLAYER_HEIGHT - 0.08
+      for (const c of world.colliders) {
+        const yOverlap = headY > c.minY && footY < c.maxY
+        const xzOverlap =
+          sx > c.minX - PLAYER_RADIUS &&
+          sx < c.maxX + PLAYER_RADIUS &&
+          sz > c.minZ - PLAYER_RADIUS &&
+          sz < c.maxZ + PLAYER_RADIUS
+        expect(
+          yOverlap && xzOverlap,
+          `Spawn "${spawn.name}" overlaps collider "${c.id}"`,
+        ).toBe(false)
+      }
+    }
+  })
+
+  it('supports full multi-storey interior walkthrough on both explorable buildings', () => {
+    for (const b of BUILDINGS.filter((x) => x.hasExplorableInterior)) {
+      const [bx, , bz] = b.position
+      const f = b.facing
+      const wz = (lz: number) => bz + f * lz
+
+      const s = createState(bx, 0.13, wz(7.5))
+
+      walkToward(s, bx, wz(2.0), 400)
+      expect(Math.abs(s.position.y - 0.22)).toBeLessThan(0.05)
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z)).toContain('Ground Lobby')
+
+      walkToward(s, bx + 2.5, wz(-2.75), 400)
+      walkToward(s, bx + 5.4, wz(-2.75), 300)
+      expect(Math.abs(s.position.x - (bx + 5.4))).toBeLessThan(0.3)
+
+      walkToward(s, bx + 5.4, wz(3.6), 500)
+      expect(Math.abs(s.position.y - 1.71)).toBeLessThan(0.08)
+
+      walkToward(s, bx + 7.1, wz(3.6), 300)
+      walkToward(s, bx + 7.1, wz(-2.8), 500)
+      expect(Math.abs(s.position.y - 3.2)).toBeLessThan(0.08)
+
+      walkToward(s, bx + 2.55, wz(-3.2), 400)
+      walkToward(s, bx + 2.55, wz(0.0), 400)
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z)).toContain(
+        'Unit 101 Living',
+      )
+
+      walkToward(s, bx + 1.65, wz(2.5), 400)
+      walkToward(s, bx + 1.8, wz(5.7), 400)
+      expect(Math.abs(s.position.y - 3.2)).toBeLessThan(0.08)
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z)).toContain('Balcony')
+
+      walkToward(s, bx + 1.8, wz(8.5), 250)
+      const localZ = (s.position.z - bz) * f
+      expect(localZ).toBeLessThan(6.1)
+    }
+  })
+})

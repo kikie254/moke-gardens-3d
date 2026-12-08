@@ -101,7 +101,7 @@ export function computeLighting(hour: number): LightingState {
   const hemiIntensity = 0.3 + daylight * 0.38
   const exposure = 1.0 + nightFactor * 0.14
 
-  let phaseLabel: LightingState['phaseLabel'] = 'MIDDAY'
+  let phaseLabel: LightingState['phaseLabel']
   if (hour < 5.5 || hour >= 19.2) phaseLabel = 'NIGHT'
   else if (hour < 9.5) phaseLabel = 'EARLY MORNING'
   else if (hour < 16.5) phaseLabel = 'MIDDAY'
@@ -140,11 +140,11 @@ export default function LightingAndSky({ hour }: { hour: number }) {
   const skyShader = useMemo(
     () => ({
       uniforms: {
-        uTopColor: { value: new THREE.Color(state.skyColor) },
-        uHorizonColor: { value: new THREE.Color(state.horizonColor) },
-        uSunDir: { value: new THREE.Vector3(...state.sunPosition).normalize() },
-        uSunColor: { value: new THREE.Color(state.sunColor) },
-        uDaylight: { value: state.daylight },
+        uTopColor: { value: new THREE.Color('#78add4') },
+        uHorizonColor: { value: new THREE.Color('#c9e0ef') },
+        uSunDir: { value: new THREE.Vector3(0, 1, 0) },
+        uSunColor: { value: new THREE.Color('#fff4de') },
+        uDaylight: { value: 1 },
       },
       vertexShader: `
         varying vec3 vWorldPos;
