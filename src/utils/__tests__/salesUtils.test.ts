@@ -8,7 +8,7 @@ import {
   setAnalyticsProvider,
   track,
 } from '../../services/analytics'
-import { MpesaStkProvider } from '../../services/payments'
+import { MpesaStkProvider, normalizeKenyanPhoneNumber } from '../../services/payments'
 
 describe('Phase 3 Sales Utilities & Services', () => {
   it('computes monthly instalments with and without interest', () => {
@@ -71,18 +71,23 @@ describe('Phase 3 Sales Utilities & Services', () => {
     expect(calls).toEqual([{ event: 'unit_viewed', props: { unitId: 'unit-a2-101' } }])
   })
 
+  it('normalizes Kenyan mobile numbers and rejects invalid values', () => {
+    expect(normalizeKenyanPhoneNumber('0712 345 678')).toBe('254712345678')
+    expect(normalizeKenyanPhoneNumber('+254 712 345 678')).toBe('254712345678')
+    expect(() => normalizeKenyanPhoneNumber('12345')).toThrow(/valid Kenyan mobile/)
+  })
+
   it('returns unavailable when M-Pesa endpoint is unset and posts when configured', async () => {
     const unconfigured = new MpesaStkProvider('')
     const res1 = await unconfigured.initiateDeposit({
       projectId: 'moke-gardens',
       unitId: 'unit-a2-101',
       unitLabel: 'Jacaranda 101',
-      amount: 50_000,
       currency: 'KES',
       phoneNumber: '254712345678',
       customerName: 'Jane Doe',
       customerEmail: 'jane@example.com',
-    })
+    }, 'test-idempotency-key')
     expect(res1.ok).toBe(false)
     expect(res1.status).toBe('unavailable')
 
@@ -108,6 +113,9 @@ describe('Phase 3 Sales Utilities & Services', () => {
     })
     expect(res2.ok).toBe(true)
     expect(res2.checkoutRequestId).toBe('ws_CO_123')
+    expect(fetchSpy.mock.calls[0][1].headers['Idempotency-Key']).toBe('test-idempotency-key')
+    expect(JSON.parse(fetchSpy.mock.calls[0][1].body)).not.toHaveProperty('amount')
+    expect(JSON.parse(fetchSpy.mock.calls[0][1].body).phoneNumber).toBe('254712345678')
     vi.unstubAllGlobals()
   })
 })

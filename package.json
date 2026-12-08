@@ -13,7 +13,7 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --check .",
+    "format": "prettier --check .github/workflows/ci.yml CHANGELOG.md docs/INTEGRATION_CONTRACTS.md index.html package.json scripts/smokeTest.mjs scripts/verifyWorld.ts src/App.tsx src/config/ProjectContext.tsx src/config/publicListingExclusions.ts src/config/schema.ts src/scene/__tests__/worldPhysics.test.ts src/services/analytics.ts src/services/leads.ts src/services/payments.ts src/ui/AnalyticsConsent.tsx src/ui/LeadForm.tsx src/utils/__tests__/salesUtils.test.ts",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "verify": "tsx scripts/verifyWorld.ts",

@@ -21,6 +21,7 @@ import {
 import { buildHashState, parseHashState } from './utils/deepLinks'
 import ControlPanel from './ui/ControlPanel'
 import LeadForm from './ui/LeadForm'
+import AnalyticsConsent from './ui/AnalyticsConsent'
 import Splash from './ui/Splash'
 import TopBar from './ui/TopBar'
 import TourOverlay from './ui/TourOverlay'
@@ -723,6 +724,7 @@ export default function App() {
       )}
 
       <footer>{footerLine}</footer>
+      <AnalyticsConsent />
     </main>
   )
 }

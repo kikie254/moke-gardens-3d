@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import http from 'node:http'
 import os from 'node:os'
 import path from 'node:path'
+import { URL } from 'node:url'
 
 const DIST_DIR = path.resolve('dist')
 function findChromePath() {
@@ -43,10 +44,25 @@ const MIME_TYPES = {
 function startStaticServer() {
   return new Promise((resolve, reject) => {
     const server = http.createServer((req, res) => {
-      const reqPath = (req.url || '/').split('?')[0]
-      let filePath = path.join(DIST_DIR, reqPath === '/' ? 'index.html' : reqPath)
-      if (!filePath.startsWith(DIST_DIR) || !fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-        filePath = path.join(DIST_DIR, 'index.html')
+      let reqPath
+      try {
+        reqPath = decodeURIComponent((req.url || '/').split('?')[0])
+      } catch {
+        res.writeHead(400).end('Bad request')
+        return
+      }
+      const relativePath = reqPath === '/' ? 'index.html' : reqPath.replace(/^\\/+/, '')
+      let filePath = path.resolve(DIST_DIR, relativePath)
+      if (!filePath.startsWith(DIST_DIR + path.sep) && filePath !== path.join(DIST_DIR, 'index.html')) {
+        res.writeHead(403).end('Forbidden')
+        return
+      }
+      if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+        if (!path.extname(reqPath)) filePath = path.join(DIST_DIR, 'index.html')
+        else {
+          res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found')
+          return
+        }
       }
       const ext = path.extname(filePath)
       res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] || 'application/octet-stream' })
@@ -180,7 +196,10 @@ async function run() {
 
   const { server, url } = await startStaticServer()
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'moke-smoke-'))
-  const debugPort = 9223
+  const portProbe = http.createServer()
+  await new Promise((resolve) => portProbe.listen(0, '127.0.0.1', resolve))
+  const debugPort = portProbe.address().port
+  await new Promise((resolve) => portProbe.close(resolve))
   const chrome = spawn(
     chromePath,
     [
@@ -197,11 +216,16 @@ async function run() {
       '--ignore-gpu-blocklist',
       'about:blank',
     ],
-    { stdio: 'ignore' },
+    { stdio: ['ignore', 'ignore', 'pipe'] },
   )
 
+  let chromeStderr = ''
+  chrome.stderr.setEncoding('utf8')
+  chrome.stderr.on('data', (chunk) => { chromeStderr += chunk })
   let cdp
   try {
+    const missingAsset = await fetch(new URL('__smoke_missing_asset__.js', url))
+    assert.equal(missingAsset.status, 404, 'Missing assets must not receive an index.html 200 fallback')
     const wsUrl = await waitForCdp(debugPort)
     cdp = new CdpClient(wsUrl)
     await cdp.connect()
@@ -453,6 +477,7 @@ async function run() {
       ),
     )
   } finally {
+    if (!cdp && chromeStderr.trim()) console.error('Chrome startup output:', chromeStderr.trim().slice(-3000))
     cdp?.close()
     try {
       chrome.kill()

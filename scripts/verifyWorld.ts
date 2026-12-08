@@ -3,6 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import * as THREE from 'three'
 import { ProjectConfigSchema } from '../src/config/schema'
+import { getBuildingInteriorSpawn } from '../src/scene/CameraController'
 import {
   buildEstateLayout,
   buildWorldPhysicsData,
@@ -162,25 +163,37 @@ for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
 }
 console.log('PASS 5: Ground lobby, first-floor unit and balcony walkthrough verified on both show blocks')
 
-// 6. Verify each occupied upper floor is connected by both stair flights in both show blocks.
+// 6. Start from each real lobby spawn and physically walk every stair flight.
 for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
   const [bx, , bz] = b.position
   const f = b.facing
   const wz = (localZ: number) => bz + f * localZ
-  for (let floor = 2; floor <= b.floors - 1; floor++) {
-    const floorY = 3.2 + (floor - 1) * b.floorHeight
-    assert(world.surfaces.some((surface) => surface.id === `${b.id}-floor-${floor}`), `${b.id} floor ${floor} deck missing`)
-    assert(world.surfaces.some((surface) => surface.id === `${b.id}-landing-${floor}`), `${b.id} floor ${floor} landing missing`)
-    assert(world.surfaces.some((surface) => surface.id === `${b.id}-stair-mid-${floor}`), `${b.id} floor ${floor} intermediate landing missing`)
-    const state = createState(bx + 5.4, floorY - b.floorHeight, wz(-1.15))
-    walkToward(state, bx + 5.4, wz(2.55), 500, 2.4)
+  const lobby = getBuildingInteriorSpawn(b, 'lobby')
+  const state = createState(lobby.pos[0], lobby.pos[1], lobby.pos[2])
+  walkToward(state, bx + 3.5, wz(-2.7))
+  walkToward(state, bx + 5.4, wz(-2.7))
+  walkToward(state, bx + 5.4, wz(-1.15))
+  const climbOneFlight = () => {
+    walkToward(state, bx + 5.4, wz(2.55), 600, 2.4)
     walkToward(state, bx + 5.4, wz(3.2), 160, 2.4)
     walkToward(state, bx + 7.1, wz(3.2), 180, 2.4)
     walkToward(state, bx + 7.1, wz(2.55), 100, 2.4)
-    walkToward(state, bx + 7.1, wz(-2.8), 500, 2.4)
-    assert(Math.abs(state.position.y - floorY) < 0.15, `${b.id} failed to climb to floor ${floor}: y=${state.position.y}, expected=${floorY}`)
+    walkToward(state, bx + 7.1, wz(-2.8), 600, 2.4)
+  }
+  climbOneFlight()
+  assert(Math.abs(state.position.y - 3.2) < 0.15, b.id + ' failed to climb from lobby to floor 1')
+  for (let floor = 2; floor <= b.floors - 1; floor++) {
+    walkToward(state, bx + 5.4, wz(-1.15), 300, 2.4)
+    climbOneFlight()
+    const floorY = 3.2 + (floor - 1) * b.floorHeight
+    assert(world.surfaces.some((surface) => surface.id === b.id + '-floor-' + floor), b.id + ' floor ' + floor + ' deck missing')
+    assert(world.surfaces.some((surface) => surface.id === b.id + '-landing-' + floor), b.id + ' floor ' + floor + ' landing missing')
+    assert(world.surfaces.some((surface) => surface.id === b.id + '-stair-mid-' + floor), b.id + ' floor ' + floor + ' intermediate landing missing')
+    assert(world.ramps.some((ramp) => ramp.id === b.id + '-stair-' + floor + '-a'), b.id + ' floor ' + floor + ' stair A missing')
+    assert(world.ramps.some((ramp) => ramp.id === b.id + '-stair-' + floor + '-b'), b.id + ' floor ' + floor + ' stair B missing')
+    assert(Math.abs(state.position.y - floorY) < 0.15, b.id + ' failed to climb to floor ' + floor + ': y=' + state.position.y + ', expected=' + floorY)
     walkToward(state, bx + 2.4, wz(-2.8), 220, 2.4)
-    assert(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout).includes(`Floor ${floor} Concept Circulation`), `${b.id} floor ${floor} zone label mismatch`)
+    assert(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout).includes('Floor ' + floor + ' Concept Circulation'), b.id + ' floor ' + floor + ' zone label mismatch')
   }
 }
-console.log('PASS 6: All occupied upper floors and stair flights are connected in both show blocks')
+console.log('PASS 6: Walked from each lobby through every occupied upper-floor stair flight in both show blocks')

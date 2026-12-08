@@ -1,10 +1,9 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { CheckCircle2, MessageCircle, Send, Smartphone, X } from 'lucide-react'
 import { UnitConfig } from '../config/schema'
 import { track } from '../services/analytics'
 import { buildWhatsAppUrl, submitLead } from '../services/leads'
 import { defaultPaymentProvider } from '../services/payments'
-import { formatCurrency } from '../utils/paymentPlan'
 
 interface LeadFormProps {
   projectId: string
@@ -18,14 +17,10 @@ interface LeadFormProps {
   onClose: () => void
 }
 
-const DEFAULT_RESERVATION_DEPOSIT = 50_000
-
 export default function LeadForm({
   projectId,
   projectName,
   currency,
-  locale,
-  contactEmail,
   whatsapp,
   unit,
   initialMode = 'enquiry',
@@ -41,64 +36,81 @@ export default function LeadForm({
       : `I would like more information about ${projectName}.`,
   )
   const [submitting, setSubmitting] = useState(false)
+  const [website, setWebsite] = useState('')
+  const [paymentStarted, setPaymentStarted] = useState(false)
+  const submitLock = useRef(false)
+  const idempotencyKey = useRef<string | null>(null)
+  const dialogRef = useRef<HTMLDivElement>(null)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null
+    const dialog = dialogRef.current
+    const getFocusable = () => Array.from(dialog?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    ) ?? []).filter((element) => element.getAttribute('aria-hidden') !== 'true')
+    getFocusable()[0]?.focus()
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') { event.preventDefault(); closeRef.current(); return }
+      if (event.key !== 'Tab') return
+      const focusable = getFocusable()
+      if (!focusable.length) { event.preventDefault(); return }
+      const first = focusable[0], last = focusable[focusable.length - 1]
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+    }
+    document.addEventListener('keydown', onKeyDown)
+    return () => { document.removeEventListener('keydown', onKeyDown); previousFocus?.focus() }
+  }, [])
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (submitLock.current || paymentStarted) return
+    submitLock.current = true
     setSubmitting(true)
     setErrorMessage(null)
     setStatusMessage(null)
-
     try {
       if (mode === 'reserve' && unit) {
+        if (unit.status !== 'available') throw new Error('This unit is no longer available for reservation.')
+        idempotencyKey.current ??= crypto.randomUUID()
         const result = await defaultPaymentProvider.initiateDeposit({
-          projectId,
-          unitId: unit.id,
-          unitLabel: unit.label,
-          amount: DEFAULT_RESERVATION_DEPOSIT,
-          currency,
-          phoneNumber: phone,
-          customerName: name,
-          customerEmail: email,
-        })
-        if (result.ok) {
+          projectId, unitId: unit.id, unitLabel: unit.label, currency,
+          phoneNumber: phone, customerName: name, customerEmail: email,
+        }, idempotencyKey.current)
+        if (result.ok && result.checkoutRequestId) {
+          setPaymentStarted(true)
           setStatusMessage(result.customerMessage)
-        } else {
-          setErrorMessage(result.customerMessage)
-        }
+          if (defaultPaymentProvider.checkStatus) {
+            for (let attempt = 0; attempt < 8; attempt++) {
+              await new Promise((resolve) => window.setTimeout(resolve, 2500))
+              const status = await defaultPaymentProvider.checkStatus(result.checkoutRequestId)
+              setStatusMessage(status.customerMessage)
+              if (status.status === 'paid') break
+              if (status.status === 'failed' || status.status === 'cancelled') { setPaymentStarted(false); idempotencyKey.current = null; break }
+              if (status.status === 'error' || status.status === 'unavailable') break
+            }
+          }
+        } else setErrorMessage(result.customerMessage)
       } else {
-        const res = await submitLead(
-          {
-            projectId,
-            projectName,
-            unitId: unit?.id,
-            unitLabel: unit?.label,
-            name,
-            phone,
-            email,
-            message,
-          },
-          contactEmail,
-        )
-        track('enquiry_submitted', {
-          projectId,
-          unitId: unit?.id ?? 'general',
-          channel: res.channel,
-        })
-        setStatusMessage(res.message)
+        const res = await submitLead({ projectId, projectName, unitId: unit?.id, unitLabel: unit?.label, name, phone, email, message, website })
+        if (res.ok) {
+          track('enquiry_submitted', { projectId, unitId: unit?.id ?? 'general', channel: res.channel })
+          setStatusMessage(res.message)
+        } else setErrorMessage(res.message)
       }
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Unable to submit request.',
-      )
+      setErrorMessage(err instanceof Error ? err.message : 'Unable to submit request.')
     } finally {
       setSubmitting(false)
+      submitLock.current = false
     }
   }
-
   return (
     <div
+      ref={dialogRef}
       className="modal-backdrop"
       role="dialog"
       aria-modal="true"
@@ -161,15 +173,18 @@ export default function LeadForm({
 
         {mode === 'reserve' && unit && (
           <p className="reserve-note">
-            Initiate a refundable reservation hold of{' '}
-            <strong>
-              {formatCurrency(DEFAULT_RESERVATION_DEPOSIT, currency, locale)}
-            </strong>{' '}
-            for <strong>{unit.label}</strong> via M-Pesa STK Push.
+            An M-Pesa prompt will be sent for <strong>{unit.label}</strong>.
+            The reservation is confirmed only after the payment service verifies payment.
           </p>
         )}
 
         <form className="lead-form" onSubmit={(e) => void handleSubmit(e)}>
+          <div className="honeypot" aria-hidden="true">
+            <label>
+              Leave this field empty
+              <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} />
+            </label>
+          </div>
           <label>
             <span>Full name</span>
             <input
@@ -248,15 +263,17 @@ export default function LeadForm({
             <button
               type="submit"
               className="btn-primary"
-              disabled={submitting}
+              disabled={submitting || paymentStarted}
             >
               {mode === 'reserve' ? <Smartphone size={15} /> : <Send size={15} />}
               <span>
                 {submitting
                   ? 'Sending…'
-                  : mode === 'reserve'
-                    ? 'Send STK prompt'
-                    : 'Submit enquiry'}
+                  : paymentStarted
+                    ? 'Payment request sent'
+                    : mode === 'reserve'
+                      ? 'Send STK prompt'
+                      : 'Submit enquiry'}
               </span>
             </button>
           </div>
