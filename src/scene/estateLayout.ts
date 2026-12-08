@@ -628,7 +628,7 @@ export function resolveZoneLabel(
       }
       if (y < 2.6) return `${b.name} — Stairwell Landing`
       if (y >= 5.95) {
-        const floor = Math.min(b.floors, Math.max(2, Math.floor((y - 3.2) / b.floorHeight) + 1))
+        const floor = Math.min(b.floors, Math.max(2, Math.floor((y - 3.2 + 0.001) / b.floorHeight) + 1))
         return lx > 4.5
           ? `${b.name} — Floor ${floor} Stairwell`
           : `${b.name} — Floor ${floor} Concept Circulation`
