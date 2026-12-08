@@ -874,7 +874,9 @@ export default function Vehicles({
 
         state.speed += (targetSpeed - state.speed) * Math.min(1, dt * 4.5)
         const step = state.speed * dt
-        state.dist = (state.dist + step) % path.totalLen
+        state.dist = path.closed
+          ? (state.dist + step) % path.totalLen
+          : Math.min(Math.max(0, path.totalLen - 1e-4), state.dist + step)
 
         samplePath(path, state.dist, tempPos, tempDir)
         const grp = carGroupRefs.current[idx]
