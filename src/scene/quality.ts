@@ -22,10 +22,7 @@ export interface QualityProfile {
   envResolution: number
 }
 
-export function getQualityProfile(
-  tier: QualityTier,
-  prefersReducedMotion = false,
-): QualityProfile {
+export function getQualityProfile(tier: QualityTier, prefersReducedMotion = false): QualityProfile {
   const isCoarsePointer =
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
   if (tier === 'low') {
@@ -101,8 +98,7 @@ export function detectInitialQualityTier(): QualityTier {
   const cores = navigator.hardwareConcurrency ?? 4
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4
   const isCoarsePointer =
-    typeof window !== 'undefined' &&
-    Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
   const isNarrowScreen =
     typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth < 768
   const isMobile = isCoarsePointer || isNarrowScreen
