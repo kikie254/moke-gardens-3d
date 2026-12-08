@@ -419,6 +419,7 @@ export function buildWorldPhysicsData(
         surfaces.push(
           localSurfaceToWorld(`${b.id}-floor-${floor}`, bx, bz, f, -7.85, 4.65, -4.85, 4.85, floorY),
           localSurfaceToWorld(`${b.id}-landing-${floor}`, bx, bz, f, 4.65, 7.85, -4.85, -1.2, floorY),
+          localSurfaceToWorld(`${b.id}-stair-mid-${floor}`, bx, bz, f, 4.65, 7.85, 2.6, 4.85, midY),
         )
         ramps.push(
           localRampToWorld(`${b.id}-stair-${floor}-a`, bx, bz, f, 4.65, 6.15, -1.2, 2.6, lowerY, midY),
@@ -427,6 +428,7 @@ export function buildWorldPhysicsData(
         colliders.push(
           localBoxToWorld(`${b.id}-floor-${floor}-main-slab`, bx, bz, f, -8.25, 4.65, floorY - 0.22, floorY, -4.85, 4.85, 'interior'),
           localBoxToWorld(`${b.id}-floor-${floor}-landing-slab`, bx, bz, f, 4.65, 8.25, floorY - 0.22, floorY, -4.85, -1.2, 'interior'),
+          localBoxToWorld(`${b.id}-floor-${floor}-stair-mid-slab`, bx, bz, f, 4.65, 8.25, midY - 0.22, midY, 2.6, 4.85, 'interior'),
           localBoxToWorld(`${b.id}-floor-${floor}-front`, bx, bz, f, -8.25, 8.25, floorY, floorY + 2.7, 4.85, 5.2, 'building'),
           localBoxToWorld(`${b.id}-floor-${floor}-back`, bx, bz, f, -8.25, 8.25, floorY, floorY + 2.7, -5.2, -4.85, 'building'),
           localBoxToWorld(`${b.id}-floor-${floor}-west`, bx, bz, f, -8.25, -7.85, floorY, floorY + 2.7, -5.2, 5.2, 'building'),
@@ -450,7 +452,7 @@ export function buildWorldPhysicsData(
         localBoxToWorld(`${b.id}-gf-reception`, bx, bz, f, -5.65, -3.25, 0.22, 1.35, 0.44, 1.31, 'interior'),
         localBoxToWorld(`${b.id}-gf-lounge`, bx, bz, f, 2.675, 3.725, 0.22, 1.0, 0.7, 2.9, 'interior'),
         localBoxToWorld(`${b.id}-gf-lift-core`, bx, bz, f, -6.9, -3.4, 0.22, 3.2, -4.85, -3.4, 'interior'),
-        localBoxToWorld(`${b.id}-stair-spine`, bx, bz, f, 6.14, 6.36, 0.22, 4.25, -1.2, 2.6, 'interior'),
+        localBoxToWorld(`${b.id}-stair-spine`, bx, bz, f, 6.14, 6.36, 0.22, totalH + 0.5, -1.2, 2.6, 'interior'),
         localBoxToWorld(`${b.id}-top-guardrail`, bx, bz, f, 4.65, 6.25, 3.2, 4.3, -1.26, -1.08, 'interior'),
         localBoxToWorld(`${b.id}-slab-main`, bx, bz, f, -8.25, 4.65, 2.98, 3.2, -4.85, 4.85, 'interior'),
         localBoxToWorld(`${b.id}-slab-land`, bx, bz, f, 4.65, 8.25, 2.98, 3.2, -4.85, -1.2, 'interior'),
