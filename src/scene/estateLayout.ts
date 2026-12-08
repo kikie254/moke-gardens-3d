@@ -408,7 +408,7 @@ export function buildWorldPhysicsData(layout: EstateLayoutData): WorldPhysicsDat
 
       // Upper storeys are deliberately presented as concept circulation floors.
       // Their room partitions remain subject to approved, dimensioned architectural plans.
-      for (let floor = 2; floor <= b.floors; floor++) {
+      for (let floor = 2; floor <= b.floors - 1; floor++) {
         const floorY = 3.2 + (floor - 1) * b.floorHeight
         const lowerY = floorY - b.floorHeight
         const midY = (lowerY + floorY) / 2
@@ -449,7 +449,6 @@ export function buildWorldPhysicsData(layout: EstateLayoutData): WorldPhysicsDat
         localBoxToWorld(`${b.id}-gf-lounge`, bx, bz, f, 2.675, 3.725, 0.22, 1.0, 0.7, 2.9, 'interior'),
         localBoxToWorld(`${b.id}-gf-lift-core`, bx, bz, f, -6.9, -3.4, 0.22, 3.2, -4.85, -3.4, 'interior'),
         localBoxToWorld(`${b.id}-stair-spine`, bx, bz, f, 6.14, 6.36, 0.22, 3.2, -1.2, 2.6, 'interior'),
-        localBoxToWorld(`${b.id}-top-guardrail`, bx, bz, f, 4.65, 6.25, 3.2, 4.3, -1.26, -1.08, 'interior'),
         localBoxToWorld(`${b.id}-slab-main`, bx, bz, f, -8.25, 4.65, 2.98, 3.2, -4.85, 4.85, 'interior'),
         localBoxToWorld(`${b.id}-slab-land`, bx, bz, f, 4.65, 8.25, 2.98, 3.2, -4.85, -1.2, 'interior'),
         localBoxToWorld(`${b.id}-f1-front-l`, bx, bz, f, -8.25, 0.4, 3.2, 6.05, 4.85, 5.2, 'building'),
