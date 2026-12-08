@@ -108,15 +108,8 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="config-status-screen" role="status" aria-live="polite">
-        <div className="config-status-card config-brand-boot">
-          <img
-            src="/projects/moke-gardens-logo.svg"
-            alt="Moke Gardens"
-            className="splash-logo"
-          />
-          <span className="eyebrow">MOKE GARDENS</span>
-          <h1>Explore the development in interactive 3D</h1>
-          <p>Loading masterplan, residences, and live unit availability…</p>
+        <div className="config-status-card">
+          <p>Loading project configuration…</p>
           <div className="config-spinner" aria-hidden="true" />
         </div>
       </div>
