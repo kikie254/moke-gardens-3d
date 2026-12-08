@@ -16,7 +16,7 @@ This document is a design brief, not an approved architectural drawing or a clai
 - Bedroom: queen bed, full-height wardrobe, upholstered headboard, bedside storage and layered reading lights.
 - Bathroom: walk-in shower with fixed glass screen, wall-hung vanity, mirrored cabinet and concealed storage.
 - Balcony: two-seat bistro arrangement and a planter, without blocking the door swing or circulation.
-- This is the current 3D show-apartment scope being detailed in `src/scene/Interiors.tsx`.
+- This is a proposed design direction for the existing 1-bedroom show-apartment; it is not a claim that these furnishings or finishes are currently implemented in 3D.
 
 ### 2-bedroom — 106–112 m²
 **Mood: Contemporary Family Luxury**
