@@ -433,6 +433,11 @@ export default function Interiors({
       <mesh position={[2.52, 3.48, wz(2.1)]} material={mats.walnutWood} castShadow>
         <boxGeometry args={[0.62, 0.06, 1.05]} />
       </mesh>
+      {[-0.24, 0.24].flatMap((dx) => [-0.42, 0.42].map((dz) => (
+        <mesh key={`coffee-leg-${dx}-${dz}`} position={[2.52 + dx, 3.34, wz(2.1 + dz)]} material={mats.darkMetal}>
+          <boxGeometry args={[0.045, 0.28, 0.045]} />
+        </mesh>
+      )))}
       {/* Wall-mounted TV */}
       <mesh position={[-0.22, 4.45, wz(2.5)]}>
         <boxGeometry args={[0.05, 0.75, 1.35]} />
@@ -468,6 +473,28 @@ export default function Interiors({
         <boxGeometry args={[1.7, 0.05, 0.8]} />
         <meshStandardMaterial color="#f5f3ef" roughness={0.22} />
       </mesh>
+      {/* Stainless sink, mixer tap and two-zone induction hob */}
+      <mesh position={[0.2, 4.092, wz(-1.72)]}>
+        <boxGeometry args={[0.48, 0.025, 0.42]} />
+        <meshStandardMaterial color="#8e999f" metalness={0.82} roughness={0.24} />
+      </mesh>
+      <mesh position={[0.2, 4.115, wz(-1.72)]}>
+        <boxGeometry args={[0.34, 0.012, 0.28]} />
+        <meshStandardMaterial color="#3d484f" metalness={0.72} roughness={0.28} />
+      </mesh>
+      <mesh position={[0.2, 4.23, wz(-1.91)]} material={mats.trim}>
+        <cylinderGeometry args={[0.025, 0.025, 0.22, 10]} />
+      </mesh>
+      <mesh position={[1.0, 4.095, wz(-1.75)]}>
+        <boxGeometry args={[0.42, 0.025, 0.48]} />
+        <meshStandardMaterial color="#20272c" metalness={0.62} roughness={0.25} />
+      </mesh>
+      {[-0.1, 0.1].map((dx) => (
+        <mesh key={`hob-${dx}`} position={[1.0 + dx, 4.112, wz(-1.75)]}>
+          <cylinderGeometry args={[0.075, 0.075, 0.008, 16]} />
+          <meshStandardMaterial color="#858d92" metalness={0.7} roughness={0.25} />
+        </mesh>
+      ))}
       <mesh position={[0.65, 5.15, wz(-1.75)]} material={mats.walnutWood} castShadow>
         <boxGeometry args={[1.65, 0.75, 0.38]} />
       </mesh>
@@ -477,6 +504,12 @@ export default function Interiors({
       </mesh>
 
       {/* Bedroom: Queen Bed, Headboard, Nightstands, Wardrobe */}
+      <mesh position={[-4.15, 3.48, wz(4.25)]} material={mats.walnutWood} castShadow>
+        <boxGeometry args={[0.48, 0.52, 0.48]} />
+      </mesh>
+      <mesh position={[-2.45, 3.48, wz(4.25)]} material={mats.walnutWood} castShadow>
+        <boxGeometry args={[0.48, 0.52, 0.48]} />
+      </mesh>
       <mesh position={[-3.3, 3.44, wz(3.4)]} castShadow receiveShadow>
         <boxGeometry args={[1.95, 0.45, 2.1]} />
         <meshStandardMaterial color="#ebe6dd" roughness={0.88} />
