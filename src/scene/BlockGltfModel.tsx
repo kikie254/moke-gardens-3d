@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js'
 import * as THREE from 'three'
+import { cloneGltfScene, disposeGltfSceneClone } from './gltfLifecycle'
 
 interface ModelBoundaryProps {
   fallback: React.ReactNode
@@ -28,6 +29,12 @@ class ModelErrorBoundary extends Component<
   }
 }
 
+const decoderBase = `${import.meta.env.BASE_URL}draco/`
+const transcoderBase = `${import.meta.env.BASE_URL}basis/`
+const sharedDracoLoader = new DRACOLoader()
+sharedDracoLoader.setDecoderPath(decoderBase)
+const ktx2Loaders = new WeakMap<THREE.WebGLRenderer, KTX2Loader>()
+
 function LoadedGltf({
   modelUrl,
   position,
@@ -43,38 +50,25 @@ function LoadedGltf({
 }) {
   const gl = useThree((state) => state.gl)
 
-  const gltf = useLoader(GLTFLoader, modelUrl, (loader) => {
-    const draco = new DRACOLoader()
-    draco.setDecoderPath('/draco/')
-    loader.setDRACOLoader(draco)
+  const gl = useThree((state) => state.gl)
 
-    const ktx2 = new KTX2Loader()
-    ktx2.setTranscoderPath('/basis/')
-    ktx2.detectSupport(gl)
+  const gltf = useLoader(GLTFLoader, modelUrl, (loader) => {
+    let ktx2 = ktx2Loaders.get(gl)
+    if (!ktx2) {
+      ktx2 = new KTX2Loader()
+      ktx2.setTranscoderPath(transcoderBase)
+      ktx2.detectSupport(gl)
+      ktx2Loaders.set(gl, ktx2)
+    }
+    loader.setDRACOLoader(sharedDracoLoader)
     loader.setKTX2Loader(ktx2)
   })
 
-  const clonedScene = useMemo(() => {
-    const root = gltf.scene.clone(true)
-    root.traverse((obj) => {
-      if ((obj as THREE.Mesh).isMesh) {
-        const mesh = obj as THREE.Mesh
-        mesh.castShadow = true
-        mesh.receiveShadow = true
-      }
-    })
-    return root
-  }, [gltf.scene])
+  // useLoader caches the source GLTF; this mount owns only its cloned resources.
+  const clonedScene = useMemo(() => cloneGltfScene(gltf.scene), [gltf.scene])
 
   useEffect(() => {
-    return () => {
-      clonedScene.traverse((obj) => {
-        if ((obj as THREE.Mesh).isMesh) {
-          const mesh = obj as THREE.Mesh
-          mesh.geometry?.dispose()
-        }
-      })
-    }
+    return () => disposeGltfSceneClone(clonedScene)
   }, [clonedScene])
 
   return (
