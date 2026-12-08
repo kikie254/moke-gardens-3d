@@ -51,7 +51,7 @@ function startStaticServer() {
         res.writeHead(400).end('Bad request')
         return
       }
-      const relativePath = reqPath === '/' ? 'index.html' : reqPath.replace(/^\\/+/, '')
+      const relativePath = reqPath === '/' ? 'index.html' : reqPath.replace(/^\/+/, '')
       let filePath = path.resolve(DIST_DIR, relativePath)
       if (!filePath.startsWith(DIST_DIR + path.sep) && filePath !== path.join(DIST_DIR, 'index.html')) {
         res.writeHead(403).end('Forbidden')
