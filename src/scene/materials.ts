@@ -528,8 +528,11 @@ export function getBuildingSignTexture(
   return tex
 }
 
-export function getWayfindingSignTexture(lines: string[]): THREE.CanvasTexture {
-  const key = `way|${lines.join('|')}`
+export function getWayfindingSignTexture(
+  lines: string[],
+  directoryTitle = 'ESTATE DIRECTORY',
+): THREE.CanvasTexture {
+  const key = `way|${directoryTitle}|${lines.join('|')}`
   const existing = signTextureCache.get(key)
   if (existing) return existing
 
@@ -546,7 +549,7 @@ export function getWayfindingSignTexture(lines: string[]): THREE.CanvasTexture {
 
   ctx.fillStyle = '#c8aa80'
   ctx.font = '700 20px Manrope, sans-serif'
-  ctx.fillText('MOKE GARDENS DIRECTORY', 26, 44)
+  ctx.fillText(directoryTitle, 26, 44)
 
   ctx.fillStyle = '#eef1f0'
   ctx.font = '600 22px DM Sans, sans-serif'

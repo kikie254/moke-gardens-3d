@@ -1,7 +1,10 @@
 import * as THREE from 'three'
 import { describe, expect, it } from 'vitest'
+import mokeRaw from '../../../public/projects/moke-gardens.json'
+import sampleRaw from '../../../public/projects/sample-estate.json'
+import { ProjectConfigSchema } from '../../config/schema'
 import {
-  BUILDINGS,
+  buildEstateLayout,
   buildWorldPhysicsData,
   resolveZoneLabel,
 } from '../estateLayout'
@@ -12,7 +15,9 @@ import {
   stepCharacterPhysics,
 } from '../physics'
 
-const world = buildWorldPhysicsData(true)
+const mokeConfig = ProjectConfigSchema.parse(mokeRaw)
+const layout = buildEstateLayout(mokeConfig)
+const world = buildWorldPhysicsData(true, layout)
 
 function createState(x: number, y: number, z: number): CharacterPhysicsState {
   return {
@@ -50,9 +55,18 @@ function walkToward(
   }
 }
 
-describe('World Physics & Navigation', () => {
+describe('ProjectConfig & World Physics', () => {
+  it('validates both moke-gardens.json and sample-estate.json against ProjectConfigSchema', () => {
+    expect(mokeConfig.blocks).toHaveLength(6)
+    const sampleConfig = ProjectConfigSchema.parse(sampleRaw)
+    expect(sampleConfig.blocks).toHaveLength(3)
+    const sampleLayout = buildEstateLayout(sampleConfig)
+    const sampleWorld = buildWorldPhysicsData(true, sampleLayout)
+    expect(sampleWorld.colliders.length).toBeGreaterThan(0)
+  })
+
   it('allows unobstructed walking around the exterior of all 6 buildings', () => {
-    for (const b of BUILDINGS) {
+    for (const b of layout.buildings) {
       const [bx, , bz] = b.position
       const rx = b.width / 2 + 1.6
       const rz = b.depth / 2 + 2.3
@@ -139,7 +153,7 @@ describe('World Physics & Navigation', () => {
   })
 
   it('supports full multi-storey interior walkthrough on both explorable buildings', () => {
-    for (const b of BUILDINGS.filter((x) => x.hasExplorableInterior)) {
+    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (lz: number) => bz + f * lz
@@ -148,7 +162,7 @@ describe('World Physics & Navigation', () => {
 
       walkToward(s, bx, wz(2.0), 400)
       expect(Math.abs(s.position.y - 0.22)).toBeLessThan(0.05)
-      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z)).toContain('Ground Lobby')
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout)).toContain('Ground Lobby')
 
       walkToward(s, bx + 2.5, wz(-2.75), 400)
       walkToward(s, bx + 5.4, wz(-2.75), 300)
@@ -163,14 +177,14 @@ describe('World Physics & Navigation', () => {
 
       walkToward(s, bx + 2.55, wz(-3.2), 400)
       walkToward(s, bx + 2.55, wz(0.0), 400)
-      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z)).toContain(
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout)).toContain(
         'Unit 101 Living',
       )
 
       walkToward(s, bx + 1.65, wz(2.5), 400)
       walkToward(s, bx + 1.8, wz(5.7), 400)
       expect(Math.abs(s.position.y - 3.2)).toBeLessThan(0.08)
-      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z)).toContain('Balcony')
+      expect(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout)).toContain('Balcony')
 
       walkToward(s, bx + 1.8, wz(8.5), 250)
       const localZ = (s.position.z - bz) * f

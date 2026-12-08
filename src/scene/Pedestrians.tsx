@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { PEDESTRIAN_ROUTES, PedestrianRoute } from './estateLayout'
+import { EstateLayoutData, PedestrianRoute } from './estateLayout'
 import { simulationStore } from './simulationStore'
 
 interface SampledPedPath {
@@ -144,8 +144,15 @@ interface PedRigRefs {
   rightShin: THREE.Group | null
 }
 
-export default function Pedestrians() {
-  const paths = useMemo(() => PEDESTRIAN_ROUTES.map(buildPedPath), [])
+export default function Pedestrians({ layout }: { layout: EstateLayoutData }) {
+  const paths = useMemo(
+    () => layout.pedestrianRoutes.map(buildPedPath),
+    [layout.pedestrianRoutes],
+  )
+  const activePedestrians = useMemo(
+    () => PEDESTRIANS.filter((p) => p.routeIndex < layout.pedestrianRoutes.length),
+    [layout.pedestrianRoutes.length],
+  )
   const rigRefs = useRef<PedRigRefs[]>(
     PEDESTRIANS.map(() => ({
       root: null,
@@ -173,7 +180,7 @@ export default function Pedestrians() {
   const tempDir = useMemo(() => new THREE.Vector3(), [])
 
   useEffect(() => {
-    simulationStore.pedestrians = PEDESTRIANS.map((p) => ({
+    simulationStore.pedestrians = activePedestrians.map((p) => ({
       id: p.id,
       x: 0,
       y: 0.14,
@@ -186,13 +193,13 @@ export default function Pedestrians() {
     return () => {
       simulationStore.pedestrians = []
     }
-  }, [])
+  }, [activePedestrians])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
 
-    for (let i = 0; i < PEDESTRIANS.length; i++) {
-      const spec = PEDESTRIANS[i]
+    for (let i = 0; i < activePedestrians.length; i++) {
+      const spec = activePedestrians[i]
       const path = paths[spec.routeIndex]
       const state = simState.current[i]
       const rig = rigRefs.current[i]
@@ -248,7 +255,7 @@ export default function Pedestrians() {
 
   return (
     <group name="pedestrians-layer">
-      {PEDESTRIANS.map((ped, idx) => (
+      {activePedestrians.map((ped, idx) => (
         <group
           key={ped.id}
           ref={(el) => {

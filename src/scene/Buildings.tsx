@@ -1,11 +1,12 @@
 import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { BUILDINGS, BuildingSpec } from './estateLayout'
+import { BuildingSpec, EstateLayoutData } from './estateLayout'
 import { getBuildingSignTexture, getMaterialLibrary } from './materials'
 
 const LazyInteriors = lazy(() => import('./Interiors'))
 
 interface BuildingsProps {
+  layout: EstateLayoutData
   nightFactor: number // 0 = full day, 1 = full night
   selectedBuildingId?: string | null
   onSelectBuilding?: (id: string) => void
@@ -388,7 +389,13 @@ function ApartmentBlockBody({
   )
 }
 
-function Gatehouse({ nightFactor }: { nightFactor: number }) {
+function Gatehouse({
+  nightFactor,
+  zPos,
+}: {
+  nightFactor: number
+  zPos: number
+}) {
   const mats = useMemo(() => {
     const lib = getMaterialLibrary()
     return {
@@ -408,7 +415,7 @@ function Gatehouse({ nightFactor }: { nightFactor: number }) {
   }, [])
 
   return (
-    <group position={[0, 0, -32]}>
+    <group position={[0, 0, zPos]}>
       {/* Central security kiosk */}
       <mesh position={[0, 1.45, 0]} material={mats.stucco} castShadow receiveShadow>
         <boxGeometry args={[2.5, 2.9, 2.8]} />
@@ -470,6 +477,7 @@ function Gatehouse({ nightFactor }: { nightFactor: number }) {
 }
 
 export default function Buildings({
+  layout,
   nightFactor,
   selectedBuildingId,
   onSelectBuilding,
@@ -522,7 +530,7 @@ export default function Buildings({
     const bayXs = [-5.75, -2.05, 2.05, 5.75]
     const sideZs = [-2.5, 2.5]
 
-    BUILDINGS.forEach((b) => {
+    layout.buildings.forEach((b) => {
       const [bx, , bz] = b.position
 
       // Horizontal floor slab cornices
@@ -639,7 +647,7 @@ export default function Buildings({
       litGlasses,
       acUnits,
     }
-  }, [])
+  }, [layout.buildings])
 
   useLayoutEffect(() => {
     populateInstances(slabBandRef.current, instances.slabBands)
@@ -655,7 +663,7 @@ export default function Buildings({
 
   return (
     <group name="buildings-layer">
-      {BUILDINGS.map((spec) => (
+      {layout.buildings.map((spec) => (
         <ApartmentBlockBody
           key={spec.id}
           spec={spec}
@@ -666,7 +674,9 @@ export default function Buildings({
         />
       ))}
 
-      <Gatehouse nightFactor={nightFactor} />
+      {layout.hasGatehouse && (
+        <Gatehouse nightFactor={nightFactor} zPos={layout.bounds.minZ + 1.5} />
+      )}
 
       <instancedMesh
         ref={slabBandRef}

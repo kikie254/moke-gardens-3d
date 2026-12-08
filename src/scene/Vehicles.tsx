@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
-import { PARKING_BAYS, VEHICLE_ROUTES, Vec3, VehicleRoute } from './estateLayout'
+import { EstateLayoutData, Vec3, VehicleRoute } from './estateLayout'
 import { simulationStore } from './simulationStore'
 
 interface VehiclesProps {
+  layout: EstateLayoutData
   nightFactor: number
 }
 
@@ -316,10 +317,17 @@ const MOVING_CARS: MovingCarSpec[] = [
   { id: 'car-ave-w2', routeIndex: 3, initialDist: 155, baseSpeed: 8.1, color: '#265c52', variant: 'sedan' },
 ]
 
-export default function Vehicles({ nightFactor }: VehiclesProps) {
+export default function Vehicles({ layout, nightFactor }: VehiclesProps) {
   const paths = useMemo(
-    () => VEHICLE_ROUTES.map((r) => buildSmoothPath(r, r.waypoints.length > 2 ? 3.2 : 0)),
-    [],
+    () =>
+      layout.vehicleRoutes.map((r) =>
+        buildSmoothPath(r, r.waypoints.length > 2 ? 3.2 : 0),
+      ),
+    [layout.vehicleRoutes],
+  )
+  const activeCars = useMemo(
+    () => MOVING_CARS.filter((c) => c.routeIndex < layout.vehicleRoutes.length),
+    [layout.vehicleRoutes.length],
   )
 
   const carGroupRefs = useRef<Array<THREE.Group | null>>([])
@@ -342,7 +350,7 @@ export default function Vehicles({ nightFactor }: VehiclesProps) {
 
   // Register vehicle slots in shared store & clean up when unmounted
   useEffect(() => {
-    simulationStore.vehicles = MOVING_CARS.map((c) => ({
+    simulationStore.vehicles = activeCars.map((c) => ({
       id: c.id,
       x: 0,
       y: 0,
@@ -355,7 +363,7 @@ export default function Vehicles({ nightFactor }: VehiclesProps) {
     return () => {
       simulationStore.vehicles = []
     }
-  }, [])
+  }, [activeCars])
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05)
@@ -364,12 +372,12 @@ export default function Vehicles({ nightFactor }: VehiclesProps) {
     for (let rIdx = 0; rIdx < paths.length; rIdx++) {
       const path = paths[rIdx]
       const routeCarIndices: number[] = []
-      MOVING_CARS.forEach((c, idx) => {
+      activeCars.forEach((c, idx) => {
         if (c.routeIndex === rIdx) routeCarIndices.push(idx)
       })
 
       for (const idx of routeCarIndices) {
-        const spec = MOVING_CARS[idx]
+        const spec = activeCars[idx]
         const state = simState.current[idx]
 
         // Sample current position & heading
@@ -463,7 +471,7 @@ export default function Vehicles({ nightFactor }: VehiclesProps) {
 
   return (
     <group name="vehicles-layer">
-      {MOVING_CARS.map((car, idx) => (
+      {activeCars.map((car, idx) => (
         <group
           key={car.id}
           ref={(el) => {
@@ -485,7 +493,9 @@ export default function Vehicles({ nightFactor }: VehiclesProps) {
         </group>
       ))}
 
-      {PARKING_BAYS.filter((p) => p.occupied).map((bay) => (
+      {layout.parkingBays
+        .filter((p) => p.occupied)
+        .map((bay) => (
         <group
           key={bay.id}
           position={bay.position as Vec3}

@@ -1,0 +1,2153 @@
+{
+  "id": "moke-gardens",
+  "name": "Moke Gardens",
+  "tagline": "Architectural World · Free-Roam 3D Showroom",
+  "subtitle": "6 Residential Blocks · Explorable Interiors · Live Estate",
+  "footerText": "Moke Gardens 3D · PBR Architectural World · First-Person, Third-Person & Aerial Exploration",
+  "brand": {
+    "logoUrl": "/projects/moke-gardens-logo.svg",
+    "shortMark": "MG",
+    "primaryColor": "#101820",
+    "accentColor": "#c8aa80",
+    "font": "Manrope",
+    "posterUrl": "/projects/moke-gardens-poster.svg"
+  },
+  "contact": {
+    "whatsapp": "254700000000",
+    "email": "sales@mokegardens.example",
+    "phone": "+254 700 000 000"
+  },
+  "currency": "KES",
+  "locale": "en-KE",
+  "defaultHour": 14.5,
+  "blocks": [
+    {
+      "id": "block-a1",
+      "number": "01",
+      "name": "Acacia Court",
+      "subtitle": "2 & 3 Bedroom Residences",
+      "floors": 7,
+      "position": [
+        -25,
+        0,
+        -9
+      ],
+      "rotation": 0,
+      "size": {
+        "width": 16,
+        "depth": 10,
+        "floorHeight": 2.85
+      },
+      "hasExplorableInterior": false,
+      "facadeColor": "#e7dfd2",
+      "accentColor": "#c99e75",
+      "trimColor": "#3c4952",
+      "warmLitSeed": 1
+    },
+    {
+      "id": "block-a2",
+      "number": "02",
+      "name": "Jacaranda Residence",
+      "subtitle": "Show Lobby · Unit 101",
+      "floors": 8,
+      "position": [
+        0,
+        0,
+        -9
+      ],
+      "rotation": 0,
+      "size": {
+        "width": 16,
+        "depth": 10,
+        "floorHeight": 2.85
+      },
+      "hasExplorableInterior": true,
+      "facadeColor": "#efeae0",
+      "accentColor": "#b9885c",
+      "trimColor": "#344149",
+      "warmLitSeed": 2
+    },
+    {
+      "id": "block-a3",
+      "number": "03",
+      "name": "Cedar Heights",
+      "subtitle": "Garden & Courtyard Suites",
+      "floors": 7,
+      "position": [
+        25,
+        0,
+        -9
+      ],
+      "rotation": 0,
+      "size": {
+        "width": 16,
+        "depth": 10,
+        "floorHeight": 2.85
+      },
+      "hasExplorableInterior": false,
+      "facadeColor": "#e4ddd0",
+      "accentColor": "#8d9b87",
+      "trimColor": "#3a464e",
+      "warmLitSeed": 3
+    },
+    {
+      "id": "block-b1",
+      "number": "04",
+      "name": "Olive Terrace",
+      "subtitle": "Duplex & Terrace Homes",
+      "floors": 8,
+      "position": [
+        -25,
+        0,
+        17
+      ],
+      "rotation": 3.141592653589793,
+      "size": {
+        "width": 16,
+        "depth": 10,
+        "floorHeight": 2.85
+      },
+      "hasExplorableInterior": false,
+      "facadeColor": "#eae3d6",
+      "accentColor": "#c3956a",
+      "trimColor": "#37444c",
+      "warmLitSeed": 4
+    },
+    {
+      "id": "block-b2",
+      "number": "05",
+      "name": "Moke Pavilion",
+      "subtitle": "Show Lobby · Unit 101",
+      "floors": 7,
+      "position": [
+        0,
+        0,
+        17
+      ],
+      "rotation": 3.141592653589793,
+      "size": {
+        "width": 16,
+        "depth": 10,
+        "floorHeight": 2.85
+      },
+      "hasExplorableInterior": true,
+      "facadeColor": "#f0ebe2",
+      "accentColor": "#9c8369",
+      "trimColor": "#344048",
+      "warmLitSeed": 5
+    },
+    {
+      "id": "block-b3",
+      "number": "06",
+      "name": "Savanna View",
+      "subtitle": "Executive Penthouses",
+      "floors": 8,
+      "position": [
+        25,
+        0,
+        17
+      ],
+      "rotation": 3.141592653589793,
+      "size": {
+        "width": 16,
+        "depth": 10,
+        "floorHeight": 2.85
+      },
+      "hasExplorableInterior": false,
+      "facadeColor": "#e5ddd0",
+      "accentColor": "#b78962",
+      "trimColor": "#3b4851",
+      "warmLitSeed": 6
+    }
+  ],
+  "units": [
+    {
+      "id": "unit-a1-302",
+      "blockId": "block-a1",
+      "floor": 3,
+      "label": "Acacia 302",
+      "type": "2 Bedroom",
+      "areaSqm": 108,
+      "bedrooms": 2,
+      "bathrooms": 2,
+      "price": 11800000,
+      "status": "available",
+      "floorPlanUrl": "/floorplans/2br.svg",
+      "viewpoint": {
+        "position": [
+          -4,
+          15,
+          11
+        ],
+        "target": [
+          -25,
+          9,
+          -9
+        ]
+      }
+    },
+    {
+      "id": "unit-a1-504",
+      "blockId": "block-a1",
+      "floor": 5,
+      "label": "Acacia 504",
+      "type": "3 Bedroom",
+      "areaSqm": 144,
+      "bedrooms": 3,
+      "bathrooms": 3,
+      "price": 15900000,
+      "status": "reserved",
+      "floorPlanUrl": "/floorplans/3br.svg",
+      "viewpoint": {
+        "position": [
+          -40,
+          21,
+          12
+        ],
+        "target": [
+          -25,
+          14,
+          -9
+        ]
+      }
+    },
+    {
+      "id": "unit-a2-101",
+      "blockId": "block-a2",
+      "floor": 1,
+      "label": "Jacaranda 101 (Show Unit)",
+      "type": "1 Bedroom",
+      "areaSqm": 68,
+      "bedrooms": 1,
+      "bathrooms": 1,
+      "price": 8250000,
+      "status": "available",
+      "floorPlanUrl": "/floorplans/1br.svg",
+      "viewpoint": {
+        "position": [
+          14,
+          9,
+          10
+        ],
+        "target": [
+          0,
+          4.5,
+          -9
+        ],
+        "preset": "unit-101"
+      }
+    },
+    {
+      "id": "unit-a2-402",
+      "blockId": "block-a2",
+      "floor": 4,
+      "label": "Jacaranda 402",
+      "type": "2 Bedroom",
+      "areaSqm": 112,
+      "bedrooms": 2,
+      "bathrooms": 2,
+      "price": 12600000,
+      "status": "available",
+      "floorPlanUrl": "/floorplans/2br.svg",
+      "viewpoint": {
+        "position": [
+          16,
+          17,
+          12
+        ],
+        "target": [
+          0,
+          12,
+          -9
+        ]
+      }
+    },
+    {
+      "id": "unit-a3-201",
+      "blockId": "block-a3",
+      "floor": 2,
+      "label": "Cedar 201",
+      "type": "2 Bedroom",
+      "areaSqm": 106,
+      "bedrooms": 2,
+      "bathrooms": 2,
+      "price": 11500000,
+      "status": "sold",
+      "floorPlanUrl": "/floorplans/2br.svg",
+      "viewpoint": {
+        "position": [
+          42,
+          13,
+          11
+        ],
+        "target": [
+          25,
+          7,
+          -9
+        ]
+      }
+    },
+    {
+      "id": "unit-a3-601",
+      "blockId": "block-a3",
+      "floor": 6,
+      "label": "Cedar 601",
+      "type": "3 Bedroom",
+      "areaSqm": 148,
+      "bedrooms": 3,
+      "bathrooms": 3,
+      "price": 16400000,
+      "status": "available",
+      "floorPlanUrl": "/floorplans/3br.svg",
+      "viewpoint": {
+        "position": [
+          43,
+          22,
+          12
+        ],
+        "target": [
+          25,
+          16,
+          -9
+        ]
+      }
+    },
+    {
+      "id": "unit-b1-303",
+      "blockId": "block-b1",
+      "floor": 3,
+      "label": "Olive 303",
+      "type": "3 Bedroom",
+      "areaSqm": 152,
+      "bedrooms": 3,
+      "bathrooms": 3,
+      "price": 16800000,
+      "status": "available",
+      "floorPlanUrl": "/floorplans/3br.svg",
+      "viewpoint": {
+        "position": [
+          -40,
+          15,
+          -3
+        ],
+        "target": [
+          -25,
+          9,
+          17
+        ]
+      }
+    },
+    {
+      "id": "unit-b2-101",
+      "blockId": "block-b2",
+      "floor": 1,
+      "label": "Pavilion 101 (Show Unit)",
+      "type": "1 Bedroom",
+      "areaSqm": 70,
+      "bedrooms": 1,
+      "bathrooms": 1,
+      "price": 8500000,
+      "status": "reserved",
+      "floorPlanUrl": "/floorplans/1br.svg",
+      "viewpoint": {
+        "position": [
+          -14,
+          9,
+          -2
+        ],
+        "target": [
+          0,
+          4.5,
+          17
+        ]
+      }
+    },
+    {
+      "id": "unit-b3-701",
+      "blockId": "block-b3",
+      "floor": 7,
+      "label": "Savanna Penthouse 701",
+      "type": "Penthouse",
+      "areaSqm": 225,
+      "bedrooms": 4,
+      "bathrooms": 4.5,
+      "price": 28500000,
+      "status": "available",
+      "floorPlanUrl": "/floorplans/penthouse.svg",
+      "viewpoint": {
+        "position": [
+          42,
+          26,
+          -4
+        ],
+        "target": [
+          25,
+          20,
+          17
+        ]
+      }
+    },
+    {
+      "id": "unit-b3-801",
+      "blockId": "block-b3",
+      "floor": 8,
+      "label": "Savanna Sky Suite 801",
+      "type": "Penthouse",
+      "areaSqm": 240,
+      "bedrooms": 4,
+      "bathrooms": 4.5,
+      "price": 31000000,
+      "status": "sold",
+      "floorPlanUrl": "/floorplans/penthouse.svg",
+      "viewpoint": {
+        "position": [
+          44,
+          29,
+          -5
+        ],
+        "target": [
+          25,
+          22,
+          17
+        ]
+      }
+    }
+  ],
+  "tour": [
+    {
+      "id": "tour-masterplan",
+      "title": "Estate Masterplan",
+      "caption": "Six 7-to-8 storey residential blocks framing a vehicle-free landscaped courtyard.",
+      "duration": 6,
+      "position": [
+        68,
+        44,
+        72
+      ],
+      "target": [
+        0,
+        8,
+        2
+      ],
+      "hour": 14.5
+    },
+    {
+      "id": "tour-gatehouse",
+      "title": "Main Entrance & Boulevard",
+      "caption": "24/7 manned security gatehouse, dual boom barriers, and stone-clad entry piers.",
+      "duration": 5,
+      "position": [
+        14,
+        11,
+        -58
+      ],
+      "target": [
+        0,
+        5,
+        -24
+      ],
+      "hour": 16.5
+    },
+    {
+      "id": "tour-courtyard",
+      "title": "Central Courtyard Promenade",
+      "caption": "Interlocking paver walkways, shaded timber pergola, and ornamental garden beds.",
+      "duration": 5,
+      "position": [
+        -26,
+        12,
+        26
+      ],
+      "target": [
+        4,
+        6,
+        2
+      ],
+      "hour": 17.25
+    },
+    {
+      "id": "tour-show-block",
+      "title": "Jacaranda Residence — Show Block 02",
+      "caption": "Explore the tiled ground lobby, internal stairwell, and furnished Unit 101 show home.",
+      "duration": 6,
+      "position": [
+        18,
+        9,
+        12
+      ],
+      "target": [
+        0,
+        4.5,
+        -9
+      ],
+      "hour": 18.4,
+      "blockId": "block-a2"
+    },
+    {
+      "id": "tour-penthouses",
+      "title": "Savanna View — Evening Skyline",
+      "caption": "Warm illuminated facades and penthouse terraces overlooking the estate grounds.",
+      "duration": 6,
+      "position": [
+        45,
+        26,
+        -12
+      ],
+      "target": [
+        25,
+        16,
+        17
+      ],
+      "hour": 21,
+      "blockId": "block-b3"
+    }
+  ],
+  "site": {
+    "bounds": {
+      "minX": -53.5,
+      "maxX": 53.5,
+      "minZ": -33.5,
+      "maxZ": 42,
+      "walkMinX": -62,
+      "walkMaxX": 62,
+      "walkMinZ": -44,
+      "walkMaxZ": 48
+    },
+    "hasGatehouse": true,
+    "hasCentralCourtyard": true,
+    "parkingBays": [
+      {
+        "id": "park-nw-0",
+        "position": [
+          -36,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#d3d5d0",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-nw-1",
+        "position": [
+          -32.6,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": false,
+        "carColor": "#31495b",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-nw-2",
+        "position": [
+          -29.2,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#9e382e",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-nw-3",
+        "position": [
+          -25.8,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#c9a646",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-nw-4",
+        "position": [
+          -22.4,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": false,
+        "carColor": "#286b5c",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-nw-5",
+        "position": [
+          -19,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#586168",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-nw-6",
+        "position": [
+          -15.6,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#ece8df",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-nw-7",
+        "position": [
+          -12.2,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": false,
+        "carColor": "#3b3f45",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-ne-0",
+        "position": [
+          12.2,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#c9a646",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-ne-1",
+        "position": [
+          15.6,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": false,
+        "carColor": "#286b5c",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-ne-2",
+        "position": [
+          19,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#586168",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-ne-3",
+        "position": [
+          22.4,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": false,
+        "carColor": "#ece8df",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-ne-4",
+        "position": [
+          25.8,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#3b3f45",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-ne-5",
+        "position": [
+          29.2,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": false,
+        "carColor": "#d3d5d0",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-ne-6",
+        "position": [
+          32.6,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": true,
+        "carColor": "#31495b",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-ne-7",
+        "position": [
+          36,
+          0.04,
+          -29.8
+        ],
+        "rotationY": 1.5707963267948966,
+        "occupied": false,
+        "carColor": "#9e382e",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-s-0",
+        "position": [
+          -34,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#586168",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-s-1",
+        "position": [
+          -30.6,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#ece8df",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-s-2",
+        "position": [
+          -27.2,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": false,
+        "carColor": "#3b3f45",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-s-3",
+        "position": [
+          -23.8,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#d3d5d0",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-s-4",
+        "position": [
+          -14,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#31495b",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-s-5",
+        "position": [
+          -10.6,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": false,
+        "carColor": "#9e382e",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-s-6",
+        "position": [
+          -7.2,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#c9a646",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-s-7",
+        "position": [
+          7.2,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#286b5c",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-s-8",
+        "position": [
+          10.6,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": false,
+        "carColor": "#586168",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-s-9",
+        "position": [
+          14,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#ece8df",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-s-10",
+        "position": [
+          23.8,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#3b3f45",
+        "carVariant": "sedan"
+      },
+      {
+        "id": "park-s-11",
+        "position": [
+          27.2,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": false,
+        "carColor": "#d3d5d0",
+        "carVariant": "suv"
+      },
+      {
+        "id": "park-s-12",
+        "position": [
+          30.6,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#31495b",
+        "carVariant": "compact"
+      },
+      {
+        "id": "park-s-13",
+        "position": [
+          34,
+          0.04,
+          37.8
+        ],
+        "rotationY": -1.5707963267948966,
+        "occupied": true,
+        "carColor": "#9e382e",
+        "carVariant": "sedan"
+      }
+    ],
+    "gardenBeds": [
+      {
+        "id": "bed-c1",
+        "position": [
+          -19,
+          0,
+          1
+        ],
+        "size": [
+          10.5,
+          1.4
+        ],
+        "shrubCount": 8,
+        "flowerColor": "#d96b43"
+      },
+      {
+        "id": "bed-c2",
+        "position": [
+          19,
+          0,
+          1
+        ],
+        "size": [
+          10.5,
+          1.4
+        ],
+        "shrubCount": 8,
+        "flowerColor": "#8d6eb8"
+      },
+      {
+        "id": "bed-c3",
+        "position": [
+          -19,
+          0,
+          7
+        ],
+        "size": [
+          10.5,
+          1.4
+        ],
+        "shrubCount": 8,
+        "flowerColor": "#d6a33c"
+      },
+      {
+        "id": "bed-c4",
+        "position": [
+          19,
+          0,
+          7
+        ],
+        "size": [
+          10.5,
+          1.4
+        ],
+        "shrubCount": 8,
+        "flowerColor": "#c9576b"
+      },
+      {
+        "id": "bed-entry-w",
+        "position": [
+          -8.5,
+          0,
+          -31.5
+        ],
+        "size": [
+          4.2,
+          1.6
+        ],
+        "shrubCount": 5,
+        "flowerColor": "#d96b43"
+      },
+      {
+        "id": "bed-entry-e",
+        "position": [
+          8.5,
+          0,
+          -31.5
+        ],
+        "size": [
+          4.2,
+          1.6
+        ],
+        "shrubCount": 5,
+        "flowerColor": "#8d6eb8"
+      }
+    ],
+    "benches": [
+      {
+        "id": "bench-perg-n",
+        "position": [
+          0,
+          0.14,
+          1.9
+        ],
+        "rotationY": 3.141592653589793
+      },
+      {
+        "id": "bench-perg-s",
+        "position": [
+          0,
+          0.14,
+          6.1
+        ],
+        "rotationY": 0
+      },
+      {
+        "id": "bench-prom-w",
+        "position": [
+          -21.5,
+          0.14,
+          2.35
+        ],
+        "rotationY": 0
+      },
+      {
+        "id": "bench-prom-e",
+        "position": [
+          21.5,
+          0.14,
+          5.65
+        ],
+        "rotationY": 3.141592653589793
+      },
+      {
+        "id": "bench-plaza-nw",
+        "position": [
+          -7.2,
+          0.14,
+          1.9
+        ],
+        "rotationY": 0.45
+      },
+      {
+        "id": "bench-plaza-se",
+        "position": [
+          7.2,
+          0.14,
+          6.1
+        ],
+        "rotationY": -2.65
+      }
+    ],
+    "wasteBins": [
+      {
+        "id": "bin-1",
+        "position": [
+          -5.6,
+          0.14,
+          2.1
+        ],
+        "rotationY": 0
+      },
+      {
+        "id": "bin-2",
+        "position": [
+          5.6,
+          0.14,
+          5.9
+        ],
+        "rotationY": 3.141592653589793
+      },
+      {
+        "id": "bin-3",
+        "position": [
+          -24.2,
+          0.14,
+          2.2
+        ],
+        "rotationY": 0
+      },
+      {
+        "id": "bin-4",
+        "position": [
+          24.2,
+          0.14,
+          5.8
+        ],
+        "rotationY": 3.141592653589793
+      },
+      {
+        "id": "bin-5",
+        "position": [
+          -14.2,
+          0.14,
+          -18.3
+        ],
+        "rotationY": 0
+      },
+      {
+        "id": "bin-6",
+        "position": [
+          14.2,
+          0.14,
+          26.3
+        ],
+        "rotationY": 3.141592653589793
+      }
+    ],
+    "trees": [
+      {
+        "position": [
+          -33,
+          0,
+          0.2
+        ],
+        "scale": 0.92,
+        "kind": "palm",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          -18,
+          0,
+          0.2
+        ],
+        "scale": 1.06,
+        "kind": "broadleaf",
+        "rotationY": 1.1
+      },
+      {
+        "position": [
+          -7.8,
+          0,
+          0.2
+        ],
+        "scale": 1.2,
+        "kind": "palm",
+        "rotationY": 2.2
+      },
+      {
+        "position": [
+          7.8,
+          0,
+          0.2
+        ],
+        "scale": 0.92,
+        "kind": "broadleaf",
+        "rotationY": 3.3
+      },
+      {
+        "position": [
+          18,
+          0,
+          0.2
+        ],
+        "scale": 1.06,
+        "kind": "palm",
+        "rotationY": 4.4
+      },
+      {
+        "position": [
+          33,
+          0,
+          0.2
+        ],
+        "scale": 1.2,
+        "kind": "broadleaf",
+        "rotationY": 5.5
+      },
+      {
+        "position": [
+          -33,
+          0,
+          7.8
+        ],
+        "scale": 1.09,
+        "kind": "broadleaf",
+        "rotationY": 0.5
+      },
+      {
+        "position": [
+          -18,
+          0,
+          7.8
+        ],
+        "scale": 1.23,
+        "kind": "palm",
+        "rotationY": 2.2
+      },
+      {
+        "position": [
+          -7.8,
+          0,
+          7.8
+        ],
+        "scale": 0.95,
+        "kind": "broadleaf",
+        "rotationY": 3.9
+      },
+      {
+        "position": [
+          7.8,
+          0,
+          7.8
+        ],
+        "scale": 1.09,
+        "kind": "palm",
+        "rotationY": 5.6
+      },
+      {
+        "position": [
+          18,
+          0,
+          7.8
+        ],
+        "scale": 1.23,
+        "kind": "broadleaf",
+        "rotationY": 7.3
+      },
+      {
+        "position": [
+          33,
+          0,
+          7.8
+        ],
+        "scale": 0.95,
+        "kind": "palm",
+        "rotationY": 9
+      },
+      {
+        "position": [
+          -14.6,
+          0,
+          -13.5
+        ],
+        "scale": 0.85,
+        "kind": "cypress",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          -10.4,
+          0,
+          -4.5
+        ],
+        "scale": 0.95,
+        "kind": "broadleaf",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          -14.6,
+          0,
+          12.5
+        ],
+        "scale": 0.95,
+        "kind": "broadleaf",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          -10.4,
+          0,
+          21.5
+        ],
+        "scale": 0.85,
+        "kind": "cypress",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          10.4,
+          0,
+          -13.5
+        ],
+        "scale": 0.85,
+        "kind": "cypress",
+        "rotationY": 0.9
+      },
+      {
+        "position": [
+          14.6,
+          0,
+          -4.5
+        ],
+        "scale": 0.95,
+        "kind": "broadleaf",
+        "rotationY": 1.3
+      },
+      {
+        "position": [
+          10.4,
+          0,
+          12.5
+        ],
+        "scale": 0.95,
+        "kind": "broadleaf",
+        "rotationY": 1.5
+      },
+      {
+        "position": [
+          14.6,
+          0,
+          21.5
+        ],
+        "scale": 0.85,
+        "kind": "cypress",
+        "rotationY": 0.7
+      },
+      {
+        "position": [
+          -36.2,
+          0,
+          -14
+        ],
+        "scale": 1.05,
+        "kind": "broadleaf",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          36.2,
+          0,
+          -14
+        ],
+        "scale": 1.2,
+        "kind": "palm",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          -36.2,
+          0,
+          -5
+        ],
+        "scale": 1.2,
+        "kind": "palm",
+        "rotationY": 1.2
+      },
+      {
+        "position": [
+          36.2,
+          0,
+          -5
+        ],
+        "scale": 1.05,
+        "kind": "broadleaf",
+        "rotationY": 1.4
+      },
+      {
+        "position": [
+          -36.2,
+          0,
+          4
+        ],
+        "scale": 1.05,
+        "kind": "broadleaf",
+        "rotationY": 2.4
+      },
+      {
+        "position": [
+          36.2,
+          0,
+          4
+        ],
+        "scale": 1.2,
+        "kind": "palm",
+        "rotationY": 2.8
+      },
+      {
+        "position": [
+          -36.2,
+          0,
+          13
+        ],
+        "scale": 1.2,
+        "kind": "palm",
+        "rotationY": 3.6
+      },
+      {
+        "position": [
+          36.2,
+          0,
+          13
+        ],
+        "scale": 1.05,
+        "kind": "broadleaf",
+        "rotationY": 4.2
+      },
+      {
+        "position": [
+          -36.2,
+          0,
+          22
+        ],
+        "scale": 1.05,
+        "kind": "broadleaf",
+        "rotationY": 4.8
+      },
+      {
+        "position": [
+          36.2,
+          0,
+          22
+        ],
+        "scale": 1.2,
+        "kind": "palm",
+        "rotationY": 5.6
+      },
+      {
+        "position": [
+          -64,
+          0,
+          -47.2
+        ],
+        "scale": 1.15,
+        "kind": "palm",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          -52,
+          0,
+          -47.2
+        ],
+        "scale": 1.27,
+        "kind": "broadleaf",
+        "rotationY": 0.8
+      },
+      {
+        "position": [
+          -40,
+          0,
+          -47.2
+        ],
+        "scale": 1.39,
+        "kind": "broadleaf",
+        "rotationY": 1.6
+      },
+      {
+        "position": [
+          -28,
+          0,
+          -47.2
+        ],
+        "scale": 1.15,
+        "kind": "palm",
+        "rotationY": 2.4
+      },
+      {
+        "position": [
+          -16,
+          0,
+          -47.2
+        ],
+        "scale": 1.27,
+        "kind": "broadleaf",
+        "rotationY": 3.2
+      },
+      {
+        "position": [
+          16,
+          0,
+          -47.2
+        ],
+        "scale": 1.39,
+        "kind": "broadleaf",
+        "rotationY": 4
+      },
+      {
+        "position": [
+          28,
+          0,
+          -47.2
+        ],
+        "scale": 1.15,
+        "kind": "palm",
+        "rotationY": 4.8
+      },
+      {
+        "position": [
+          40,
+          0,
+          -47.2
+        ],
+        "scale": 1.27,
+        "kind": "broadleaf",
+        "rotationY": 5.6
+      },
+      {
+        "position": [
+          52,
+          0,
+          -47.2
+        ],
+        "scale": 1.39,
+        "kind": "broadleaf",
+        "rotationY": 6.4
+      },
+      {
+        "position": [
+          64,
+          0,
+          -47.2
+        ],
+        "scale": 1.15,
+        "kind": "palm",
+        "rotationY": 7.2
+      },
+      {
+        "position": [
+          -50,
+          0,
+          44.5
+        ],
+        "scale": 1.1,
+        "kind": "broadleaf",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          -35,
+          0,
+          44.5
+        ],
+        "scale": 1.25,
+        "kind": "broadleaf",
+        "rotationY": 1.1
+      },
+      {
+        "position": [
+          -20,
+          0,
+          44.5
+        ],
+        "scale": 1.1,
+        "kind": "broadleaf",
+        "rotationY": 2.2
+      },
+      {
+        "position": [
+          20,
+          0,
+          44.5
+        ],
+        "scale": 1.25,
+        "kind": "broadleaf",
+        "rotationY": 3.3
+      },
+      {
+        "position": [
+          35,
+          0,
+          44.5
+        ],
+        "scale": 1.1,
+        "kind": "broadleaf",
+        "rotationY": 4.4
+      },
+      {
+        "position": [
+          50,
+          0,
+          44.5
+        ],
+        "scale": 1.25,
+        "kind": "broadleaf",
+        "rotationY": 5.5
+      },
+      {
+        "position": [
+          -50.8,
+          0,
+          -22
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          50.8,
+          0,
+          -22
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 0
+      },
+      {
+        "position": [
+          -50.8,
+          0,
+          -8
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 0.6
+      },
+      {
+        "position": [
+          50.8,
+          0,
+          -8
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 0.9
+      },
+      {
+        "position": [
+          -50.8,
+          0,
+          6
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 1.2
+      },
+      {
+        "position": [
+          50.8,
+          0,
+          6
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 1.8
+      },
+      {
+        "position": [
+          -50.8,
+          0,
+          20
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 1.8
+      },
+      {
+        "position": [
+          50.8,
+          0,
+          20
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 2.7
+      },
+      {
+        "position": [
+          -50.8,
+          0,
+          34
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 2.4
+      },
+      {
+        "position": [
+          50.8,
+          0,
+          34
+        ],
+        "scale": 1,
+        "kind": "cypress",
+        "rotationY": 3.6
+      }
+    ],
+    "streetlights": [
+      {
+        "position": [
+          -36,
+          0,
+          -19.5
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -20,
+          0,
+          -19.5
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -6,
+          0,
+          -19.5
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "road"
+      },
+      {
+        "position": [
+          6,
+          0,
+          -19.5
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "road"
+      },
+      {
+        "position": [
+          20,
+          0,
+          -19.5
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "road"
+      },
+      {
+        "position": [
+          36,
+          0,
+          -19.5
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -36,
+          0,
+          27.5
+        ],
+        "rotationY": 0,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -20,
+          0,
+          27.5
+        ],
+        "rotationY": 0,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -6,
+          0,
+          27.5
+        ],
+        "rotationY": 0,
+        "kind": "road"
+      },
+      {
+        "position": [
+          6,
+          0,
+          27.5
+        ],
+        "rotationY": 0,
+        "kind": "road"
+      },
+      {
+        "position": [
+          20,
+          0,
+          27.5
+        ],
+        "rotationY": 0,
+        "kind": "road"
+      },
+      {
+        "position": [
+          36,
+          0,
+          27.5
+        ],
+        "rotationY": 0,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -39.5,
+          0,
+          -10
+        ],
+        "rotationY": -1.5707963267948966,
+        "kind": "road"
+      },
+      {
+        "position": [
+          39.5,
+          0,
+          -10
+        ],
+        "rotationY": 1.5707963267948966,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -39.5,
+          0,
+          4
+        ],
+        "rotationY": -1.5707963267948966,
+        "kind": "road"
+      },
+      {
+        "position": [
+          39.5,
+          0,
+          4
+        ],
+        "rotationY": 1.5707963267948966,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -39.5,
+          0,
+          18
+        ],
+        "rotationY": -1.5707963267948966,
+        "kind": "road"
+      },
+      {
+        "position": [
+          39.5,
+          0,
+          18
+        ],
+        "rotationY": 1.5707963267948966,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -5.2,
+          0,
+          -35
+        ],
+        "rotationY": 1.5707963267948966,
+        "kind": "road"
+      },
+      {
+        "position": [
+          5.2,
+          0,
+          -35
+        ],
+        "rotationY": -1.5707963267948966,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -28,
+          0,
+          -45.2
+        ],
+        "rotationY": 0,
+        "kind": "road"
+      },
+      {
+        "position": [
+          28,
+          0,
+          -45.2
+        ],
+        "rotationY": 0,
+        "kind": "road"
+      },
+      {
+        "position": [
+          -30,
+          0.14,
+          1.9
+        ],
+        "rotationY": 0,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          -30,
+          0.14,
+          6.1
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          -16,
+          0.14,
+          1.9
+        ],
+        "rotationY": 0,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          -16,
+          0.14,
+          6.1
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          -5,
+          0.14,
+          1.9
+        ],
+        "rotationY": 0,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          -5,
+          0.14,
+          6.1
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          5,
+          0.14,
+          1.9
+        ],
+        "rotationY": 0,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          5,
+          0.14,
+          6.1
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          16,
+          0.14,
+          1.9
+        ],
+        "rotationY": 0,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          16,
+          0.14,
+          6.1
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          30,
+          0.14,
+          1.9
+        ],
+        "rotationY": 0,
+        "kind": "bollard"
+      },
+      {
+        "position": [
+          30,
+          0.14,
+          6.1
+        ],
+        "rotationY": 3.141592653589793,
+        "kind": "bollard"
+      }
+    ],
+    "vehicleRoutes": [
+      {
+        "id": "inner-loop-cw",
+        "closed": true,
+        "waypoints": [
+          [
+            -42.2,
+            0.05,
+            -22.2
+          ],
+          [
+            42.2,
+            0.05,
+            -22.2
+          ],
+          [
+            42.2,
+            0.05,
+            30.2
+          ],
+          [
+            -42.2,
+            0.05,
+            30.2
+          ]
+        ]
+      },
+      {
+        "id": "inner-loop-ccw",
+        "closed": true,
+        "waypoints": [
+          [
+            -45.8,
+            0.05,
+            33.8
+          ],
+          [
+            45.8,
+            0.05,
+            33.8
+          ],
+          [
+            45.8,
+            0.05,
+            -25.8
+          ],
+          [
+            -45.8,
+            0.05,
+            -25.8
+          ]
+        ]
+      },
+      {
+        "id": "avenue-eastbound",
+        "closed": true,
+        "waypoints": [
+          [
+            -105,
+            0.05,
+            -38
+          ],
+          [
+            105,
+            0.05,
+            -38
+          ]
+        ]
+      },
+      {
+        "id": "avenue-westbound",
+        "closed": true,
+        "waypoints": [
+          [
+            105,
+            0.05,
+            -42
+          ],
+          [
+            -105,
+            0.05,
+            -42
+          ]
+        ]
+      }
+    ],
+    "pedestrianRoutes": [
+      {
+        "id": "courtyard-ew",
+        "closed": true,
+        "waypoints": [
+          [
+            -37.5,
+            0.14,
+            3.2
+          ],
+          [
+            37.5,
+            0.14,
+            3.2
+          ],
+          [
+            37.5,
+            0.14,
+            4.8
+          ],
+          [
+            -37.5,
+            0.14,
+            4.8
+          ]
+        ]
+      },
+      {
+        "id": "sidewalk-loop",
+        "closed": true,
+        "waypoints": [
+          [
+            -38.7,
+            0.14,
+            -18.7
+          ],
+          [
+            38.7,
+            0.14,
+            -18.7
+          ],
+          [
+            38.7,
+            0.14,
+            26.7
+          ],
+          [
+            -38.7,
+            0.14,
+            26.7
+          ]
+        ]
+      },
+      {
+        "id": "cross-west",
+        "closed": true,
+        "waypoints": [
+          [
+            -12.5,
+            0.14,
+            -18.8
+          ],
+          [
+            -12.5,
+            0.14,
+            26.8
+          ],
+          [
+            -11.7,
+            0.14,
+            26.8
+          ],
+          [
+            -11.7,
+            0.14,
+            -18.8
+          ]
+        ]
+      },
+      {
+        "id": "cross-east",
+        "closed": true,
+        "waypoints": [
+          [
+            12.5,
+            0.14,
+            26.8
+          ],
+          [
+            12.5,
+            0.14,
+            -18.8
+          ],
+          [
+            11.7,
+            0.14,
+            -18.8
+          ],
+          [
+            11.7,
+            0.14,
+            26.8
+          ]
+        ]
+      }
+    ],
+    "aerialViewpoint": {
+      "position": [
+        68,
+        44,
+        72
+      ],
+      "target": [
+        0,
+        8,
+        2
+      ]
+    }
+  }
+}

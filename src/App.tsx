@@ -20,7 +20,7 @@ import {
 } from 'lucide-react'
 import DevelopmentScene, { SceneLayers } from './scene/DevelopmentScene'
 import { computeLighting } from './scene/LightingAndSky'
-import { BUILDINGS } from './scene/estateLayout'
+import { useProject } from './config/ProjectContext'
 import {
   NavMode,
   ViewpointPreset,
@@ -44,13 +44,18 @@ function formatHour(hour: number): string {
 }
 
 export default function App() {
-  const [hour, setHour] = useState(14.5)
+  const { project, layout } = useProject()
+  const firstExplorableBlock = layout.buildings.find((b) => b.hasExplorableInterior)
+  const defaultBuildingId =
+    firstExplorableBlock?.id ?? layout.buildings[0]?.id ?? ''
+
+  const [hour, setHour] = useState(project.defaultHour)
   const [navMode, setNavMode] = useState<NavMode>('aerial')
-  const [selectedBuildingId, setSelectedBuildingId] = useState('block-a2')
+  const [selectedBuildingId, setSelectedBuildingId] = useState(defaultBuildingId)
   const [mouseSensitivity, setMouseSensitivity] = useState(1.0)
   const [panelOpen, setPanelOpen] = useState(true)
   const [viewpoint, setViewpoint] = useState<ViewpointRequest | null>(null)
-  const [zoneLabel, setZoneLabel] = useState('Central Courtyard Promenade')
+  const [zoneLabel, setZoneLabel] = useState(`${project.name} Grounds`)
   const [pointerLocked, setPointerLocked] = useState(false)
   const [layers, setLayers] = useState<SceneLayers>({
     buildings: true,
@@ -94,14 +99,29 @@ export default function App() {
     }
   }
 
+  const shortMark =
+    project.brand.shortMark ??
+    project.name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() ?? '')
+      .join('')
+  const summarySubtitle =
+    project.subtitle ??
+    `${project.blocks.length} Residential Blocks · ${project.units.length} Featured Units`
+  const footerLine =
+    project.footerText ??
+    `${project.name} · Interactive 3D Real-Estate Showroom`
+
   return (
     <main className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <b>MG</b>
+          <b>{shortMark}</b>
           <div>
-            <strong>MOKE GARDENS</strong>
-            <span>ARCHITECTURAL WORLD · FREE-ROAM 3D</span>
+            <strong>{project.name.toUpperCase()}</strong>
+            <span>{project.tagline.toUpperCase()}</span>
           </div>
         </div>
 
@@ -155,6 +175,7 @@ export default function App() {
 
       <section className="viewer">
         <DevelopmentScene
+          layout={layout}
           hour={hour}
           layers={layers}
           navMode={navMode}
@@ -168,9 +189,9 @@ export default function App() {
         />
 
         <div className="scene-title">
-          <small>ARCHITECTURAL VISUALISATION</small>
-          <h1>Moke Gardens</h1>
-          <p>6 Residential Blocks · Explorable Interiors · Live Estate</p>
+          <small>{project.tagline.toUpperCase()}</small>
+          <h1>{project.name}</h1>
+          <p>{summarySubtitle}</p>
           {isWalkMode && (
             <div className="zone-pill">
               <MapPin size={12} />
@@ -269,7 +290,7 @@ export default function App() {
                 <hr />
                 <small>ARCHITECTURAL INSPECTION</small>
                 <div className="building-list">
-                  {BUILDINGS.map((b) => (
+                  {layout.buildings.map((b) => (
                     <button
                       key={b.id}
                       type="button"
@@ -354,9 +375,7 @@ export default function App() {
         </div>
       </section>
 
-      <footer>
-        MOKE GARDENS 3D · PBR ARCHITECTURAL WORLD · FIRST-PERSON, THIRD-PERSON & AERIAL EXPLORATION
-      </footer>
+      <footer>{footerLine}</footer>
     </main>
   )
 }

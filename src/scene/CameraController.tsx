@@ -4,7 +4,7 @@ import { OrbitControls } from '@react-three/drei'
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib'
 import * as THREE from 'three'
 import {
-  BUILDINGS,
+  EstateLayoutData,
   buildWorldPhysicsData,
   resolveZoneLabel,
 } from './estateLayout'
@@ -28,7 +28,11 @@ export type ViewpointPreset =
   | 'balcony'
 
 export interface ViewpointRequest {
-  preset: ViewpointPreset
+  preset?: ViewpointPreset
+  customTarget?: {
+    position: [number, number, number]
+    target: [number, number, number]
+  }
   nonce: number
 }
 
@@ -40,6 +44,7 @@ export interface WalkInput {
 }
 
 interface CameraControllerProps {
+  layout: EstateLayoutData
   mode: NavMode
   viewpoint: ViewpointRequest | null
   selectedBuildingId: string
@@ -71,6 +76,7 @@ const WALK_SPAWNS: Record<
 }
 
 export default function CameraController({
+  layout,
   mode,
   viewpoint,
   selectedBuildingId,
@@ -84,8 +90,8 @@ export default function CameraController({
   const orbitRef = useRef<OrbitControlsImpl | null>(null)
 
   const worldPhysics = useMemo(
-    () => buildWorldPhysicsData(buildingsVisible),
-    [buildingsVisible],
+    () => buildWorldPhysicsData(buildingsVisible, layout),
+    [buildingsVisible, layout],
   )
 
   const keysRef = useRef<Record<string, boolean>>({})
@@ -127,6 +133,15 @@ export default function CameraController({
   useEffect(() => {
     if (!viewpoint) return
 
+    if (viewpoint.customTarget && (mode === 'aerial' || mode === 'inspect')) {
+      camera.position.set(...viewpoint.customTarget.position)
+      if (orbitRef.current) {
+        orbitRef.current.target.set(...viewpoint.customTarget.target)
+        orbitRef.current.update()
+      }
+      return
+    }
+
     if (
       viewpoint.preset === 'jacaranda-lobby' ||
       viewpoint.preset === 'unit-101' ||
@@ -144,20 +159,31 @@ export default function CameraController({
       return
     }
 
-    if (mode === 'aerial' && viewpoint.preset in AERIAL_VIEWPOINTS) {
-      const vp = AERIAL_VIEWPOINTS[viewpoint.preset as keyof typeof AERIAL_VIEWPOINTS]
+    if (mode === 'aerial' && viewpoint.preset && viewpoint.preset in AERIAL_VIEWPOINTS) {
+      const vp =
+        viewpoint.preset === 'aerial'
+          ? {
+              pos: layout.aerialViewpoint.position,
+              target: layout.aerialViewpoint.target,
+            }
+          : AERIAL_VIEWPOINTS[viewpoint.preset as keyof typeof AERIAL_VIEWPOINTS]
       camera.position.set(...vp.pos)
       if (orbitRef.current) {
         orbitRef.current.target.set(...vp.target)
         orbitRef.current.update()
       }
     }
-  }, [viewpoint, mode, isWalkMode, camera])
+  }, [viewpoint, mode, isWalkMode, camera, layout.aerialViewpoint])
 
   // Focus selected building in Architectural Inspection mode
   useEffect(() => {
     if (mode !== 'inspect') return
-    const spec = BUILDINGS.find((b) => b.id === selectedBuildingId) ?? BUILDINGS[1]
+    if (viewpoint?.customTarget) return
+    const spec =
+      layout.buildings.find((b) => b.id === selectedBuildingId) ??
+      layout.buildings[1] ??
+      layout.buildings[0]
+    if (!spec) return
     const totalH = spec.floors * spec.floorHeight
     const [bx, , bz] = spec.position
     const targetY = totalH * 0.42
@@ -166,7 +192,7 @@ export default function CameraController({
       orbitRef.current.target.set(bx, targetY, bz)
       orbitRef.current.update()
     }
-  }, [mode, selectedBuildingId, camera])
+  }, [mode, selectedBuildingId, camera, layout.buildings, viewpoint?.customTarget])
 
   // Handle seamless mode transitions (preserve player position when toggling 1st <-> 3rd person)
   useEffect(() => {
@@ -178,8 +204,8 @@ export default function CameraController({
         document.exitPointerLock?.()
       }
       camera.rotation.z = 0
-      const vp = AERIAL_VIEWPOINTS.aerial
-      camera.position.set(...vp.pos)
+      const vp = layout.aerialViewpoint
+      camera.position.set(...vp.position)
       if (orbitRef.current) {
         orbitRef.current.target.set(...vp.target)
         orbitRef.current.update()
@@ -197,7 +223,7 @@ export default function CameraController({
         }
       }
     }
-  }, [mode, isWalkMode, camera])
+  }, [mode, isWalkMode, camera, layout.aerialViewpoint])
 
   // Keyboard, Pointer Lock & Touch/Mouse Drag listeners for walking modes
   useEffect(() => {
@@ -362,7 +388,7 @@ export default function CameraController({
     simulationStore.player.sprinting = sprint
     simulationStore.player.grounded = charStateRef.current.grounded
 
-    const zone = resolveZoneLabel(p.x, p.y, p.z)
+    const zone = resolveZoneLabel(p.x, p.y, p.z, layout)
     simulationStore.player.zoneLabel = zone
     if (zone !== lastZoneRef.current) {
       lastZoneRef.current = zone

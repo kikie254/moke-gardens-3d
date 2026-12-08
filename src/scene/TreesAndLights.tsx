@@ -1,13 +1,15 @@
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { STREETLIGHTS, TREES } from './estateLayout'
+import { EstateLayoutData } from './estateLayout'
 
 interface TreesAndLightsProps {
+  layout: EstateLayoutData
   nightFactor: number
   showLandscape: boolean
 }
 
 export default function TreesAndLights({
+  layout,
   nightFactor,
   showLandscape,
 }: TreesAndLightsProps) {
@@ -37,11 +39,11 @@ export default function TreesAndLights({
 
   const { broadleaf, palms, cypresses, roadLights, bollards, pooledLights } =
     useMemo(() => {
-      const bl = TREES.filter((t) => t.kind === 'broadleaf')
-      const pm = TREES.filter((t) => t.kind === 'palm')
-      const cy = TREES.filter((t) => t.kind === 'cypress')
-      const rl = STREETLIGHTS.filter((l) => l.kind === 'road')
-      const bd = STREETLIGHTS.filter((l) => l.kind === 'bollard')
+      const bl = layout.trees.filter((t) => t.kind === 'broadleaf')
+      const pm = layout.trees.filter((t) => t.kind === 'palm')
+      const cy = layout.trees.filter((t) => t.kind === 'cypress')
+      const rl = layout.streetlights.filter((l) => l.kind === 'road')
+      const bd = layout.streetlights.filter((l) => l.kind === 'bollard')
 
       const pools: Array<{ pos: [number, number, number]; intensity: number; dist: number }> = [
         { pos: [-26, 4.4, -22], intensity: 5.5, dist: 24 },
@@ -62,7 +64,7 @@ export default function TreesAndLights({
         bollards: bd,
         pooledLights: pools,
       }
-    }, [])
+    }, [layout.trees, layout.streetlights])
 
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D()
@@ -226,91 +228,108 @@ export default function TreesAndLights({
     <group name="trees-and-lights">
       {showLandscape && (
         <group name="instanced-trees">
-          {/* Broadleaf */}
-          <instancedMesh ref={broadTrunkRef} args={[undefined, undefined, broadleaf.length]} castShadow>
-            <cylinderGeometry args={[0.16, 0.28, 2.7, 9]} />
-            <meshStandardMaterial color="#5c4330" roughness={0.92} />
-          </instancedMesh>
-          <instancedMesh ref={broadBranchRef} args={[undefined, undefined, broadleaf.length * 2]} castShadow>
-            <cylinderGeometry args={[0.07, 0.12, 1.4, 7]} />
-            <meshStandardMaterial color="#5c4330" roughness={0.92} />
-          </instancedMesh>
-          <instancedMesh ref={broadCanopyARef} args={[undefined, undefined, broadleaf.length]} castShadow receiveShadow>
-            <dodecahedronGeometry args={[1.18, 1]} />
-            <meshStandardMaterial color="#34603f" roughness={0.88} />
-          </instancedMesh>
-          <instancedMesh ref={broadCanopyBRef} args={[undefined, undefined, broadleaf.length]} castShadow>
-            <dodecahedronGeometry args={[0.96, 1]} />
-            <meshStandardMaterial color="#447349" roughness={0.88} />
-          </instancedMesh>
-          <instancedMesh ref={broadCanopyCRef} args={[undefined, undefined, broadleaf.length]} castShadow>
-            <dodecahedronGeometry args={[0.92, 1]} />
-            <meshStandardMaterial color="#2c5337" roughness={0.88} />
-          </instancedMesh>
+          {broadleaf.length > 0 && (
+            <>
+              <instancedMesh ref={broadTrunkRef} args={[undefined, undefined, broadleaf.length]} castShadow>
+                <cylinderGeometry args={[0.16, 0.28, 2.7, 9]} />
+                <meshStandardMaterial color="#5c4330" roughness={0.92} />
+              </instancedMesh>
+              <instancedMesh ref={broadBranchRef} args={[undefined, undefined, broadleaf.length * 2]} castShadow>
+                <cylinderGeometry args={[0.07, 0.12, 1.4, 7]} />
+                <meshStandardMaterial color="#5c4330" roughness={0.92} />
+              </instancedMesh>
+              <instancedMesh ref={broadCanopyARef} args={[undefined, undefined, broadleaf.length]} castShadow receiveShadow>
+                <dodecahedronGeometry args={[1.18, 1]} />
+                <meshStandardMaterial color="#34603f" roughness={0.88} />
+              </instancedMesh>
+              <instancedMesh ref={broadCanopyBRef} args={[undefined, undefined, broadleaf.length]} castShadow>
+                <dodecahedronGeometry args={[0.96, 1]} />
+                <meshStandardMaterial color="#447349" roughness={0.88} />
+              </instancedMesh>
+              <instancedMesh ref={broadCanopyCRef} args={[undefined, undefined, broadleaf.length]} castShadow>
+                <dodecahedronGeometry args={[0.92, 1]} />
+                <meshStandardMaterial color="#2c5337" roughness={0.88} />
+              </instancedMesh>
+            </>
+          )}
 
-          {/* Palms */}
-          <instancedMesh ref={palmTrunkRef} args={[undefined, undefined, palms.length]} castShadow>
-            <cylinderGeometry args={[0.13, 0.24, 4.9, 10]} />
-            <meshStandardMaterial color="#705740" roughness={0.92} />
-          </instancedMesh>
-          <instancedMesh ref={palmCrownRef} args={[undefined, undefined, palms.length]}>
-            <sphereGeometry args={[0.24, 8, 8]} />
-            <meshStandardMaterial color="#4c6438" roughness={0.85} />
-          </instancedMesh>
-          <instancedMesh ref={palmFrondRef} args={[undefined, undefined, palms.length * 9]} castShadow>
-            <boxGeometry args={[1, 1, 1]} />
-            <meshStandardMaterial color="#3d703d" roughness={0.82} />
-          </instancedMesh>
+          {palms.length > 0 && (
+            <>
+              <instancedMesh ref={palmTrunkRef} args={[undefined, undefined, palms.length]} castShadow>
+                <cylinderGeometry args={[0.13, 0.24, 4.9, 10]} />
+                <meshStandardMaterial color="#705740" roughness={0.92} />
+              </instancedMesh>
+              <instancedMesh ref={palmCrownRef} args={[undefined, undefined, palms.length]}>
+                <sphereGeometry args={[0.24, 8, 8]} />
+                <meshStandardMaterial color="#4c6438" roughness={0.85} />
+              </instancedMesh>
+              <instancedMesh ref={palmFrondRef} args={[undefined, undefined, palms.length * 9]} castShadow>
+                <boxGeometry args={[1, 1, 1]} />
+                <meshStandardMaterial color="#3d703d" roughness={0.82} />
+              </instancedMesh>
+            </>
+          )}
 
-          {/* Cypresses */}
-          <instancedMesh ref={cypressTrunkRef} args={[undefined, undefined, cypresses.length]} castShadow>
-            <cylinderGeometry args={[0.12, 0.19, 1.2, 8]} />
-            <meshStandardMaterial color="#594331" roughness={0.92} />
-          </instancedMesh>
-          <instancedMesh ref={cypressConeLowRef} args={[undefined, undefined, cypresses.length]} castShadow receiveShadow>
-            <coneGeometry args={[1, 1.75, 10]} />
-            <meshStandardMaterial color="#294f37" roughness={0.88} />
-          </instancedMesh>
-          <instancedMesh ref={cypressConeTopRef} args={[undefined, undefined, cypresses.length]} castShadow receiveShadow>
-            <coneGeometry args={[1, 1.85, 10]} />
-            <meshStandardMaterial color="#336143" roughness={0.88} />
-          </instancedMesh>
+          {cypresses.length > 0 && (
+            <>
+              <instancedMesh ref={cypressTrunkRef} args={[undefined, undefined, cypresses.length]} castShadow>
+                <cylinderGeometry args={[0.12, 0.19, 1.2, 8]} />
+                <meshStandardMaterial color="#594331" roughness={0.92} />
+              </instancedMesh>
+              <instancedMesh ref={cypressConeLowRef} args={[undefined, undefined, cypresses.length]} castShadow receiveShadow>
+                <coneGeometry args={[1, 1.75, 10]} />
+                <meshStandardMaterial color="#294f37" roughness={0.88} />
+              </instancedMesh>
+              <instancedMesh ref={cypressConeTopRef} args={[undefined, undefined, cypresses.length]} castShadow receiveShadow>
+                <coneGeometry args={[1, 1.85, 10]} />
+                <meshStandardMaterial color="#336143" roughness={0.88} />
+              </instancedMesh>
+            </>
+          )}
         </group>
       )}
 
       {/* Streetlights & Courtyard Bollards */}
       <group name="streetlights">
-        <instancedMesh ref={poleRef} args={[undefined, undefined, roadLights.length]} castShadow>
-          <cylinderGeometry args={[0.07, 0.11, 4.8, 8]} />
-          <meshStandardMaterial color="#2a3238" metalness={0.65} roughness={0.35} />
-        </instancedMesh>
-        <instancedMesh ref={armRef} args={[undefined, undefined, roadLights.length]}>
-          <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial color="#2a3238" metalness={0.65} roughness={0.35} />
-        </instancedMesh>
-        <instancedMesh ref={roadLampRef} args={[undefined, undefined, roadLights.length]}>
-          <boxGeometry args={[1, 1, 1]} />
-          <meshStandardMaterial
-            color="#e7dec8"
-            emissive="#ffd68c"
-            emissiveIntensity={nightFactor * 3.0}
-            roughness={0.25}
-          />
-        </instancedMesh>
+        {roadLights.length > 0 && (
+          <>
+            <instancedMesh ref={poleRef} args={[undefined, undefined, roadLights.length]} castShadow>
+              <cylinderGeometry args={[0.07, 0.11, 4.8, 8]} />
+              <meshStandardMaterial color="#2a3238" metalness={0.65} roughness={0.35} />
+            </instancedMesh>
+            <instancedMesh ref={armRef} args={[undefined, undefined, roadLights.length]}>
+              <boxGeometry args={[1, 1, 1]} />
+              <meshStandardMaterial color="#2a3238" metalness={0.65} roughness={0.35} />
+            </instancedMesh>
+            <instancedMesh ref={roadLampRef} args={[undefined, undefined, roadLights.length]}>
+              <boxGeometry args={[1, 1, 1]} />
+              <meshStandardMaterial
+                color="#e7dec8"
+                emissive="#ffd68c"
+                emissiveIntensity={nightFactor * 3.0}
+                roughness={0.25}
+              />
+            </instancedMesh>
+          </>
+        )}
 
-        <instancedMesh ref={bollardBodyRef} args={[undefined, undefined, bollards.length]} castShadow>
-          <cylinderGeometry args={[0.09, 0.1, 0.72, 10]} />
-          <meshStandardMaterial color="#2e363c" metalness={0.5} roughness={0.4} />
-        </instancedMesh>
-        <instancedMesh ref={bollardLampRef} args={[undefined, undefined, bollards.length]}>
-          <cylinderGeometry args={[0.085, 0.085, 0.14, 10]} />
-          <meshStandardMaterial
-            color="#f0e4c8"
-            emissive="#ffca72"
-            emissiveIntensity={nightFactor * 2.8}
-            roughness={0.2}
-          />
-        </instancedMesh>
+        {bollards.length > 0 && (
+          <>
+            <instancedMesh ref={bollardBodyRef} args={[undefined, undefined, bollards.length]} castShadow>
+              <cylinderGeometry args={[0.09, 0.1, 0.72, 10]} />
+              <meshStandardMaterial color="#2e363c" metalness={0.5} roughness={0.4} />
+            </instancedMesh>
+            <instancedMesh ref={bollardLampRef} args={[undefined, undefined, bollards.length]}>
+              <cylinderGeometry args={[0.085, 0.085, 0.14, 10]} />
+              <meshStandardMaterial
+                color="#f0e4c8"
+                emissive="#ffca72"
+                emissiveIntensity={nightFactor * 2.8}
+                roughness={0.2}
+              />
+            </instancedMesh>
+          </>
+        )}
 
         {nightFactor > 0.05 &&
           pooledLights.map((pl, idx) => (

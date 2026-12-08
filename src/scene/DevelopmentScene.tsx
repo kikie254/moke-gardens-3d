@@ -1,6 +1,7 @@
 import React, { Component, useMemo } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { PerspectiveCamera } from '@react-three/drei'
+import { EstateLayoutData } from './estateLayout'
 import * as THREE from 'three'
 import Buildings from './Buildings'
 import EnvironmentAndRoads from './EnvironmentAndRoads'
@@ -23,6 +24,7 @@ export interface SceneLayers {
 }
 
 interface DevelopmentSceneProps {
+  layout: EstateLayoutData
   hour: number
   layers: SceneLayers
   navMode: NavMode
@@ -66,6 +68,7 @@ class SceneErrorBoundary extends Component<
 }
 
 export default function DevelopmentScene({
+  layout,
   hour,
   layers,
   navMode,
@@ -91,11 +94,18 @@ export default function DevelopmentScene({
           powerPreference: 'high-performance',
         }}
       >
-        <PerspectiveCamera makeDefault position={[68, 44, 72]} fov={45} near={0.18} far={460} />
+        <PerspectiveCamera
+          makeDefault
+          position={layout.aerialViewpoint.position}
+          fov={45}
+          near={0.18}
+          far={460}
+        />
 
         <LightingAndSky hour={hour} />
 
         <EnvironmentAndRoads
+          layout={layout}
           nightFactor={nightFactor}
           showRoads={layers.roads}
           showLandscape={layers.landscape}
@@ -103,6 +113,7 @@ export default function DevelopmentScene({
 
         {layers.buildings && (
           <Buildings
+            layout={layout}
             nightFactor={nightFactor}
             selectedBuildingId={navMode === 'inspect' ? selectedBuildingId : null}
             onSelectBuilding={onSelectBuilding}
@@ -110,15 +121,17 @@ export default function DevelopmentScene({
         )}
 
         <TreesAndLights
+          layout={layout}
           nightFactor={nightFactor}
           showLandscape={layers.landscape}
         />
 
-        {layers.vehicles && <Vehicles nightFactor={nightFactor} />}
+        {layers.vehicles && <Vehicles layout={layout} nightFactor={nightFactor} />}
 
-        {layers.pedestrians && <Pedestrians />}
+        {layers.pedestrians && <Pedestrians layout={layout} />}
 
         <CameraController
+          layout={layout}
           mode={navMode}
           viewpoint={viewpoint}
           selectedBuildingId={selectedBuildingId}
