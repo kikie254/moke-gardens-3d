@@ -166,9 +166,12 @@ for (const b of layout.buildings) {
     const floorY = 3.2 + (floor - 1) * b.floorHeight
     assert(world.surfaces.some((surface) => surface.id === `${b.id}-floor-${floor}`), `${b.id} floor ${floor} deck missing`)
     assert(world.surfaces.some((surface) => surface.id === `${b.id}-landing-${floor}`), `${b.id} floor ${floor} landing missing`)
+    assert(world.surfaces.some((surface) => surface.id === `${b.id}-stair-mid-${floor}`), `${b.id} floor ${floor} intermediate landing missing`)
     const state = createState(bx + 5.4, floorY - b.floorHeight, wz(-1.15))
     walkToward(state, bx + 5.4, wz(2.55), 500, 2.4)
-    walkToward(state, bx + 7.1, wz(2.55), 180, 2.4)
+    walkToward(state, bx + 5.4, wz(3.2), 160, 2.4)
+    walkToward(state, bx + 7.1, wz(3.2), 180, 2.4)
+    walkToward(state, bx + 7.1, wz(2.55), 100, 2.4)
     walkToward(state, bx + 7.1, wz(-2.8), 500, 2.4)
     assert(Math.abs(state.position.y - floorY) < 0.15, `${b.id} failed to climb to floor ${floor}: y=${state.position.y}, expected=${floorY}`)
     walkToward(state, bx + 2.4, wz(-2.8), 220, 2.4)
