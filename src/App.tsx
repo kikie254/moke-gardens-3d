@@ -211,7 +211,6 @@ export default function App() {
       tourIndex: 0,
       panelOpen: false,
       unitsOpen: false,
-      settingsOpen: false,
     })
     applyTourStop(0)
     track('tour_started', { projectId: project.id })
