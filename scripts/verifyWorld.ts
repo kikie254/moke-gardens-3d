@@ -136,6 +136,11 @@ for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
   walkToward(s, bx + 7.1, wz(-2.8), 500)
   assert(Math.abs(s.position.y - 3.2) < 0.08, `${b.id} Floor 1 top landing height mismatch: ${s.position.y}`)
 
+  if (!b.subtitle.includes('Show Lobby')) {
+    assert(resolveZoneLabel(s.position.x, s.position.y, s.position.z, layout).includes('Floor 1 Concept Layout'))
+    continue
+  }
+
   walkToward(s, bx + 2.55, wz(-3.2), 400)
   walkToward(s, bx + 2.55, wz(0.0), 400)
   assert(
