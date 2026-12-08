@@ -105,12 +105,11 @@ describe('Phase 3 Sales Utilities & Services', () => {
       projectId: 'moke-gardens',
       unitId: 'unit-a2-101',
       unitLabel: 'Jacaranda 101',
-      amount: 50_000,
       currency: 'KES',
       phoneNumber: '254712345678',
       customerName: 'Jane Doe',
       customerEmail: 'jane@example.com',
-    })
+    }, 'test-idempotency-key')
     expect(res2.ok).toBe(true)
     expect(res2.checkoutRequestId).toBe('ws_CO_123')
     expect(fetchSpy.mock.calls[0][1].headers['Idempotency-Key']).toBe('test-idempotency-key')
