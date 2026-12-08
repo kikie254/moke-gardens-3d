@@ -1,7 +1,8 @@
-import React, { Component, Suspense, lazy, useEffect, useMemo, useState } from 'react'
-import { Canvas, useThree } from '@react-three/fiber'
+import React, { Component, Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { PerformanceMonitor, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
+import { RefreshCw } from 'lucide-react'
 import { ContactConfig, UnitConfig } from '../config/schema'
 import { buildWhatsAppUrl } from '../services/leads'
 import LoadingOverlay from '../ui/LoadingOverlay'
@@ -32,8 +33,32 @@ declare global {
   }
 }
 
-function RendererStatsReporter() {
-  const gl = useThree((state) => state.gl)
+function SceneLifecycleBridge({
+  onFirstFrame,
+  onContextLost,
+  onContextRestored,
+  invalidateDeps,
+}: {
+  onFirstFrame: () => void
+  onContextLost: () => void
+  onContextRestored: () => void
+  invalidateDeps: unknown[]
+}) {
+  const { gl, invalidate } = useThree()
+  const signaledRef = useRef(false)
+
+  useFrame(() => {
+    if (!signaledRef.current) {
+      signaledRef.current = true
+      onFirstFrame()
+    }
+  })
+
+  useEffect(() => {
+    invalidate()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, invalidateDeps)
+
   useEffect(() => {
     window.__SHOWROOM_RENDERER_INFO__ = () => ({
       calls: gl.info.render.calls,
@@ -41,10 +66,26 @@ function RendererStatsReporter() {
       geometries: gl.info.memory.geometries,
       textures: gl.info.memory.textures,
     })
+
+    const canvas = gl.domElement
+    const handleLost = (e: Event) => {
+      e.preventDefault()
+      onContextLost()
+    }
+    const handleRestored = () => {
+      onContextRestored()
+      invalidate()
+    }
+    canvas.addEventListener('webglcontextlost', handleLost)
+    canvas.addEventListener('webglcontextrestored', handleRestored)
+
     return () => {
       delete window.__SHOWROOM_RENDERER_INFO__
+      canvas.removeEventListener('webglcontextlost', handleLost)
+      canvas.removeEventListener('webglcontextrestored', handleRestored)
     }
-  }, [gl])
+  }, [gl, invalidate, onContextLost, onContextRestored])
+
   return null
 }
 
@@ -68,6 +109,7 @@ interface DevelopmentSceneProps {
   hour: number
   layers: SceneLayers
   navMode: NavMode
+  tourActive?: boolean
   viewpoint: ViewpointRequest | null
   selectedBuildingId: string
   mouseSensitivity: number
@@ -100,11 +142,12 @@ interface FallbackProps {
   posterUrl?: string
   contact: ContactConfig
   reason?: string
+  onRetry?: () => void
 }
 
-function WebGLFallback({ projectName, posterUrl, contact, reason }: FallbackProps) {
+function WebGLFallback({ projectName, posterUrl, contact, reason, onRetry }: FallbackProps) {
   return (
-    <div className="scene-fallback">
+    <div className="scene-fallback" role="alert">
       {posterUrl && (
         <img
           src={posterUrl}
@@ -118,9 +161,15 @@ function WebGLFallback({ projectName, posterUrl, contact, reason }: FallbackProp
           {reason
             ? `Your browser could not initialize WebGL (${reason}).`
             : 'Your device or browser does not currently support WebGL 3D rendering.'}{' '}
-          Contact our sales team directly for floor plans and a private tour.
+          You can still browse units, inspect floor plans, or contact our team directly.
         </p>
         <div className="scene-fallback-actions">
+          {onRetry && (
+            <button type="button" className="btn-secondary" onClick={onRetry}>
+              <RefreshCw size={15} />
+              <span>Retry 3D view</span>
+            </button>
+          )}
           <a
             className="btn-whatsapp"
             href={buildWhatsAppUrl(contact.whatsapp, projectName)}
@@ -148,6 +197,7 @@ class SceneErrorBoundary extends Component<
     projectName: string
     posterUrl?: string
     contact: ContactConfig
+    onRetry: () => void
     children: React.ReactNode
   },
   ErrorBoundaryState
@@ -166,6 +216,10 @@ class SceneErrorBoundary extends Component<
           posterUrl={this.props.posterUrl}
           contact={this.props.contact}
           reason={this.state.message}
+          onRetry={() => {
+            this.setState({ hasError: false, message: '' })
+            this.props.onRetry()
+          }}
         />
       )
     }
@@ -185,6 +239,7 @@ export default function DevelopmentScene({
   hour,
   layers,
   navMode,
+  tourActive = false,
   viewpoint,
   selectedBuildingId,
   mouseSensitivity,
@@ -199,7 +254,41 @@ export default function DevelopmentScene({
   onPointerLockChange,
 }: DevelopmentSceneProps) {
   const { nightFactor } = useMemo(() => computeLighting(hour), [hour])
-  const [webglSupported] = useState(() => checkWebGLSupport())
+  const [webglSupported, setWebglSupported] = useState(() => checkWebGLSupport())
+  const [sceneReady, setSceneReady] = useState(false)
+  const [contextLost, setContextLost] = useState(false)
+  const [retryNonce, setRetryNonce] = useState(0)
+  const [flyActive, setFlyActive] = useState(false)
+  const [pageVisible, setPageVisible] = useState(() =>
+    typeof document === 'undefined' ? true : document.visibilityState !== 'hidden',
+  )
+
+  useEffect(() => {
+    const onVisChange = () => {
+      setPageVisible(document.visibilityState !== 'hidden')
+    }
+    document.addEventListener('visibilitychange', onVisChange)
+    return () => document.removeEventListener('visibilitychange', onVisChange)
+  }, [])
+
+  const handleRetry = useCallback(() => {
+    setWebglSupported(checkWebGLSupport())
+    setContextLost(false)
+    setSceneReady(false)
+    setRetryNonce((n) => n + 1)
+  }, [])
+
+  const handleFirstFrame = useCallback(() => {
+    setSceneReady(true)
+  }, [])
+
+  const handleContextLost = useCallback(() => {
+    setContextLost(true)
+  }, [])
+
+  const handleContextRestored = useCallback(() => {
+    setContextLost(false)
+  }, [])
 
   if (!webglSupported) {
     return (
@@ -207,18 +296,45 @@ export default function DevelopmentScene({
         projectName={projectName}
         posterUrl={posterUrl}
         contact={contact}
+        onRetry={handleRetry}
       />
     )
   }
+
+  if (contextLost) {
+    return (
+      <WebGLFallback
+        projectName={projectName}
+        posterUrl={posterUrl}
+        contact={contact}
+        reason="WebGL graphics context was interrupted"
+        onRetry={handleRetry}
+      />
+    )
+  }
+
+  const isWalkOrInspect =
+    navMode === 'first-person' || navMode === 'third-person' || navMode === 'inspect'
+  const needsContinuousLoop =
+    pageVisible &&
+    (navMode === 'first-person' ||
+      navMode === 'third-person' ||
+      tourActive ||
+      flyActive ||
+      layers.vehicles ||
+      layers.pedestrians)
 
   return (
     <SceneErrorBoundary
       projectName={projectName}
       posterUrl={posterUrl}
       contact={contact}
+      onRetry={handleRetry}
     >
       <Canvas
+        key={retryNonce}
         shadows
+        frameloop={needsContinuousLoop ? 'always' : 'demand'}
         dpr={qualityProfile.dpr}
         gl={{
           antialias: !qualityProfile.enableSMAA,
@@ -253,6 +369,7 @@ export default function DevelopmentScene({
             hour={hour}
             shadowMapSize={qualityProfile.shadowMapSize}
             envResolution={qualityProfile.envResolution}
+            lowPower={qualityProfile.tier === 'low'}
           />
 
           <EnvironmentAndRoads
@@ -260,6 +377,9 @@ export default function DevelopmentScene({
             nightFactor={nightFactor}
             showRoads={layers.roads}
             showLandscape={layers.landscape}
+            textureSize={qualityProfile.textureSize}
+            anisotropy={qualityProfile.anisotropy}
+            castDetailShadows={qualityProfile.castDetailShadows}
           />
 
           {layers.buildings && (
@@ -270,6 +390,11 @@ export default function DevelopmentScene({
               selectedUnitId={selectedUnitId}
               nightFactor={nightFactor}
               enableReflector={qualityProfile.enableReflector}
+              enableInteriorLights={isWalkOrInspect}
+              castDetailShadows={qualityProfile.castDetailShadows}
+              usePhysicalGlass={qualityProfile.usePhysicalGlass}
+              textureSize={qualityProfile.textureSize}
+              anisotropy={qualityProfile.anisotropy}
               selectedBuildingId={
                 navMode === 'inspect' || selectedUnitId ? selectedBuildingId : null
               }
@@ -282,6 +407,8 @@ export default function DevelopmentScene({
             layout={layout}
             nightFactor={nightFactor}
             showLandscape={layers.landscape}
+            castDetailShadows={qualityProfile.castDetailShadows}
+            maxPointLights={qualityProfile.maxPointLights}
           />
 
           {layers.vehicles && (
@@ -289,6 +416,8 @@ export default function DevelopmentScene({
               layout={layout}
               nightFactor={nightFactor}
               maxVehicles={qualityProfile.maxVehicles}
+              castDetailShadows={qualityProfile.castDetailShadows}
+              usePhysicalGlass={qualityProfile.usePhysicalGlass}
             />
           )}
 
@@ -296,6 +425,7 @@ export default function DevelopmentScene({
             <Pedestrians
               layout={layout}
               maxPedestrians={qualityProfile.maxPedestrians}
+              castDetailShadows={qualityProfile.castDetailShadows}
             />
           )}
 
@@ -304,7 +434,21 @@ export default function DevelopmentScene({
           )}
         </Suspense>
 
-        <RendererStatsReporter />
+        <SceneLifecycleBridge
+          onFirstFrame={handleFirstFrame}
+          onContextLost={handleContextLost}
+          onContextRestored={handleContextRestored}
+          invalidateDeps={[
+            hour,
+            layers,
+            navMode,
+            selectedBuildingId,
+            selectedUnitId,
+            showStatusOverlay,
+            qualityProfile,
+            viewpoint,
+          ]}
+        />
 
         <CameraController
           layout={layout}
@@ -317,9 +461,14 @@ export default function DevelopmentScene({
           walkInputRef={walkInputRef}
           onZoneChange={onZoneChange}
           onPointerLockChange={onPointerLockChange}
+          onFlyActiveChange={setFlyActive}
         />
       </Canvas>
-      <LoadingOverlay projectName={projectName} logoUrl={logoUrl} />
+      <LoadingOverlay
+        projectName={projectName}
+        logoUrl={logoUrl}
+        sceneReady={sceneReady}
+      />
     </SceneErrorBoundary>
   )
 }

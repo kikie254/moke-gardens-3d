@@ -131,10 +131,12 @@ export default function LightingAndSky({
   hour,
   shadowMapSize = 2048,
   envResolution = 128,
+  lowPower = false,
 }: {
   hour: number
   shadowMapSize?: number
   envResolution?: number
+  lowPower?: boolean
 }) {
   const state = useMemo(() => computeLighting(hour), [hour])
   const isNight = state.nightFactor > 0.55
@@ -235,14 +237,21 @@ export default function LightingAndSky({
       </mesh>
 
       {state.nightFactor > 0.25 && (
-        <Stars radius={140} depth={55} count={2000} factor={3.2} fade speed={0.4} />
+        <Stars
+          radius={140}
+          depth={55}
+          count={lowPower ? 600 : 2000}
+          factor={3.2}
+          fade
+          speed={0.4}
+        />
       )}
 
       {/* Procedural offline-safe IBL Environment tied to time of day */}
       <Environment
         resolution={envResolution}
         frames={1}
-        key={`${state.phaseLabel}-${envResolution}`}
+        key={`${lowPower ? (isNight ? 'night' : 'day') : state.phaseLabel}-${envResolution}`}
       >
         <Lightformer
           form="rect"

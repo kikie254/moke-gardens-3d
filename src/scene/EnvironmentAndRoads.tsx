@@ -8,6 +8,9 @@ interface EnvironmentAndRoadsProps {
   nightFactor: number
   showRoads: boolean
   showLandscape: boolean
+  textureSize?: number
+  anisotropy?: number
+  castDetailShadows?: boolean
 }
 
 export default function EnvironmentAndRoads({
@@ -15,6 +18,9 @@ export default function EnvironmentAndRoads({
   nightFactor,
   showRoads,
   showLandscape,
+  textureSize = 256,
+  anisotropy = 4,
+  castDetailShadows = true,
 }: EnvironmentAndRoadsProps) {
   const dashRef = useRef<THREE.InstancedMesh>(null)
   const bayLineRef = useRef<THREE.InstancedMesh>(null)
@@ -25,7 +31,7 @@ export default function EnvironmentAndRoads({
   const flowerRef = useRef<THREE.InstancedMesh>(null)
 
   const materials = useMemo(() => {
-    const lib = getMaterialLibrary()
+    const lib = getMaterialLibrary(textureSize, anisotropy)
     return {
       grass: new THREE.MeshStandardMaterial({
         map: lib.grass.map,
@@ -79,8 +85,27 @@ export default function EnvironmentAndRoads({
         color: '#9e968a',
         roughness: 0.86,
       }),
+      darkMetal: new THREE.MeshStandardMaterial({
+        color: '#2c353c',
+        metalness: 0.65,
+        roughness: 0.35,
+      }),
+      binBody: new THREE.MeshStandardMaterial({
+        color: '#344047',
+        metalness: 0.5,
+        roughness: 0.45,
+      }),
+      binRim: new THREE.MeshStandardMaterial({
+        color: '#b98e62',
+        metalness: 0.4,
+        roughness: 0.4,
+      }),
+      soil: new THREE.MeshStandardMaterial({
+        color: '#423326',
+        roughness: 0.96,
+      }),
     }
-  }, [])
+  }, [textureSize, anisotropy])
 
   useEffect(() => {
     return () => {
@@ -237,18 +262,14 @@ export default function EnvironmentAndRoads({
       pierRef.current.instanceMatrix.needsUpdate = true
     }
     if (shrubRef.current) {
-      const col = new THREE.Color()
       shrubTransforms.forEach((s, i) => {
         dummy.position.set(...s.pos)
         dummy.rotation.set(0, 0, 0)
         dummy.scale.set(1, 1, 1)
         dummy.updateMatrix()
         shrubRef.current!.setMatrixAt(i, dummy.matrix)
-        col.set(nightFactor > 0.5 ? '#203824' : s.even ? '#37643b' : '#437345')
-        shrubRef.current!.setColorAt(i, col)
       })
       shrubRef.current.instanceMatrix.needsUpdate = true
-      if (shrubRef.current.instanceColor) shrubRef.current.instanceColor.needsUpdate = true
     }
     if (flowerRef.current) {
       const col = new THREE.Color()
@@ -264,7 +285,18 @@ export default function EnvironmentAndRoads({
       flowerRef.current.instanceMatrix.needsUpdate = true
       if (flowerRef.current.instanceColor) flowerRef.current.instanceColor.needsUpdate = true
     }
-  }, [dashes, bayLines, drainGrates, hedges, wallPiers, shrubTransforms, flowerTransforms, nightFactor])
+  }, [dashes, bayLines, drainGrates, hedges, wallPiers, shrubTransforms, flowerTransforms, showRoads, showLandscape])
+
+  const isNightShrubs = nightFactor > 0.5
+  useLayoutEffect(() => {
+    if (!shrubRef.current) return
+    const col = new THREE.Color()
+    shrubTransforms.forEach((s, i) => {
+      col.set(isNightShrubs ? '#203824' : s.even ? '#37643b' : '#437345')
+      shrubRef.current!.setColorAt(i, col)
+    })
+    if (shrubRef.current.instanceColor) shrubRef.current.instanceColor.needsUpdate = true
+  }, [shrubTransforms, isNightShrubs, showLandscape])
 
   return (
     <group name="environment-and-roads">
@@ -419,16 +451,15 @@ export default function EnvironmentAndRoads({
           {/* Detailed Timber & Steel Outdoor Benches */}
           {layout.benches.map((bench) => (
             <group key={bench.id} position={bench.position} rotation={[0, bench.rotationY, 0]}>
-              <mesh position={[0, 0.42, 0]} material={materials.wood} castShadow receiveShadow>
+              <mesh position={[0, 0.42, 0]} material={materials.wood} castShadow={castDetailShadows} receiveShadow>
                 <boxGeometry args={[1.7, 0.08, 0.52]} />
               </mesh>
-              <mesh position={[0, 0.72, -0.22]} rotation={[-0.15, 0, 0]} material={materials.wood} castShadow>
+              <mesh position={[0, 0.72, -0.22]} rotation={[-0.15, 0, 0]} material={materials.wood} castShadow={castDetailShadows}>
                 <boxGeometry args={[1.7, 0.34, 0.07]} />
               </mesh>
               {[-0.7, 0.7].map((lx) => (
-                <mesh key={lx} position={[lx, 0.21, 0]} castShadow>
+                <mesh key={lx} position={[lx, 0.21, 0]} material={materials.darkMetal} castShadow={castDetailShadows}>
                   <boxGeometry args={[0.08, 0.42, 0.46]} />
-                  <meshStandardMaterial color="#2c353c" metalness={0.65} roughness={0.35} />
                 </mesh>
               ))}
             </group>
@@ -437,28 +468,24 @@ export default function EnvironmentAndRoads({
           {/* Street Waste & Recycling Bins */}
           {layout.wasteBins.map((bin) => (
             <group key={bin.id} position={bin.position} rotation={[0, bin.rotationY, 0]}>
-              <mesh position={[0, 0.42, 0]} castShadow>
-                <cylinderGeometry args={[0.2, 0.18, 0.84, 12]} />
-                <meshStandardMaterial color="#344047" metalness={0.5} roughness={0.45} />
+              <mesh position={[0, 0.42, 0]} material={materials.binBody} castShadow={castDetailShadows}>
+                <cylinderGeometry args={[0.2, 0.18, 0.84, 10]} />
               </mesh>
-              <mesh position={[0, 0.86, 0]}>
-                <cylinderGeometry args={[0.22, 0.22, 0.08, 12]} />
-                <meshStandardMaterial color="#b98e62" metalness={0.4} roughness={0.4} />
+              <mesh position={[0, 0.86, 0]} material={materials.binRim}>
+                <cylinderGeometry args={[0.22, 0.22, 0.08, 10]} />
               </mesh>
             </group>
           ))}
 
           {/* Estate Wayfinding Directory Signpost near Central Plaza */}
           <group position={[-4.5, 0.14, -0.4]} rotation={[0, 0.35, 0]}>
-            <mesh position={[-0.7, 0.95, 0]} castShadow>
+            <mesh position={[-0.7, 0.95, 0]} material={materials.darkMetal} castShadow={castDetailShadows}>
               <cylinderGeometry args={[0.05, 0.05, 1.9, 8]} />
-              <meshStandardMaterial color="#2c353c" metalness={0.65} roughness={0.35} />
             </mesh>
-            <mesh position={[0.7, 0.95, 0]} castShadow>
+            <mesh position={[0.7, 0.95, 0]} material={materials.darkMetal} castShadow={castDetailShadows}>
               <cylinderGeometry args={[0.05, 0.05, 1.9, 8]} />
-              <meshStandardMaterial color="#2c353c" metalness={0.65} roughness={0.35} />
             </mesh>
-            <mesh position={[0, 1.48, 0]} castShadow>
+            <mesh position={[0, 1.48, 0]} castShadow={castDetailShadows}>
               <boxGeometry args={[1.65, 0.85, 0.07]} />
               <meshStandardMaterial map={wayfindingTex} roughness={0.38} />
             </mesh>
@@ -472,9 +499,8 @@ export default function EnvironmentAndRoads({
                 <boxGeometry args={[bed.size[0], 0.2, bed.size[1]]} />
               </mesh>
               {/* Rich garden soil bed */}
-              <mesh position={[0, 0.18, 0]} receiveShadow>
+              <mesh position={[0, 0.18, 0]} material={materials.soil} receiveShadow>
                 <boxGeometry args={[bed.size[0] - 0.22, 0.08, bed.size[1] - 0.22]} />
-                <meshStandardMaterial color="#423326" roughness={0.96} />
               </mesh>
             </group>
           ))}
@@ -482,7 +508,7 @@ export default function EnvironmentAndRoads({
             <instancedMesh
               ref={shrubRef}
               args={[undefined, undefined, shrubTransforms.length]}
-              castShadow
+              castShadow={castDetailShadows}
             >
               <dodecahedronGeometry args={[0.34, 1]} />
               <meshStandardMaterial color="#ffffff" roughness={0.9} />
@@ -537,7 +563,7 @@ export default function EnvironmentAndRoads({
           })()}
 
           {wallPiers.length > 0 && (
-            <instancedMesh ref={pierRef} args={[undefined, undefined, wallPiers.length]} material={materials.stone} castShadow receiveShadow>
+            <instancedMesh ref={pierRef} args={[undefined, undefined, wallPiers.length]} material={materials.stone} castShadow={castDetailShadows} receiveShadow>
               <boxGeometry args={[1, 1, 1]} />
             </instancedMesh>
           )}
@@ -546,7 +572,7 @@ export default function EnvironmentAndRoads({
             <instancedMesh
               ref={hedgeRef}
               args={[undefined, undefined, hedges.length]}
-              castShadow
+              castShadow={castDetailShadows}
               receiveShadow
             >
               <boxGeometry args={[1, 1, 1]} />

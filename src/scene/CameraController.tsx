@@ -27,8 +27,12 @@ export type ViewpointPreset =
   | 'unit-101'
   | 'balcony'
 
+export type InteriorSpot = 'lobby' | 'unit-101' | 'balcony'
+
 export interface ViewpointRequest {
   preset?: ViewpointPreset
+  buildingId?: string
+  interiorSpot?: InteriorSpot
   customTarget?: {
     position: [number, number, number]
     target: [number, number, number]
@@ -54,6 +58,7 @@ interface CameraControllerProps {
   walkInputRef: React.MutableRefObject<WalkInput>
   onZoneChange?: (zone: string) => void
   onPointerLockChange?: (locked: boolean) => void
+  onFlyActiveChange?: (active: boolean) => void
 }
 
 const AERIAL_VIEWPOINTS: Record<
@@ -66,14 +71,38 @@ const AERIAL_VIEWPOINTS: Record<
 }
 
 const WALK_SPAWNS: Record<
-  'courtyard' | 'entrance' | 'jacaranda-lobby' | 'unit-101' | 'balcony',
+  'courtyard' | 'entrance',
   { pos: [number, number, number]; yaw: number; pitch: number }
 > = {
   courtyard: { pos: [-22, 0.14, 4], yaw: -Math.PI / 2, pitch: 0.02 },
   entrance: { pos: [0, 0.05, -37], yaw: Math.PI, pitch: 0.05 },
-  'jacaranda-lobby': { pos: [0, 0.22, -2.5], yaw: 0, pitch: 0.03 },
-  'unit-101': { pos: [2.5, 3.2, -10.5], yaw: Math.PI, pitch: -0.02 },
-  balcony: { pos: [1.8, 3.2, -3.2], yaw: Math.PI, pitch: -0.14 },
+}
+
+export function getBuildingInteriorSpawn(
+  building: { position: [number, number, number]; facing: 1 | -1 },
+  spot: InteriorSpot,
+): { pos: [number, number, number]; yaw: number; pitch: number } {
+  const [bx, , bz] = building.position
+  const f = building.facing
+  if (spot === 'lobby') {
+    return {
+      pos: [bx, 0.22, bz + f * 6.5],
+      yaw: f === 1 ? 0 : Math.PI,
+      pitch: 0.03,
+    }
+  }
+  if (spot === 'unit-101') {
+    return {
+      pos: [bx + 2.5, 3.2, bz - f * 1.5],
+      yaw: f === 1 ? Math.PI : 0,
+      pitch: -0.02,
+    }
+  }
+  return {
+    pos: [bx + 1.8, 3.2, bz + f * 5.8],
+    yaw: f === 1 ? Math.PI : 0,
+    pitch: -0.14,
+  }
 }
 
 export default function CameraController({
@@ -87,9 +116,11 @@ export default function CameraController({
   walkInputRef,
   onZoneChange,
   onPointerLockChange,
+  onFlyActiveChange,
 }: CameraControllerProps) {
-  const { camera, gl } = useThree()
+  const { camera, gl, invalidate } = useThree()
   const orbitRef = useRef<OrbitControlsImpl | null>(null)
+  const lastCamPosRef = useRef(new THREE.Vector3(Infinity, Infinity, Infinity))
 
   const worldPhysics = useMemo(
     () => buildWorldPhysicsData(buildingsVisible, layout),
@@ -148,33 +179,59 @@ export default function CameraController({
     if (viewpoint.customTarget && (mode === 'aerial' || mode === 'inspect')) {
       if (prefersReducedMotion) {
         flyGoalRef.current.active = false
+        onFlyActiveChange?.(false)
         camera.position.set(...viewpoint.customTarget.position)
         if (orbitRef.current) {
           orbitRef.current.target.set(...viewpoint.customTarget.target)
           orbitRef.current.update()
         }
+        invalidate()
       } else {
         flyGoalRef.current.pos.set(...viewpoint.customTarget.position)
         flyGoalRef.current.target.set(...viewpoint.customTarget.target)
         flyGoalRef.current.active = true
+        onFlyActiveChange?.(true)
+        invalidate()
       }
       return
     }
 
+    const interiorSpot: InteriorSpot | undefined =
+      viewpoint.interiorSpot ??
+      (viewpoint.preset === 'jacaranda-lobby'
+        ? 'lobby'
+        : viewpoint.preset === 'unit-101' || viewpoint.preset === 'balcony'
+          ? viewpoint.preset
+          : undefined)
+
     if (
-      viewpoint.preset === 'jacaranda-lobby' ||
-      viewpoint.preset === 'unit-101' ||
-      viewpoint.preset === 'balcony' ||
+      interiorSpot ||
       (isWalkMode && (viewpoint.preset === 'courtyard' || viewpoint.preset === 'entrance'))
     ) {
       flyGoalRef.current.active = false
-      const spawn = WALK_SPAWNS[viewpoint.preset as keyof typeof WALK_SPAWNS]
+      onFlyActiveChange?.(false)
+      let spawn: { pos: [number, number, number]; yaw: number; pitch: number } | undefined
+      if (interiorSpot) {
+        const targetBuilding =
+          layout.buildings.find(
+            (b) => b.hasExplorableInterior && b.id === (viewpoint.buildingId ?? selectedBuildingId),
+          ) ?? layout.buildings.find((b) => b.hasExplorableInterior)
+        if (targetBuilding) {
+          spawn = getBuildingInteriorSpawn(targetBuilding, interiorSpot)
+        }
+      } else if (viewpoint.preset === 'courtyard' || viewpoint.preset === 'entrance') {
+        spawn = WALK_SPAWNS[viewpoint.preset]
+      }
       if (spawn) {
         charStateRef.current.position.set(...spawn.pos)
         charStateRef.current.velocityY = 0
         charStateRef.current.grounded = true
         yawRef.current = spawn.yaw
         pitchRef.current = spawn.pitch
+        const zone = resolveZoneLabel(spawn.pos[0], spawn.pos[1], spawn.pos[2], layout)
+        lastZoneRef.current = zone
+        onZoneChange?.(zone)
+        invalidate()
       }
       return
     }
@@ -189,18 +246,33 @@ export default function CameraController({
           : AERIAL_VIEWPOINTS[viewpoint.preset as keyof typeof AERIAL_VIEWPOINTS]
       if (prefersReducedMotion) {
         flyGoalRef.current.active = false
+        onFlyActiveChange?.(false)
         camera.position.set(...vp.pos)
         if (orbitRef.current) {
           orbitRef.current.target.set(...vp.target)
           orbitRef.current.update()
         }
+        invalidate()
       } else {
         flyGoalRef.current.pos.set(...vp.pos)
         flyGoalRef.current.target.set(...vp.target)
         flyGoalRef.current.active = true
+        onFlyActiveChange?.(true)
+        invalidate()
       }
     }
-  }, [viewpoint, mode, isWalkMode, camera, layout.aerialViewpoint, prefersReducedMotion])
+  }, [
+    viewpoint,
+    mode,
+    isWalkMode,
+    camera,
+    layout,
+    selectedBuildingId,
+    prefersReducedMotion,
+    invalidate,
+    onFlyActiveChange,
+    onZoneChange,
+  ])
 
   // Focus selected building in Architectural Inspection mode
   useEffect(() => {
@@ -219,7 +291,8 @@ export default function CameraController({
       orbitRef.current.target.set(bx, targetY, bz)
       orbitRef.current.update()
     }
-  }, [mode, selectedBuildingId, camera, layout.buildings, viewpoint?.customTarget])
+    invalidate()
+  }, [mode, selectedBuildingId, camera, layout.buildings, viewpoint?.customTarget, invalidate])
 
   // Handle seamless mode transitions (preserve player position when toggling 1st <-> 3rd person)
   useEffect(() => {
@@ -273,6 +346,7 @@ export default function CameraController({
     }
 
     const onPointerDown = (e: PointerEvent) => {
+      if (dragRef.current.active && dragRef.current.pointerId !== e.pointerId) return
       dragRef.current = {
         active: true,
         lastX: e.clientX,
@@ -358,19 +432,24 @@ export default function CameraController({
         camera.position.lerp(flyGoalRef.current.pos, lerpAlpha)
         orbitRef.current.target.lerp(flyGoalRef.current.target, lerpAlpha)
         orbitRef.current.update()
+        invalidate()
         if (
           camera.position.distanceTo(flyGoalRef.current.pos) < 0.25 &&
           orbitRef.current.target.distanceTo(flyGoalRef.current.target) < 0.2
         ) {
           flyGoalRef.current.active = false
+          onFlyActiveChange?.(false)
         }
       }
-      pushCameraOutOfBoxes(
-        camera.position,
-        1.1,
-        worldPhysics.colliders,
-        worldPhysics.colliderGrid,
-      )
+      if (lastCamPosRef.current.distanceToSquared(camera.position) > 1e-6) {
+        pushCameraOutOfBoxes(
+          camera.position,
+          1.1,
+          worldPhysics.colliders,
+          worldPhysics.colliderGrid,
+        )
+        lastCamPosRef.current.copy(camera.position)
+      }
       return
     }
 
@@ -499,7 +578,9 @@ export default function CameraController({
       dampingFactor={0.07}
       onStart={() => {
         flyGoalRef.current.active = false
+        onFlyActiveChange?.(false)
       }}
+      onChange={() => invalidate()}
     />
   )
 }

@@ -8,6 +8,7 @@ import {
   buildWorldPhysicsData,
   resolveZoneLabel,
 } from '../estateLayout'
+import { getBuildingInteriorSpawn } from '../CameraController'
 import {
   CharacterPhysicsState,
   PLAYER_HEIGHT,
@@ -122,14 +123,17 @@ describe('ProjectConfig & World Physics', () => {
     expect(Math.abs(s.position.y - 0.14)).toBeLessThan(0.02)
   })
 
-  it('verifies no walk spawn point lies inside any 3D collider', () => {
+  it('verifies no walk spawn point lies inside any 3D collider for both explorable blocks', () => {
     const spawns: Array<{ name: string; pos: [number, number, number] }> = [
       { name: 'courtyard', pos: [-22, 0.14, 4] },
       { name: 'entrance', pos: [0, 0.05, -37] },
-      { name: 'jacaranda-lobby', pos: [0, 0.22, -2.5] },
-      { name: 'unit-101', pos: [2.5, 3.2, -10.5] },
-      { name: 'balcony', pos: [1.8, 3.2, -3.2] },
     ]
+    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
+      for (const spot of ['lobby', 'unit-101', 'balcony'] as const) {
+        const s = getBuildingInteriorSpawn(b, spot)
+        spawns.push({ name: `${b.id}-${spot}`, pos: s.pos })
+      }
+    }
 
     for (const spawn of spawns) {
       const [sx, sy, sz] = spawn.pos

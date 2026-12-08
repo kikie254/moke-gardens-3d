@@ -1,17 +1,19 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { MapPin } from 'lucide-react'
-import DevelopmentScene, { SceneLayers } from './scene/DevelopmentScene'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Compass, Footprints, MapPin, User } from 'lucide-react'
+import type { SceneLayers } from './scene/DevelopmentScene'
 import { computeLighting } from './scene/LightingAndSky'
 import { getQualityProfile } from './scene/quality'
 import { useProject } from './config/ProjectContext'
 import { UnitConfig } from './config/schema'
 import {
+  InteriorSpot,
   NavMode,
   ViewpointPreset,
   WalkInput,
 } from './scene/CameraController'
 import { track } from './services/analytics'
 import {
+  NavSection,
   getShowroomState,
   setShowroomState,
   useShowroomStore,
@@ -19,12 +21,13 @@ import {
 import { buildHashState, parseHashState } from './utils/deepLinks'
 import ControlPanel from './ui/ControlPanel'
 import LeadForm from './ui/LeadForm'
-import SettingsMenu from './ui/SettingsMenu'
 import Splash from './ui/Splash'
 import TopBar from './ui/TopBar'
 import TourOverlay from './ui/TourOverlay'
 import UnitPanel from './ui/UnitPanel'
 import VirtualJoystick from './ui/VirtualJoystick'
+
+const LazyDevelopmentScene = lazy(() => import('./scene/DevelopmentScene'))
 
 const VALID_VIEW_PRESETS = new Set<ViewpointPreset>([
   'aerial',
@@ -34,6 +37,27 @@ const VALID_VIEW_PRESETS = new Set<ViewpointPreset>([
   'unit-101',
   'balcony',
 ])
+
+function SceneBootFallback({
+  projectName,
+  logoUrl,
+}: {
+  projectName: string
+  logoUrl: string
+}) {
+  return (
+    <div className="loading-overlay" role="status" aria-live="polite">
+      <div className="loading-card">
+        <img src={logoUrl} alt="" className="loading-logo" />
+        <strong>{projectName}</strong>
+        <span>Initializing 3D engine…</span>
+        <div className="loading-bar-track">
+          <div className="loading-bar-fill" style={{ width: '35%' }} />
+        </div>
+      </div>
+    </div>
+  )
+}
 
 export default function App() {
   const { project, layout } = useProject()
@@ -79,6 +103,8 @@ export default function App() {
     setShowroomState({
       initializedForProject: project.id,
       hour: initialHash.time ?? project.defaultHour,
+      navMode: 'aerial',
+      activeSection: 'overview',
       selectedBuildingId: defaultBuildingId,
       selectedUnitId: initialUnit?.id ?? null,
       unitsOpen: Boolean(initialUnit),
@@ -96,7 +122,7 @@ export default function App() {
     jump: false,
   })
 
-  const lighting = computeLighting(store.hour)
+  const lighting = useMemo(() => computeLighting(store.hour), [store.hour])
   const isWalkMode =
     store.navMode === 'first-person' || store.navMode === 'third-person'
 
@@ -138,7 +164,6 @@ export default function App() {
       if (e.key !== 'Escape') return
       const s = getShowroomState()
       if (s.enquiryModal) setShowroomState({ enquiryModal: null })
-      else if (s.settingsOpen) setShowroomState({ settingsOpen: false })
       else if (s.panelOpen) setShowroomState({ panelOpen: false })
       else if (s.unitsOpen) setShowroomState({ unitsOpen: false })
     }
@@ -206,7 +231,53 @@ export default function App() {
       layers: { ...prev.layers, [key]: !prev.layers[key] },
     }))
 
-  const jumpToViewpoint = (preset: ViewpointPreset) => {
+  const handleResetView = useCallback(() => {
+    setShowroomState((prev) => ({
+      showSplash: false,
+      tourActive: false,
+      navMode: 'aerial',
+      activeSection: 'overview',
+      selectedUnitId: null,
+      activePreset: 'aerial',
+      panelOpen: false,
+      unitsOpen: false,
+      settingsOpen: false,
+      viewpoint: {
+        preset: 'aerial',
+        nonce: (prev.viewpoint?.nonce ?? 0) + 1,
+      },
+    }))
+  }, [])
+
+  const handleSelectSection = useCallback((section: NavSection) => {
+    if (section === 'overview') {
+      setShowroomState((prev) => ({
+        tourActive: false,
+        activeSection: 'overview',
+        navMode: 'aerial',
+        panelOpen: false,
+        unitsOpen: false,
+        viewpoint:
+          prev.navMode !== 'aerial'
+            ? { preset: 'aerial', nonce: (prev.viewpoint?.nonce ?? 0) + 1 }
+            : prev.viewpoint,
+      }))
+      return
+    }
+
+    setShowroomState((prev) => {
+      const togglingSame = prev.panelOpen && prev.activeSection === section
+      return {
+        activeSection: section,
+        panelOpen: !togglingSame,
+        unitsOpen: false,
+        settingsOpen: false,
+      }
+    })
+  }, [])
+
+  const jumpToViewpoint = useCallback((preset: ViewpointPreset) => {
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
     setShowroomState((prev) => {
       const nextMode: NavMode =
         preset === 'jacaranda-lobby' ||
@@ -224,45 +295,82 @@ export default function App() {
         tourActive: false,
         activePreset: preset,
         navMode: nextMode,
+        panelOpen: isNarrow ? false : prev.panelOpen,
         viewpoint: { preset, nonce: (prev.viewpoint?.nonce ?? 0) + 1 },
       }
     })
-  }
+  }, [])
 
-  const handleSelectBuilding = (id: string) => {
+  const handleEnterInterior = useCallback(
+    (buildingId: string, spot: InteriorSpot) => {
+      const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
+      setShowroomState((prev) => ({
+        showSplash: false,
+        tourActive: false,
+        selectedBuildingId: buildingId,
+        selectedUnitId: null,
+        activeSection: 'interiors',
+        navMode:
+          prev.navMode === 'first-person' || prev.navMode === 'third-person'
+            ? prev.navMode
+            : 'first-person',
+        panelOpen: isNarrow ? false : prev.panelOpen,
+        unitsOpen: false,
+        viewpoint: {
+          buildingId,
+          interiorSpot: spot,
+          nonce: (prev.viewpoint?.nonce ?? 0) + 1,
+        },
+      }))
+    },
+    [],
+  )
+
+  const handleSelectBuilding = useCallback((id: string) => {
+    const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
     setShowroomState((prev) => ({
       tourActive: false,
       selectedBuildingId: id,
-      navMode: prev.navMode === 'aerial' ? 'inspect' : prev.navMode,
+      selectedUnitId: null,
+      navMode: 'inspect',
+      activeSection: 'buildings',
+      panelOpen: isNarrow ? false : prev.panelOpen,
+      viewpoint:
+        prev.viewpoint?.customTarget
+          ? { nonce: (prev.viewpoint?.nonce ?? 0) + 1 }
+          : prev.viewpoint,
     }))
-  }
+  }, [])
 
-  const handleSelectUnit = (unit: UnitConfig | null) => {
-    if (!unit) {
-      setShowroomState({ tourActive: false, selectedUnitId: null })
-      return
-    }
-    setShowroomState((prev) => ({
-      tourActive: false,
-      selectedUnitId: unit.id,
-      selectedBuildingId: unit.blockId,
-      activePreset: unit.viewpoint.preset,
-      navMode: 'aerial',
-      viewpoint: {
-        customTarget: {
-          position: unit.viewpoint.position,
-          target: unit.viewpoint.target,
+  const handleSelectUnit = useCallback(
+    (unit: UnitConfig | null) => {
+      if (!unit) {
+        setShowroomState({ tourActive: false, selectedUnitId: null })
+        return
+      }
+      setShowroomState((prev) => ({
+        tourActive: false,
+        selectedUnitId: unit.id,
+        selectedBuildingId: unit.blockId,
+        activePreset: unit.viewpoint.preset,
+        navMode: 'aerial',
+        viewpoint: {
+          customTarget: {
+            position: unit.viewpoint.position,
+            target: unit.viewpoint.target,
+          },
+          nonce: (prev.viewpoint?.nonce ?? 0) + 1,
         },
-        nonce: (prev.viewpoint?.nonce ?? 0) + 1,
-      },
-    }))
-    track('unit_viewed', {
-      projectId: project.id,
-      unitId: unit.id,
-      unitLabel: unit.label,
-      price: unit.price,
-    })
-  }
+      }))
+      track('unit_viewed', {
+        projectId: project.id,
+        unitId: unit.id,
+        unitLabel: unit.label,
+        price: unit.price,
+      })
+    },
+    [project.id],
+  )
 
   const handleCopyLink = async (): Promise<boolean> => {
     if (typeof navigator === 'undefined' || !navigator.clipboard) return false
@@ -288,6 +396,13 @@ export default function App() {
   const footerLine =
     project.footerText ??
     `${project.name} · Interactive 3D Real-Estate Showroom`
+  const firstExplorableId =
+    layout.buildings.find((b) => b.hasExplorableInterior)?.id ??
+    layout.buildings[0]?.id ??
+    ''
+
+  const showJoystick =
+    isWalkMode && !store.panelOpen && !store.unitsOpen && !store.tourActive && !store.showSplash
 
   return (
     <main
@@ -299,19 +414,11 @@ export default function App() {
         tagline={project.tagline}
         logoUrl={project.brand.logoUrl}
         shortMark={shortMark}
-        navMode={store.navMode}
-        tourCount={project.tour.length}
-        tourActive={store.tourActive}
+        activeSection={store.activeSection}
+        panelOpen={store.panelOpen}
         unitCount={project.units.length}
         unitsOpen={store.unitsOpen}
-        panelOpen={store.panelOpen}
-        settingsOpen={store.settingsOpen}
-        onSelectMode={(navMode) => setShowroomState({ navMode })}
-        onToggleTour={() =>
-          store.tourActive
-            ? setShowroomState({ tourActive: false })
-            : startTour()
-        }
+        onSelectSection={handleSelectSection}
         onToggleUnits={() =>
           setShowroomState((prev) => ({
             unitsOpen: !prev.unitsOpen,
@@ -319,49 +426,50 @@ export default function App() {
             settingsOpen: false,
           }))
         }
-        onTogglePanel={() =>
-          setShowroomState((prev) => ({
-            panelOpen: !prev.panelOpen,
-            unitsOpen: false,
-            settingsOpen: false,
-          }))
-        }
-        onToggleSettings={() =>
-          setShowroomState((prev) => ({ settingsOpen: !prev.settingsOpen }))
-        }
+        onResetView={handleResetView}
       />
 
       <section className="viewer">
-        <DevelopmentScene
-          layout={layout}
-          projectName={project.name}
-          logoUrl={project.brand.logoUrl}
-          posterUrl={project.brand.posterUrl}
-          contact={project.contact}
-          units={project.units}
-          showStatusOverlay={store.showStatusOverlay}
-          selectedUnitId={store.selectedUnitId}
-          hour={store.hour}
-          layers={store.layers}
-          navMode={store.navMode}
-          viewpoint={store.viewpoint}
-          selectedBuildingId={store.selectedBuildingId}
-          mouseSensitivity={store.mouseSensitivity}
-          prefersReducedMotion={store.prefersReducedMotion}
-          qualityPref={store.qualityPref}
-          qualityProfile={qualityProfile}
-          onAutoTierChange={(autoTier) => setShowroomState({ autoTier })}
-          walkInputRef={walkInputRef}
-          onSelectBuilding={handleSelectBuilding}
-          onSelectUnit={(unit) => {
-            setShowroomState({ unitsOpen: true, panelOpen: false })
-            handleSelectUnit(unit)
-          }}
-          onZoneChange={(zoneLabel) => setShowroomState({ zoneLabel })}
-          onPointerLockChange={(pointerLocked) =>
-            setShowroomState({ pointerLocked })
+        <Suspense
+          fallback={
+            <SceneBootFallback
+              projectName={project.name}
+              logoUrl={project.brand.logoUrl}
+            />
           }
-        />
+        >
+          <LazyDevelopmentScene
+            layout={layout}
+            projectName={project.name}
+            logoUrl={project.brand.logoUrl}
+            posterUrl={project.brand.posterUrl}
+            contact={project.contact}
+            units={project.units}
+            showStatusOverlay={store.showStatusOverlay}
+            selectedUnitId={store.selectedUnitId}
+            hour={store.hour}
+            layers={store.layers}
+            navMode={store.navMode}
+            tourActive={store.tourActive}
+            viewpoint={store.viewpoint}
+            selectedBuildingId={store.selectedBuildingId}
+            mouseSensitivity={store.mouseSensitivity}
+            prefersReducedMotion={store.prefersReducedMotion}
+            qualityPref={store.qualityPref}
+            qualityProfile={qualityProfile}
+            onAutoTierChange={(autoTier) => setShowroomState({ autoTier })}
+            walkInputRef={walkInputRef}
+            onSelectBuilding={handleSelectBuilding}
+            onSelectUnit={(unit) => {
+              setShowroomState({ unitsOpen: true, panelOpen: false })
+              handleSelectUnit(unit)
+            }}
+            onZoneChange={(zoneLabel) => setShowroomState({ zoneLabel })}
+            onPointerLockChange={(pointerLocked) =>
+              setShowroomState({ pointerLocked })
+            }
+          />
+        </Suspense>
 
         <div className="scene-title">
           <span className="eyebrow">{project.tagline}</span>
@@ -375,11 +483,40 @@ export default function App() {
           )}
         </div>
 
+        {isWalkMode && !store.showSplash && (
+          <div className="walk-hud-pills" role="group" aria-label="Walk controls">
+            <button
+              type="button"
+              className={store.navMode === 'first-person' ? 'active' : ''}
+              onClick={() => setShowroomState({ navMode: 'first-person' })}
+            >
+              <Footprints size={14} />
+              <span>1st Person</span>
+            </button>
+            <button
+              type="button"
+              className={store.navMode === 'third-person' ? 'active' : ''}
+              onClick={() => setShowroomState({ navMode: 'third-person' })}
+            >
+              <User size={14} />
+              <span>3rd Person</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleResetView}
+              aria-label="Exit walk to Aerial overview"
+            >
+              <Compass size={14} />
+              <span>Aerial</span>
+            </button>
+          </div>
+        )}
+
         {store.navMode === 'first-person' && (
           <div className="crosshair" aria-hidden="true" />
         )}
 
-        {isWalkMode && <VirtualJoystick walkInputRef={walkInputRef} />}
+        {showJoystick && <VirtualJoystick walkInputRef={walkInputRef} />}
 
         {store.unitsOpen && (
           <UnitPanel
@@ -408,6 +545,7 @@ export default function App() {
 
         {store.panelOpen && (
           <ControlPanel
+            activeSection={store.activeSection}
             hour={store.hour}
             lighting={lighting}
             navMode={store.navMode}
@@ -417,15 +555,44 @@ export default function App() {
             buildings={layout.buildings}
             selectedBuildingId={store.selectedBuildingId}
             layers={store.layers}
+            tourCount={project.tour.length}
+            tourActive={store.tourActive}
+            qualityPref={store.qualityPref}
+            activeTier={activeTier}
+            prefersReducedMotion={store.prefersReducedMotion}
+            onSelectSection={handleSelectSection}
+            onSelectMode={(navMode) => setShowroomState({ navMode })}
             onChangeHour={(hour) => setShowroomState({ hour })}
             onJumpViewpoint={jumpToViewpoint}
-            onSelectBuilding={(selectedBuildingId) =>
-              setShowroomState({ selectedBuildingId })
+            onEnterInterior={handleEnterInterior}
+            onSelectBuilding={handleSelectBuilding}
+            onOpenUnitsForBuilding={(id) => {
+              const firstBlockUnit = project.units.find((u) => u.blockId === id) ?? null
+              setShowroomState({
+                selectedBuildingId: id,
+                unitsOpen: true,
+                panelOpen: false,
+              })
+              if (firstBlockUnit) {
+                handleSelectUnit(firstBlockUnit)
+              }
+            }}
+            onToggleTour={() =>
+              store.tourActive
+                ? setShowroomState({ tourActive: false })
+                : startTour()
             }
+            onResetView={handleResetView}
             onChangeSensitivity={(mouseSensitivity) =>
               setShowroomState({ mouseSensitivity })
             }
             onToggleLayer={toggleLayer}
+            onChangeQuality={(qualityPref) => setShowroomState({ qualityPref })}
+            onToggleReducedMotion={() =>
+              setShowroomState((prev) => ({
+                prefersReducedMotion: !prev.prefersReducedMotion,
+              }))
+            }
             onClose={() => setShowroomState({ panelOpen: false })}
           />
         )}
@@ -454,41 +621,52 @@ export default function App() {
           />
         )}
 
-        {store.settingsOpen && (
-          <SettingsMenu
-            qualityPref={store.qualityPref}
-            activeTier={activeTier}
-            prefersReducedMotion={store.prefersReducedMotion}
-            onChangeQuality={(qualityPref) => setShowroomState({ qualityPref })}
-            onToggleReducedMotion={() =>
-              setShowroomState((prev) => ({
-                prefersReducedMotion: !prev.prefersReducedMotion,
-              }))
-            }
-            onClose={() => setShowroomState({ settingsOpen: false })}
-          />
-        )}
-
         {store.showSplash && (
           <Splash
             project={project}
+            onExploreEstate={() =>
+              setShowroomState({
+                showSplash: false,
+                navMode: 'aerial',
+                activeSection: 'overview',
+              })
+            }
+            onViewBuildings={() =>
+              setShowroomState({
+                showSplash: false,
+                navMode: 'inspect',
+                activeSection: 'buildings',
+                panelOpen: true,
+              })
+            }
+            onExploreInteriors={() => {
+              if (firstExplorableId) {
+                handleEnterInterior(firstExplorableId, 'lobby')
+              } else {
+                setShowroomState({
+                  showSplash: false,
+                  activeSection: 'interiors',
+                  panelOpen: true,
+                })
+              }
+            }}
+            onResetView={handleResetView}
             onStartTour={() => {
               setShowroomState({ showSplash: false })
               startTour()
             }}
-            onExploreFreely={() => setShowroomState({ showSplash: false })}
           />
         )}
 
-        {!store.tourActive && (
+        {!store.tourActive && !store.showSplash && (
           <div className="bottom-note">
             {store.navMode === 'aerial'
-              ? 'Aerial mode · Drag to orbit · Scroll to zoom · Click any building to inspect'
+              ? 'Aerial overview · Drag to orbit · Scroll to zoom · Click any building to inspect'
               : store.navMode === 'inspect'
-                ? 'Inspect mode · Examine facades, balconies, and rooftop arrays'
+                ? 'Inspect mode · Drag to rotate around building · Choose another block in Buildings'
                 : store.pointerLocked
                   ? 'Mouse locked · Esc to release · WASD move · Shift run · Space jump'
-                  : 'Free-roam · Click for pointer lock or drag to look · WASD / Joystick to move'}
+                  : 'Walk mode · Drag to look · WASD or Joystick to move · Space jump'}
           </div>
         )}
       </section>

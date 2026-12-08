@@ -36,6 +36,8 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   const [errorDetails, setErrorDetails] = useState<string[] | null>(null)
   const [loading, setLoading] = useState(true)
 
+  const [reloadNonce, setReloadNonce] = useState(0)
+
   useEffect(() => {
     let cancelled = false
 
@@ -90,7 +92,7 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [projectId])
+  }, [projectId, reloadNonce])
 
   useEffect(() => {
     if (!project) return
@@ -106,10 +108,16 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
   if (loading) {
     return (
       <div className="config-status-screen" role="status" aria-live="polite">
-        <div className="config-status-card">
+        <div className="config-status-card config-brand-boot">
+          <img
+            src="/projects/moke-gardens-logo.svg"
+            alt="Moke Gardens"
+            className="splash-logo"
+          />
+          <span className="eyebrow">MOKE GARDENS</span>
+          <h1>Explore the development in interactive 3D</h1>
+          <p>Loading masterplan, residences, and live unit availability…</p>
           <div className="config-spinner" aria-hidden="true" />
-          <h1>Loading showroom configuration</h1>
-          <p>Preparing 3D masterplan and unit availability for “{projectId}”…</p>
         </div>
       </div>
     )
@@ -133,6 +141,13 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
             </ul>
           )}
           <div className="config-error-actions">
+            <button
+              type="button"
+              className="btn-secondary"
+              onClick={() => setReloadNonce((n) => n + 1)}
+            >
+              Retry loading
+            </button>
             <a href="?project=moke-gardens" className="config-reset-btn">
               Load default project
             </a>

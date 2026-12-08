@@ -1,146 +1,136 @@
 import {
-  Eye,
-  Footprints,
+  Building2,
+  Compass,
+  DoorOpen,
   Home,
-  Orbit,
-  Play,
-  Settings,
+  RotateCcw,
   SlidersHorizontal,
-  User,
-  X,
+  Sun,
 } from 'lucide-react'
-import { NavMode } from '../scene/CameraController'
+import { NavSection } from '../state/showroomStore'
 
 interface TopBarProps {
   projectName: string
   tagline: string
   logoUrl: string
   shortMark: string
-  navMode: NavMode
-  tourCount: number
-  tourActive: boolean
+  activeSection: NavSection
+  panelOpen: boolean
   unitCount: number
   unitsOpen: boolean
-  panelOpen: boolean
-  settingsOpen: boolean
-  onSelectMode: (mode: NavMode) => void
-  onToggleTour: () => void
+  onSelectSection: (section: NavSection) => void
   onToggleUnits: () => void
-  onTogglePanel: () => void
-  onToggleSettings: () => void
+  onResetView: () => void
 }
+
+const NAV_ITEMS: Array<{
+  id: NavSection
+  label: string
+  mobileLabel: string
+  icon: typeof Compass
+}> = [
+  { id: 'overview', label: 'Estate Overview', mobileLabel: 'Overview', icon: Compass },
+  { id: 'buildings', label: 'Buildings', mobileLabel: 'Buildings', icon: Building2 },
+  { id: 'interiors', label: 'Explore Interiors', mobileLabel: 'Interiors', icon: DoorOpen },
+  { id: 'environment', label: 'Environment', mobileLabel: 'Sky', icon: Sun },
+  { id: 'settings', label: 'Advanced Settings', mobileLabel: 'Settings', icon: SlidersHorizontal },
+]
 
 export default function TopBar({
   projectName,
   tagline,
   logoUrl,
   shortMark,
-  navMode,
-  tourCount,
-  tourActive,
+  activeSection,
+  panelOpen,
   unitCount,
   unitsOpen,
-  panelOpen,
-  settingsOpen,
-  onSelectMode,
-  onToggleTour,
+  onSelectSection,
   onToggleUnits,
-  onTogglePanel,
-  onToggleSettings,
+  onResetView,
 }: TopBarProps) {
   return (
-    <header className="topbar">
-      <div className="brand">
-        {logoUrl ? (
-          <img src={logoUrl} alt="" className="brand-logo" />
-        ) : (
-          <b>{shortMark}</b>
-        )}
-        <div>
-          <strong>{projectName}</strong>
-          <span>{tagline}</span>
-        </div>
-      </div>
-
-      <div className="topbar-actions">
-        <div className="mode-switch" role="group" aria-label="Camera mode">
-          <button
-            type="button"
-            className={navMode === 'aerial' ? 'active' : ''}
-            onClick={() => onSelectMode('aerial')}
-          >
-            <Orbit size={15} />
-            <span>Aerial</span>
-          </button>
-          <button
-            type="button"
-            className={navMode === 'first-person' ? 'active' : ''}
-            onClick={() => onSelectMode('first-person')}
-          >
-            <Footprints size={15} />
-            <span>First-person</span>
-          </button>
-          <button
-            type="button"
-            className={navMode === 'third-person' ? 'active' : ''}
-            onClick={() => onSelectMode('third-person')}
-          >
-            <User size={15} />
-            <span>Third-person</span>
-          </button>
-          <button
-            type="button"
-            className={navMode === 'inspect' ? 'active' : ''}
-            onClick={() => onSelectMode('inspect')}
-          >
-            <Eye size={15} />
-            <span>Inspect</span>
-          </button>
+    <>
+      <header className="topbar">
+        <div className="brand">
+          {logoUrl ? (
+            <img src={logoUrl} alt="" className="brand-logo" />
+          ) : (
+            <b>{shortMark}</b>
+          )}
+          <div>
+            <strong>{projectName}</strong>
+            <span>{tagline}</span>
+          </div>
         </div>
 
-        {tourCount > 0 && (
+        <nav className="desktop-nav" aria-label="Primary navigation">
+          <div className="mode-switch" role="group" aria-label="Showroom sections">
+            {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+              const isActive =
+                id === 'overview'
+                  ? activeSection === 'overview' && !panelOpen && !unitsOpen
+                  : activeSection === id && panelOpen
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={isActive ? 'active' : ''}
+                  onClick={() => onSelectSection(id)}
+                  aria-pressed={isActive}
+                >
+                  <Icon size={15} />
+                  <span>{label}</span>
+                </button>
+              )
+            })}
+          </div>
+        </nav>
+
+        <div className="topbar-actions">
           <button
             type="button"
-            className={`panel-toggle ${tourActive ? 'active' : ''}`}
-            onClick={onToggleTour}
-            aria-pressed={tourActive}
+            className={`panel-toggle ${unitsOpen ? 'active' : ''}`}
+            onClick={onToggleUnits}
+            aria-expanded={unitsOpen}
           >
-            <Play size={15} />
-            <span>{tourActive ? 'Stop tour' : 'Tour'}</span>
+            <Home size={15} />
+            <span>Units ({unitCount})</span>
           </button>
-        )}
 
-        <button
-          type="button"
-          className={`panel-toggle ${unitsOpen ? 'active' : ''}`}
-          onClick={onToggleUnits}
-          aria-expanded={unitsOpen}
-        >
-          <Home size={15} />
-          <span>Units ({unitCount})</span>
-        </button>
+          <button
+            type="button"
+            className="panel-toggle"
+            onClick={onResetView}
+            title="Reset camera to Aerial overview"
+            aria-label="Reset View"
+          >
+            <RotateCcw size={15} />
+            <span className="reset-label">Reset View</span>
+          </button>
+        </div>
+      </header>
 
-        <button
-          type="button"
-          className={`panel-toggle ${panelOpen ? 'active' : ''}`}
-          onClick={onTogglePanel}
-          aria-expanded={panelOpen}
-          aria-label={panelOpen ? 'Hide scene controls' : 'Show scene controls'}
-        >
-          {panelOpen ? <X size={15} /> : <SlidersHorizontal size={15} />}
-          <span>{panelOpen ? 'Hide' : 'Controls'}</span>
-        </button>
-
-        <button
-          type="button"
-          className={`panel-toggle icon-only ${settingsOpen ? 'active' : ''}`}
-          onClick={onToggleSettings}
-          aria-label="Graphics and motion settings"
-          aria-expanded={settingsOpen}
-        >
-          <Settings size={15} />
-        </button>
-      </div>
-    </header>
+      <nav className="mobile-nav-dock" aria-label="Mobile navigation">
+        {NAV_ITEMS.map(({ id, mobileLabel, icon: Icon }) => {
+          const isActive =
+            id === 'overview'
+              ? activeSection === 'overview' && !panelOpen && !unitsOpen
+              : activeSection === id && panelOpen
+          return (
+            <button
+              key={id}
+              type="button"
+              className={isActive ? 'active' : ''}
+              onClick={() => onSelectSection(id)}
+              aria-pressed={isActive}
+            >
+              <Icon size={17} />
+              <span>{mobileLabel}</span>
+            </button>
+          )
+        })}
+      </nav>
+    </>
   )
 }

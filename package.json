@@ -16,7 +16,8 @@
     "format": "prettier --check .",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
-    "verify": "tsx scripts/verifyWorld.ts"
+    "verify": "tsx scripts/verifyWorld.ts",
+    "test:smoke": "node scripts/smokeTest.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",

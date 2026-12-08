@@ -8,6 +8,13 @@ import {
   detectInitialQualityTier,
 } from '../scene/quality'
 
+export type NavSection =
+  | 'overview'
+  | 'buildings'
+  | 'interiors'
+  | 'environment'
+  | 'settings'
+
 export interface EnquiryModalState {
   unit: UnitConfig | null
   mode: 'enquiry' | 'reserve'
@@ -17,6 +24,7 @@ export interface ShowroomState {
   initializedForProject: string | null
   hour: number
   navMode: NavMode
+  activeSection: NavSection
   selectedBuildingId: string
   selectedUnitId: string | null
   showStatusOverlay: boolean
@@ -47,6 +55,7 @@ let state: ShowroomState = {
   initializedForProject: null,
   hour: 14.5,
   navMode: 'aerial',
+  activeSection: 'overview',
   selectedBuildingId: '',
   selectedUnitId: null,
   showStatusOverlay: false,

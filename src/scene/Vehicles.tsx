@@ -8,6 +8,8 @@ interface VehiclesProps {
   layout: EstateLayoutData
   nightFactor: number
   maxVehicles?: number
+  castDetailShadows?: boolean
+  usePhysicalGlass?: boolean
 }
 
 interface SampledPath {
@@ -164,11 +166,14 @@ interface SharedCarResources {
   plateMat: THREE.MeshStandardMaterial
   tireMat: THREE.MeshStandardMaterial
   rimMat: THREE.MeshStandardMaterial
-  windshieldMat: THREE.MeshPhysicalMaterial
-  sideGlassMat: THREE.MeshPhysicalMaterial
+  windshieldMat: THREE.Material
+  sideGlassMat: THREE.Material
+  headlightOffMat: THREE.MeshStandardMaterial
+  headlightOnMat: THREE.MeshStandardMaterial
+  headlightBeamMat: THREE.MeshBasicMaterial
 }
 
-function createSharedCarResources(): SharedCarResources {
+function createSharedCarResources(usePhysicalGlass: boolean): SharedCarResources {
   const tireGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.2, 16)
   tireGeo.rotateZ(Math.PI / 2)
   const rimGeo = new THREE.CylinderGeometry(0.17, 0.17, 0.21, 12)
@@ -183,16 +188,44 @@ function createSharedCarResources(): SharedCarResources {
     plateMat: new THREE.MeshStandardMaterial({ color: '#eef1f2', roughness: 0.5 }),
     tireMat: new THREE.MeshStandardMaterial({ color: '#181b1f', roughness: 0.82 }),
     rimMat: new THREE.MeshStandardMaterial({ color: '#c4c9ce', metalness: 0.85, roughness: 0.22 }),
-    windshieldMat: new THREE.MeshPhysicalMaterial({
-      color: '#1a2c36',
-      roughness: 0.08,
-      metalness: 0.45,
-      clearcoat: 0.9,
+    windshieldMat: usePhysicalGlass
+      ? new THREE.MeshPhysicalMaterial({
+          color: '#1a2c36',
+          roughness: 0.08,
+          metalness: 0.45,
+          clearcoat: 0.9,
+        })
+      : new THREE.MeshStandardMaterial({
+          color: '#1a2c36',
+          roughness: 0.1,
+          metalness: 0.55,
+        }),
+    sideGlassMat: usePhysicalGlass
+      ? new THREE.MeshPhysicalMaterial({
+          color: '#1c2f3a',
+          roughness: 0.1,
+          metalness: 0.42,
+        })
+      : new THREE.MeshStandardMaterial({
+          color: '#1c2f3a',
+          roughness: 0.12,
+          metalness: 0.5,
+        }),
+    headlightOffMat: new THREE.MeshStandardMaterial({
+      color: '#fff6df',
+      emissive: '#fff2c2',
+      emissiveIntensity: 0.15,
     }),
-    sideGlassMat: new THREE.MeshPhysicalMaterial({
-      color: '#1c2f3a',
-      roughness: 0.1,
-      metalness: 0.42,
+    headlightOnMat: new THREE.MeshStandardMaterial({
+      color: '#fff6df',
+      emissive: '#fff2c2',
+      emissiveIntensity: 2.8,
+    }),
+    headlightBeamMat: new THREE.MeshBasicMaterial({
+      color: '#ffeec2',
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
     }),
   }
 }
@@ -200,9 +233,13 @@ function createSharedCarResources(): SharedCarResources {
 function InstancedParkedCars({
   bays,
   shared,
+  castDetailShadows,
+  usePhysicalGlass,
 }: {
   bays: ParkingBaySpec[]
   shared: SharedCarResources
+  castDetailShadows: boolean
+  usePhysicalGlass: boolean
 }) {
   const chassisRef = useRef<THREE.InstancedMesh>(null)
   const paintedRef = useRef<THREE.InstancedMesh>(null)
@@ -229,14 +266,20 @@ function InstancedParkedCars({
 
   const parkedPaintMat = useMemo(
     () =>
-      new THREE.MeshPhysicalMaterial({
-        color: '#ffffff',
-        metalness: 0.48,
-        roughness: 0.26,
-        clearcoat: 0.68,
-        clearcoatRoughness: 0.18,
-      }),
-    [],
+      usePhysicalGlass
+        ? new THREE.MeshPhysicalMaterial({
+            color: '#ffffff',
+            metalness: 0.48,
+            roughness: 0.26,
+            clearcoat: 0.68,
+            clearcoatRoughness: 0.18,
+          })
+        : new THREE.MeshStandardMaterial({
+            color: '#ffffff',
+            metalness: 0.48,
+            roughness: 0.28,
+          }),
+    [usePhysicalGlass],
   )
   const parkedHeadlightMat = useMemo(
     () =>
@@ -406,12 +449,12 @@ function InstancedParkedCars({
       <instancedMesh
         ref={chassisRef}
         args={[shared.boxGeo, shared.chassisMat, counts.cars]}
-        castShadow
+        castShadow={castDetailShadows}
       />
       <instancedMesh
         ref={paintedRef}
         args={[shared.boxGeo, parkedPaintMat, counts.painted]}
-        castShadow
+        castShadow={castDetailShadows}
         receiveShadow
       />
       <instancedMesh
@@ -441,7 +484,7 @@ function InstancedParkedCars({
       <instancedMesh
         ref={tireRef}
         args={[shared.tireGeo, shared.tireMat, counts.wheels]}
-        castShadow
+        castShadow={castDetailShadows}
       />
       <instancedMesh
         ref={rimRef}
@@ -455,16 +498,18 @@ function CarMesh({
   color,
   variant = 'sedan',
   lightsOn,
-  nightFactor,
   shared,
+  castDetailShadows,
+  usePhysicalGlass,
   onWheelRef,
   onBrakeMatRef,
 }: {
   color: string
   variant?: CarVariant
   lightsOn: boolean
-  nightFactor: number
   shared: SharedCarResources
+  castDetailShadows: boolean
+  usePhysicalGlass: boolean
   onWheelRef?: (idx: number, el: THREE.Group | null) => void
   onBrakeMatRef?: (el: THREE.MeshStandardMaterial | null) => void
 }) {
@@ -472,14 +517,20 @@ function CarMesh({
 
   const paintMat = useMemo(
     () =>
-      new THREE.MeshPhysicalMaterial({
-        color,
-        metalness: 0.5,
-        roughness: 0.26,
-        clearcoat: 0.7,
-        clearcoatRoughness: 0.18,
-      }),
-    [color],
+      usePhysicalGlass
+        ? new THREE.MeshPhysicalMaterial({
+            color,
+            metalness: 0.5,
+            roughness: 0.26,
+            clearcoat: 0.7,
+            clearcoatRoughness: 0.18,
+          })
+        : new THREE.MeshStandardMaterial({
+            color,
+            metalness: 0.5,
+            roughness: 0.28,
+          }),
+    [color, usePhysicalGlass],
   )
 
   useEffect(() => {
@@ -495,14 +546,14 @@ function CarMesh({
         scale={[1.58, 0.14, d.bodyLen - 0.12]}
         geometry={shared.boxGeo}
         material={shared.chassisMat}
-        castShadow
+        castShadow={castDetailShadows}
       />
       <mesh
         position={[0, 0.47, 0]}
         scale={[1.64, d.bodyHeight, d.bodyLen]}
         geometry={shared.boxGeo}
         material={paintMat}
-        castShadow
+        castShadow={castDetailShadows}
         receiveShadow
       />
       <mesh
@@ -511,14 +562,14 @@ function CarMesh({
         scale={[1.52, 0.12, d.hoodLen]}
         geometry={shared.boxGeo}
         material={paintMat}
-        castShadow
+        castShadow={castDetailShadows}
       />
       <mesh
         position={[0, 0.48 + d.bodyHeight / 2 + d.cabinHeight / 2 - 0.04, d.cabinZ]}
         scale={[1.38, d.cabinHeight, d.cabinLen]}
         geometry={shared.boxGeo}
         material={paintMat}
-        castShadow
+        castShadow={castDetailShadows}
       />
       <mesh
         position={[0, 0.48 + d.bodyHeight / 2 + d.cabinHeight * 0.45, d.cabinZ + d.cabinLen / 2 + 0.1]}
@@ -589,27 +640,16 @@ function CarMesh({
           position={[hx, 0.5, d.bodyLen / 2 + 0.03]}
           scale={[0.3, 0.13, 0.04]}
           geometry={shared.boxGeo}
-        >
-          <meshStandardMaterial
-            color="#fff6df"
-            emissive="#fff2c2"
-            emissiveIntensity={lightsOn ? 2.8 : 0.15}
-          />
-        </mesh>
+          material={lightsOn ? shared.headlightOnMat : shared.headlightOffMat}
+        />
       ))}
       {lightsOn && (
         <mesh
           rotation={[-Math.PI / 2, 0, 0]}
           position={[0, 0.03, d.bodyLen / 2 + 3.2]}
           geometry={shared.headlightBeamGeo}
-        >
-          <meshBasicMaterial
-            color="#ffeec2"
-            transparent
-            opacity={0.14 * nightFactor}
-            depthWrite={false}
-          />
-        </mesh>
+          material={shared.headlightBeamMat}
+        />
       )}
 
       <mesh
@@ -640,7 +680,7 @@ function CarMesh({
             onWheelRef?.(idx, el)
           }}
         >
-          <mesh geometry={shared.tireGeo} material={shared.tireMat} castShadow />
+          <mesh geometry={shared.tireGeo} material={shared.tireMat} castShadow={castDetailShadows} />
           <mesh geometry={shared.rimGeo} material={shared.rimMat} />
         </group>
       ))}
@@ -675,8 +715,14 @@ export default function Vehicles({
   layout,
   nightFactor,
   maxVehicles = 99,
+  castDetailShadows = true,
+  usePhysicalGlass = true,
 }: VehiclesProps) {
-  const shared = useMemo(() => createSharedCarResources(), [])
+  const shared = useMemo(() => createSharedCarResources(usePhysicalGlass), [usePhysicalGlass])
+
+  useEffect(() => {
+    shared.headlightBeamMat.opacity = 0.14 * nightFactor
+  }, [shared, nightFactor])
 
   useEffect(() => {
     return () => {
@@ -691,6 +737,9 @@ export default function Vehicles({
       shared.rimMat.dispose()
       shared.windshieldMat.dispose()
       shared.sideGlassMat.dispose()
+      shared.headlightOffMat.dispose()
+      shared.headlightOnMat.dispose()
+      shared.headlightBeamMat.dispose()
     }
   }, [shared])
 
@@ -709,6 +758,13 @@ export default function Vehicles({
       ),
     [layout.vehicleRoutes.length, maxVehicles],
   )
+  const routeCarGroups = useMemo(() => {
+    const groups: number[][] = paths.map(() => [])
+    activeCars.forEach((c, idx) => {
+      groups[c.routeIndex]?.push(idx)
+    })
+    return groups
+  }, [paths, activeCars])
   const occupiedBays = useMemo(
     () => layout.parkingBays.filter((p) => p.occupied),
     [layout.parkingBays],
@@ -751,15 +807,15 @@ export default function Vehicles({
   useFrame((_, delta) => {
     const dt = Math.min(delta, 1 / 30)
     const lightsOn = nightFactor > 0.15
+    const player = simulationStore.player
+    const peds = simulationStore.pedestrians
 
     for (let rIdx = 0; rIdx < paths.length; rIdx++) {
       const path = paths[rIdx]
-      const routeCarIndices: number[] = []
-      activeCars.forEach((c, idx) => {
-        if (c.routeIndex === rIdx) routeCarIndices.push(idx)
-      })
+      const routeCarIndices = routeCarGroups[rIdx]
 
-      for (const idx of routeCarIndices) {
+      for (let k = 0; k < routeCarIndices.length; k++) {
+        const idx = routeCarIndices[k]
         const spec = activeCars[idx]
         const state = simState.current[idx]
 
@@ -768,7 +824,8 @@ export default function Vehicles({
         state.dir.copy(tempDir)
 
         let minAheadGap = Infinity
-        for (const otherIdx of routeCarIndices) {
+        for (let m = 0; m < routeCarIndices.length; m++) {
+          const otherIdx = routeCarIndices[m]
           if (otherIdx === idx) continue
           const otherDist = simState.current[otherIdx].dist
           const gap =
@@ -780,10 +837,9 @@ export default function Vehicles({
         }
 
         let hazardSlowdown = 1.0
-        const checkHazard = (hx: number, hz: number, hy: number) => {
-          if (hy > 1.5) return
-          const dx = hx - tempPos.x
-          const dz = hz - tempPos.z
+        if (player.y <= 1.5) {
+          const dx = player.x - tempPos.x
+          const dz = player.z - tempPos.z
           const forwardProj = dx * tempDir.x + dz * tempDir.z
           if (forwardProj > 0.5 && forwardProj < 8.5) {
             const sideDist = Math.abs(dx * -tempDir.z + dz * tempDir.x)
@@ -793,15 +849,19 @@ export default function Vehicles({
             }
           }
         }
-
-        checkHazard(
-          simulationStore.player.x,
-          simulationStore.player.z,
-          simulationStore.player.y,
-        )
-        for (let p = 0; p < simulationStore.pedestrians.length; p++) {
-          const ped = simulationStore.pedestrians[p]
-          checkHazard(ped.x, ped.z, ped.y)
+        for (let p = 0; p < peds.length; p++) {
+          const ped = peds[p]
+          if (ped.y > 1.5) continue
+          const dx = ped.x - tempPos.x
+          const dz = ped.z - tempPos.z
+          const forwardProj = dx * tempDir.x + dz * tempDir.z
+          if (forwardProj > 0.5 && forwardProj < 8.5) {
+            const sideDist = Math.abs(dx * -tempDir.z + dz * tempDir.x)
+            if (sideDist < 2.2) {
+              const factor = Math.max(0, (forwardProj - 3.0) / 5.5)
+              if (factor < hazardSlowdown) hazardSlowdown = factor
+            }
+          }
         }
 
         const spacingFactor =
@@ -861,8 +921,9 @@ export default function Vehicles({
             color={car.color}
             variant={car.variant}
             lightsOn={lightsOn}
-            nightFactor={nightFactor}
             shared={shared}
+            castDetailShadows={castDetailShadows}
+            usePhysicalGlass={usePhysicalGlass}
             onWheelRef={(wIdx, el) => {
               wheelRefsList.current[idx][wIdx] = el
             }}
@@ -873,7 +934,12 @@ export default function Vehicles({
         </group>
       ))}
 
-      <InstancedParkedCars bays={occupiedBays} shared={shared} />
+      <InstancedParkedCars
+        bays={occupiedBays}
+        shared={shared}
+        castDetailShadows={castDetailShadows}
+        usePhysicalGlass={usePhysicalGlass}
+      />
     </group>
   )
 }

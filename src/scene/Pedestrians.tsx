@@ -149,9 +149,11 @@ interface PedRigRefs {
 export default function Pedestrians({
   layout,
   maxPedestrians = 99,
+  castDetailShadows = true,
 }: {
   layout: EstateLayoutData
   maxPedestrians?: number
+  castDetailShadows?: boolean
 }) {
   const sharedGeos = useMemo(
     () => ({
@@ -328,14 +330,14 @@ export default function Pedestrians({
                 rigRefs.current[idx].body = el
               }}
             >
-              <mesh position={[0, 1.57, 0]} geometry={sharedGeos.head} material={skinMat} castShadow />
+              <mesh position={[0, 1.57, 0]} geometry={sharedGeos.head} material={skinMat} castShadow={castDetailShadows} />
               <mesh position={[0, 1.44, 0]} geometry={sharedGeos.neck} material={skinMat} />
               <mesh position={[0, 1.62, -0.015]} geometry={sharedGeos.hair} material={hairMat} />
 
-              <mesh position={[0, 1.21, 0]} geometry={sharedGeos.torso} material={shirtMat} castShadow />
-              <mesh position={[0, 0.94, 0]} geometry={sharedGeos.pelvis} material={pantsMat} castShadow />
+              <mesh position={[0, 1.21, 0]} geometry={sharedGeos.torso} material={shirtMat} castShadow={castDetailShadows} />
+              <mesh position={[0, 0.94, 0]} geometry={sharedGeos.pelvis} material={pantsMat} castShadow={castDetailShadows} />
               {ped.hasBag && (
-                <mesh position={[0, 1.18, -0.14]} geometry={sharedGeos.bag} material={sharedMats.bag} castShadow />
+                <mesh position={[0, 1.18, -0.14]} geometry={sharedGeos.bag} material={sharedMats.bag} castShadow={castDetailShadows} />
               )}
 
               <group
@@ -344,14 +346,14 @@ export default function Pedestrians({
                   rigRefs.current[idx].leftArm = el
                 }}
               >
-                <mesh position={[0, -0.13, 0]} geometry={sharedGeos.upperArm} material={shirtMat} castShadow />
+                <mesh position={[0, -0.13, 0]} geometry={sharedGeos.upperArm} material={shirtMat} castShadow={castDetailShadows} />
                 <group
                   position={[0, -0.26, 0]}
                   ref={(el) => {
                     rigRefs.current[idx].leftForearm = el
                   }}
                 >
-                  <mesh position={[0, -0.12, 0]} geometry={sharedGeos.forearm} material={skinMat} castShadow />
+                  <mesh position={[0, -0.12, 0]} geometry={sharedGeos.forearm} material={skinMat} castShadow={castDetailShadows} />
                 </group>
               </group>
 
@@ -361,14 +363,14 @@ export default function Pedestrians({
                   rigRefs.current[idx].rightArm = el
                 }}
               >
-                <mesh position={[0, -0.13, 0]} geometry={sharedGeos.upperArm} material={shirtMat} castShadow />
+                <mesh position={[0, -0.13, 0]} geometry={sharedGeos.upperArm} material={shirtMat} castShadow={castDetailShadows} />
                 <group
                   position={[0, -0.26, 0]}
                   ref={(el) => {
                     rigRefs.current[idx].rightForearm = el
                   }}
                 >
-                  <mesh position={[0, -0.12, 0]} geometry={sharedGeos.forearm} material={skinMat} castShadow />
+                  <mesh position={[0, -0.12, 0]} geometry={sharedGeos.forearm} material={skinMat} castShadow={castDetailShadows} />
                 </group>
               </group>
 
@@ -378,14 +380,14 @@ export default function Pedestrians({
                   rigRefs.current[idx].leftLeg = el
                 }}
               >
-                <mesh position={[0, -0.21, 0]} geometry={sharedGeos.thigh} material={pantsMat} castShadow />
+                <mesh position={[0, -0.21, 0]} geometry={sharedGeos.thigh} material={pantsMat} castShadow={castDetailShadows} />
                 <group
                   position={[0, -0.43, 0]}
                   ref={(el) => {
                     rigRefs.current[idx].leftShin = el
                   }}
                 >
-                  <mesh position={[0, -0.2, 0]} geometry={sharedGeos.shin} material={pantsMat} castShadow />
+                  <mesh position={[0, -0.2, 0]} geometry={sharedGeos.shin} material={pantsMat} castShadow={castDetailShadows} />
                   <mesh position={[0, -0.42, 0.035]} geometry={sharedGeos.shoe} material={sharedMats.shoe} />
                 </group>
               </group>
@@ -396,14 +398,14 @@ export default function Pedestrians({
                   rigRefs.current[idx].rightLeg = el
                 }}
               >
-                <mesh position={[0, -0.21, 0]} geometry={sharedGeos.thigh} material={pantsMat} castShadow />
+                <mesh position={[0, -0.21, 0]} geometry={sharedGeos.thigh} material={pantsMat} castShadow={castDetailShadows} />
                 <group
                   position={[0, -0.43, 0]}
                   ref={(el) => {
                     rigRefs.current[idx].rightShin = el
                   }}
                 >
-                  <mesh position={[0, -0.2, 0]} geometry={sharedGeos.shin} material={pantsMat} castShadow />
+                  <mesh position={[0, -0.2, 0]} geometry={sharedGeos.shin} material={pantsMat} castShadow={castDetailShadows} />
                   <mesh position={[0, -0.42, 0.035]} geometry={sharedGeos.shoe} material={sharedMats.shoe} />
                 </group>
               </group>

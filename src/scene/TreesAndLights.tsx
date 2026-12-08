@@ -6,12 +6,16 @@ interface TreesAndLightsProps {
   layout: EstateLayoutData
   nightFactor: number
   showLandscape: boolean
+  castDetailShadows?: boolean
+  maxPointLights?: number
 }
 
 export default function TreesAndLights({
   layout,
   nightFactor,
   showLandscape,
+  castDetailShadows = true,
+  maxPointLights = 8,
 }: TreesAndLightsProps) {
   // Broadleaf instanced meshes (trunk + 2 secondary branches + 4 canopy clusters)
   const broadTrunkRef = useRef<THREE.InstancedMesh>(null)
@@ -230,11 +234,11 @@ export default function TreesAndLights({
         <group name="instanced-trees">
           {broadleaf.length > 0 && (
             <>
-              <instancedMesh ref={broadTrunkRef} args={[undefined, undefined, broadleaf.length]} castShadow>
+              <instancedMesh ref={broadTrunkRef} args={[undefined, undefined, broadleaf.length]} castShadow={castDetailShadows}>
                 <cylinderGeometry args={[0.16, 0.28, 2.7, 9]} />
                 <meshStandardMaterial color="#5c4330" roughness={0.92} />
               </instancedMesh>
-              <instancedMesh ref={broadBranchRef} args={[undefined, undefined, broadleaf.length * 2]} castShadow>
+              <instancedMesh ref={broadBranchRef} args={[undefined, undefined, broadleaf.length * 2]} castShadow={castDetailShadows}>
                 <cylinderGeometry args={[0.07, 0.12, 1.4, 7]} />
                 <meshStandardMaterial color="#5c4330" roughness={0.92} />
               </instancedMesh>
@@ -242,11 +246,11 @@ export default function TreesAndLights({
                 <dodecahedronGeometry args={[1.18, 1]} />
                 <meshStandardMaterial color="#34603f" roughness={0.88} />
               </instancedMesh>
-              <instancedMesh ref={broadCanopyBRef} args={[undefined, undefined, broadleaf.length]} castShadow>
+              <instancedMesh ref={broadCanopyBRef} args={[undefined, undefined, broadleaf.length]} castShadow={castDetailShadows}>
                 <dodecahedronGeometry args={[0.96, 1]} />
                 <meshStandardMaterial color="#447349" roughness={0.88} />
               </instancedMesh>
-              <instancedMesh ref={broadCanopyCRef} args={[undefined, undefined, broadleaf.length]} castShadow>
+              <instancedMesh ref={broadCanopyCRef} args={[undefined, undefined, broadleaf.length]} castShadow={castDetailShadows}>
                 <dodecahedronGeometry args={[0.92, 1]} />
                 <meshStandardMaterial color="#2c5337" roughness={0.88} />
               </instancedMesh>
@@ -255,7 +259,7 @@ export default function TreesAndLights({
 
           {palms.length > 0 && (
             <>
-              <instancedMesh ref={palmTrunkRef} args={[undefined, undefined, palms.length]} castShadow>
+              <instancedMesh ref={palmTrunkRef} args={[undefined, undefined, palms.length]} castShadow={castDetailShadows}>
                 <cylinderGeometry args={[0.13, 0.24, 4.9, 10]} />
                 <meshStandardMaterial color="#705740" roughness={0.92} />
               </instancedMesh>
@@ -263,7 +267,7 @@ export default function TreesAndLights({
                 <sphereGeometry args={[0.24, 8, 8]} />
                 <meshStandardMaterial color="#4c6438" roughness={0.85} />
               </instancedMesh>
-              <instancedMesh ref={palmFrondRef} args={[undefined, undefined, palms.length * 9]} castShadow>
+              <instancedMesh ref={palmFrondRef} args={[undefined, undefined, palms.length * 9]} castShadow={castDetailShadows}>
                 <boxGeometry args={[1, 1, 1]} />
                 <meshStandardMaterial color="#3d703d" roughness={0.82} />
               </instancedMesh>
@@ -272,7 +276,7 @@ export default function TreesAndLights({
 
           {cypresses.length > 0 && (
             <>
-              <instancedMesh ref={cypressTrunkRef} args={[undefined, undefined, cypresses.length]} castShadow>
+              <instancedMesh ref={cypressTrunkRef} args={[undefined, undefined, cypresses.length]} castShadow={castDetailShadows}>
                 <cylinderGeometry args={[0.12, 0.19, 1.2, 8]} />
                 <meshStandardMaterial color="#594331" roughness={0.92} />
               </instancedMesh>
@@ -280,7 +284,7 @@ export default function TreesAndLights({
                 <coneGeometry args={[1, 1.75, 10]} />
                 <meshStandardMaterial color="#294f37" roughness={0.88} />
               </instancedMesh>
-              <instancedMesh ref={cypressConeTopRef} args={[undefined, undefined, cypresses.length]} castShadow receiveShadow>
+              <instancedMesh ref={cypressConeTopRef} args={[undefined, undefined, cypresses.length]} castShadow={castDetailShadows} receiveShadow>
                 <coneGeometry args={[1, 1.85, 10]} />
                 <meshStandardMaterial color="#336143" roughness={0.88} />
               </instancedMesh>
@@ -293,7 +297,7 @@ export default function TreesAndLights({
       <group name="streetlights">
         {roadLights.length > 0 && (
           <>
-            <instancedMesh ref={poleRef} args={[undefined, undefined, roadLights.length]} castShadow>
+            <instancedMesh ref={poleRef} args={[undefined, undefined, roadLights.length]} castShadow={castDetailShadows}>
               <cylinderGeometry args={[0.07, 0.11, 4.8, 8]} />
               <meshStandardMaterial color="#2a3238" metalness={0.65} roughness={0.35} />
             </instancedMesh>
@@ -315,7 +319,7 @@ export default function TreesAndLights({
 
         {bollards.length > 0 && (
           <>
-            <instancedMesh ref={bollardBodyRef} args={[undefined, undefined, bollards.length]} castShadow>
+            <instancedMesh ref={bollardBodyRef} args={[undefined, undefined, bollards.length]} castShadow={castDetailShadows}>
               <cylinderGeometry args={[0.09, 0.1, 0.72, 10]} />
               <meshStandardMaterial color="#2e363c" metalness={0.5} roughness={0.4} />
             </instancedMesh>
@@ -332,7 +336,7 @@ export default function TreesAndLights({
         )}
 
         {nightFactor > 0.05 &&
-          pooledLights.map((pl, idx) => (
+          pooledLights.slice(0, maxPointLights).map((pl, idx) => (
             <pointLight
               key={`pool-${idx}`}
               position={pl.pos}
