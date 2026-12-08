@@ -21,6 +21,7 @@ interface BuildingsProps {
   nightFactor: number // 0 = full day, 1 = full night
   enableReflector?: boolean
   enableInteriorLights?: boolean
+  maxInteriorLights?: number
   castDetailShadows?: boolean
   usePhysicalGlass?: boolean
   textureSize?: number
@@ -82,6 +83,8 @@ function ApartmentBlockBody({
   nightFactor,
   enableReflector,
   enableInteriorLights,
+  interiorLightsActive,
+  maxInteriorLights,
   mountInteriors,
   castDetailShadows,
   usePhysicalGlass,
@@ -99,6 +102,8 @@ function ApartmentBlockBody({
   nightFactor: number
   enableReflector: boolean
   enableInteriorLights: boolean
+  interiorLightsActive: boolean
+  maxInteriorLights: number
   mountInteriors: boolean
   castDetailShadows: boolean
   usePhysicalGlass: boolean
@@ -246,6 +251,8 @@ function ApartmentBlockBody({
                 nightFactor={nightFactor}
                 enableReflector={enableReflector}
                 enableInteriorLights={enableInteriorLights}
+                interiorLightsActive={interiorLightsActive}
+                maxInteriorLights={maxInteriorLights}
                 castDetailShadows={castDetailShadows}
                 usePhysicalGlass={usePhysicalGlass}
                 textureSize={textureSize}
@@ -548,6 +555,7 @@ export default function Buildings({
   nightFactor,
   enableReflector = false,
   enableInteriorLights = true,
+  maxInteriorLights = 8,
   castDetailShadows = true,
   usePhysicalGlass = true,
   textureSize = 256,
@@ -897,7 +905,9 @@ export default function Buildings({
             selectedUnitId={selectedUnitId}
             nightFactor={nightFactor}
             enableReflector={enableReflector && enableInteriorLights}
-            enableInteriorLights={enableInteriorLights}
+            enableInteriorLights={selectedBuildingId === spec.id}
+            interiorLightsActive={enableInteriorLights}
+            maxInteriorLights={maxInteriorLights}
             mountInteriors={interiorsReady}
             castDetailShadows={castDetailShadows}
             usePhysicalGlass={usePhysicalGlass}
@@ -910,7 +920,7 @@ export default function Buildings({
           />
         )
 
-        if (spec.modelUrl) {
+        // Explorable blocks keep the procedural geometry that matches walk colliders.\n        if (spec.modelUrl && !spec.hasExplorableInterior) {
           return (
             <BlockGltfModel
               key={spec.id}
