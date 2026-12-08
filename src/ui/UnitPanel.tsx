@@ -113,6 +113,7 @@ export default function UnitPanel({
 
   return (
     <aside className="unit-panel" aria-label="Unit explorer">
+      <div className="sheet-handle" aria-hidden="true" />
       <div className="panel-head">
         <div>
           <span className="eyebrow">Residences</span>

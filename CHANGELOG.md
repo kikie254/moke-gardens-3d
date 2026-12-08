@@ -36,3 +36,9 @@ All notable changes to this project will be documented in this file.
 - Added branded `LoadingOverlay` (`useProgress`), intro `Splash` (logo, "Start tour", "Explore freely"), and WebGL-unsupported `WebGLFallback` with poster image and direct contact CTAs.
 - Added optional Draco/KTX2 GLTF block model loading (`src/scene/BlockGltfModel.tsx`) via `blocks[].modelUrl` with procedural fallback.
 - Added quality-gated `MeshReflectorMaterial` on explorable lobby floors (`Interiors.tsx`) and polished storefront glass & night warmth (`Buildings.tsx`).
+
+### Phase 5: UI redesign
+- Redesigned UI in modern glassmorphism driven by `--brand-primary`, `--brand-accent`, and `--brand-font` CSS variables (`src/styles.css`), sentence-case copy, and single-font `Manrope` loading (`display=swap`).
+- Split `App.tsx` into modular components under `src/ui/` (`TopBar`, `ControlPanel`, `UnitPanel`, `TourOverlay`, `Splash`, `LeadForm`, `SettingsMenu`, `LoadingOverlay`) backed by `src/state/showroomStore.ts`.
+- Added mobile-first bottom sheets below `768px`, `44px` minimum touch targets, safe-area insets, and landscape virtual joystick layout.
+- Added visible `:focus-visible` focus rings, `aria-live` announcements for zone and tour updates, `Escape` / arrow-key navigation, and a `Reduce motion` setting.

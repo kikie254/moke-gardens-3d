@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { ChevronLeft, ChevronRight, Pause, Play, X } from 'lucide-react'
 import { TourStop } from '../config/schema'
 
@@ -21,10 +22,21 @@ export default function TourOverlay({
   onExit,
 }: TourOverlayProps) {
   const stop = stops[currentIndex]
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowLeft') onPrev()
+      else if (e.key === 'ArrowRight') onNext()
+      else if (e.key === 'Escape') onExit()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [onPrev, onNext, onExit])
+
   if (!stop) return null
 
   return (
-    <div className="tour-overlay" role="region" aria-label="Guided tour">
+    <div className="tour-overlay" role="region" aria-label="Guided tour" aria-live="polite">
       <div className="tour-meta">
         <span className="tour-step">
           Stop {currentIndex + 1} of {stops.length}
