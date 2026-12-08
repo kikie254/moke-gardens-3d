@@ -48,4 +48,30 @@ export default function ExperienceDock({
         <button type="button" onClick={onExploreBuildings}>
           <Building2 size={16} />
           <span>Masterplan</span>
-          <Arro¶»§q«^
+          <ArrowUpRight size={13} className="experience-arrow" />
+        </button>
+        <button type="button" onClick={onWalkInside} disabled={!hasWalkableInterior}>
+          <DoorOpen size={16} />
+          <span>Walk inside</span>
+          <ArrowUpRight size={13} className="experience-arrow" />
+        </button>
+        <button type="button" onClick={onExploreHomes}>
+          <Home size={16} />
+          <span>Find a home</span>
+          <ArrowUpRight size={13} className="experience-arrow" />
+        </button>
+      </div>
+
+      {tourCount > 0 && (
+        <button type="button" className="experience-tour" onClick={onStartTour}>
+          <span className="experience-tour-icon">
+            <Play size={13} fill="currentColor" />
+          </span>
+          Start the guided tour
+          <span className="experience-tour-detail">A curated look around the development</span>
+          <ArrowUpRight size={14} className="experience-tour-arrow" />
+        </button>
+      )}
+    </aside>
+  )
+}
