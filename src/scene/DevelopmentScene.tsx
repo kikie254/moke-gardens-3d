@@ -391,13 +391,12 @@ export default function DevelopmentScene({
               nightFactor={nightFactor}
               enableReflector={qualityProfile.enableReflector}
               enableInteriorLights={isWalkOrInspect}
+              maxInteriorLights={qualityProfile.maxInteriorLights}
               castDetailShadows={qualityProfile.castDetailShadows}
               usePhysicalGlass={qualityProfile.usePhysicalGlass}
               textureSize={qualityProfile.textureSize}
               anisotropy={qualityProfile.anisotropy}
-              selectedBuildingId={
-                navMode === 'inspect' || selectedUnitId ? selectedBuildingId : null
-              }
+              selectedBuildingId={selectedBuildingId}
               onSelectBuilding={onSelectBuilding}
               onSelectUnit={onSelectUnit}
             />
