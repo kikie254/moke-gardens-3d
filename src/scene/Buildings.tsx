@@ -920,7 +920,8 @@ export default function Buildings({
           />
         )
 
-        // Explorable blocks keep the procedural geometry that matches walk colliders.\n        if (spec.modelUrl && !spec.hasExplorableInterior) {
+        // Explorable blocks keep the procedural geometry that matches walk colliders.
+        if (spec.modelUrl && !spec.hasExplorableInterior) {
           return (
             <BlockGltfModel
               key={spec.id}
