@@ -209,10 +209,10 @@ describe('ProjectConfig & World Physics', () => {
         expect(world.ramps.some((ramp) => ramp.id === `${b.id}-stair-${floor}-a`)).toBe(true)
         expect(world.ramps.some((ramp) => ramp.id === `${b.id}-stair-${floor}-b`)).toBe(true)
 
-        const state = createState(bx + 5.4, floorY - b.floorHeight, wz(0))
-        walkToward(state, bx + 5.4, wz(2.4), 500, 2.4)
+        const state = createState(bx + 5.4, floorY - b.floorHeight, wz(-1.15))
+        walkToward(state, bx + 5.4, wz(2.55), 500, 2.4)
         expect(state.position.y).toBeGreaterThan(floorY - b.floorHeight + 0.25)
-        walkToward(state, bx + 7.1, wz(2.4), 180, 2.4)
+        walkToward(state, bx + 7.1, wz(2.55), 180, 2.4)
         walkToward(state, bx + 7.1, wz(-2.8), 500, 2.4)
         expect(state.position.y).toBeCloseTo(floorY, 1)
         walkToward(state, bx + 2.4, wz(-2.8), 220, 2.4)
