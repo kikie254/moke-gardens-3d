@@ -2,9 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', 'fix/**']
   pull_request:
     branches: [main]
+  workflow_dispatch:
 
 jobs:
   verify:
@@ -20,3 +21,7 @@ jobs:
       - run: npm run typecheck
       - run: npm run test
       - run: npm run build
+      - name: Install headless Chromium
+        run: npx --yes playwright install --with-deps chromium
+      - name: Browser smoke test
+        run: npm run test:smoke

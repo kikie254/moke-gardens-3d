@@ -117,7 +117,9 @@ describe('ProjectConfig & World Physics', () => {
   it('blocks penetration into solid non-explorable buildings and perimeter walls', () => {
     const s = createState(-25, 0.13, 0)
     walkToward(s, -25, -9, 300)
-    expect(s.position.z).toBeGreaterThan(-3.5)
+    // The player radius keeps the centre 0.30 m outside the facade plane (z = -4.0).
+    expect(s.position.z).toBeGreaterThan(-3.8)
+    expect(s.position.z).toBeLessThan(-3.5)
 
     const w = createState(0, 0, 40)
     walkToward(w, 0, 46, 300)
@@ -320,4 +322,46 @@ describe('ProjectConfig & World Physics', () => {
       expect(sGrid.grounded).toBe(sBrute.grounded)
     }
   })
+  it('keeps the balcony threshold continuously supported at slow joystick speed', () => {
+    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+      const [bx, , bz] = b.position
+      const f = b.facing
+      const wz = (localZ: number) => bz + f * localZ
+      const state = createState(bx + 1.8, 3.2, wz(4.65))
+      walkToward(state, bx + 1.8, wz(5.35), 240, 0.5)
+      expect(Math.abs(state.position.z - wz(5.35))).toBeLessThan(0.15)
+      expect(state.position.y).toBeGreaterThanOrEqual(3.19)
+    }
+  })
+
+  it('keeps kitchenette furniture out of the corridor wall collider', () => {
+    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+      const wall = world.colliders.find((item) => item.id === `${b.id}-f1-corr-w`)
+      const furniture = world.colliders.filter((item) =>
+        [`${b.id}-furn-kitchen`, `${b.id}-furn-fridge`].includes(item.id),
+      )
+      expect(wall).toBeDefined()
+      for (const item of furniture) {
+        const overlapX = Math.min(item.maxX, wall!.maxX) - Math.max(item.minX, wall!.minX)
+        const overlapY = Math.min(item.maxY, wall!.maxY) - Math.max(item.minY, wall!.minY)
+        const overlapZ = Math.min(item.maxZ, wall!.maxZ) - Math.max(item.minZ, wall!.minZ)
+        expect(
+          overlapX > 0.02 && overlapY > 0.02 && overlapZ > 0.02,
+          `${item.id} overlaps ${wall!.id}`,
+        ).toBe(false)
+      }
+    }
+  })
+
+  it('labels the balcony only after the continuous floor threshold begins', () => {
+    for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+      const [bx, , bz] = b.position
+      const f = b.facing
+      const before = resolveZoneLabel(bx + 1.8, 3.2, bz + f * 4.7, layout)
+      const onBalcony = resolveZoneLabel(bx + 1.8, 3.2, bz + f * 4.9, layout)
+      expect(before).not.toContain('Balcony')
+      expect(onBalcony).toContain('Balcony')
+    }
+  })
+
 })

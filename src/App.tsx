@@ -42,8 +42,8 @@ const ROOM_QUICK_LINKS: Array<{ spot: InteriorSpot; label: string; zone: string 
   { spot: 'lobby', label: 'Lobby', zone: 'Ground Lobby' },
   { spot: 'corridor', label: 'Corridor', zone: '1st Floor Corridor' },
   { spot: 'living-room', label: 'Living', zone: 'Living Room' },
-  { spot: 'dining-area', label: 'Dining', zone: 'Dining Area' },
-  { spot: 'kitchen', label: 'Kitchen', zone: 'Kitchen' },
+  { spot: 'dining-area', label: 'Dining (open plan)', zone: 'Dining Area' },
+  { spot: 'kitchen', label: 'Kitchenette (open plan)', zone: 'Kitchen' },
   { spot: 'bedroom', label: 'Bedroom', zone: 'Bedroom' },
   { spot: 'bathroom', label: 'Bathroom', zone: 'Bathroom' },
   { spot: 'balcony', label: 'Balcony', zone: 'Balcony' },
@@ -414,6 +414,15 @@ export default function App() {
 
   const showJoystick =
     isWalkMode && !store.panelOpen && !store.unitsOpen && !store.tourActive && !store.showSplash
+
+  useEffect(() => {
+    if (!showJoystick) {
+      walkInputRef.current.moveX = 0
+      walkInputRef.current.moveZ = 0
+      walkInputRef.current.sprint = false
+      walkInputRef.current.jump = false
+    }
+  }, [showJoystick, walkInputRef])
 
   return (
     <main

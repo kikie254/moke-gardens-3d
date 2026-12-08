@@ -25,6 +25,8 @@ export function getQualityProfile(
   tier: QualityTier,
   prefersReducedMotion = false,
 ): QualityProfile {
+  const isCoarsePointer =
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
   if (tier === 'low') {
     return {
       tier,
@@ -71,7 +73,7 @@ export function getQualityProfile(
 
   return {
     tier,
-    dpr: [1, 1.75],
+    dpr: [1, isCoarsePointer ? 1.5 : 1.75],
     shadowMapSize: 2048,
     textureSize: 256,
     anisotropy: 8,
@@ -83,7 +85,7 @@ export function getQualityProfile(
     enableBloom: !prefersReducedMotion,
     enableVignette: true,
     enableSMAA: true,
-    enableReflector: true,
+    enableReflector: !isCoarsePointer,
     maxVehicles: 99,
     maxPedestrians: 99,
     envResolution: 256,

@@ -6,7 +6,28 @@ import os from 'node:os'
 import path from 'node:path'
 
 const DIST_DIR = path.resolve('dist')
-const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
+function findChromePath() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+    '/usr/bin/google-chrome',
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  ].filter(Boolean)
+  const cacheDir = path.join(os.homedir(), '.cache', 'ms-playwright')
+  if (fs.existsSync(cacheDir)) {
+    for (const folder of fs.readdirSync(cacheDir).filter((name) => name.startsWith('chromium-'))) {
+      for (const relative of [
+        'chrome-linux64/chrome',
+        'chrome-linux/chrome',
+        'chrome-win/chrome.exe',
+        'chrome-mac/Chromium.app/Contents/MacOS/Chromium',
+      ]) candidates.push(path.join(cacheDir, folder, relative))
+    }
+  }
+  return candidates.find((candidate) => fs.existsSync(candidate))
+}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -154,13 +175,14 @@ async function measureFps(cdp, durationMs = 1200) {
 
 async function run() {
   assert.ok(fs.existsSync(DIST_DIR), 'dist/ missing — run npm run build first')
-  assert.ok(fs.existsSync(CHROME_PATH), `Chrome not found at ${CHROME_PATH}`)
+  const chromePath = findChromePath()
+  assert.ok(chromePath, 'Chrome/Chromium not found. Set CHROME_PATH or install Chromium with Playwright.')
 
   const { server, url } = await startStaticServer()
   const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'moke-smoke-'))
   const debugPort = 9223
   const chrome = spawn(
-    CHROME_PATH,
+    chromePath,
     [
       '--headless=new',
       '--no-sandbox',

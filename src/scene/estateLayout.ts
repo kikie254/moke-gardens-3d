@@ -384,12 +384,12 @@ export function buildWorldPhysicsData(
       if (!b.hasExplorableInterior) {
         colliders.push({
           id: b.id,
-          minX: bx - b.width / 2 - 0.55,
-          maxX: bx + b.width / 2 + 0.55,
+          minX: bx - b.width / 2 - 0.05,
+          maxX: bx + b.width / 2 + 0.05,
           minY: 0,
           maxY: totalH,
-          minZ: bz - b.depth / 2 - 1.1,
-          maxZ: bz + b.depth / 2 + 1.1,
+          minZ: bz - b.depth / 2 - 0.05,
+          maxZ: bz + b.depth / 2 + 0.05,
           category: 'building',
         })
         return
@@ -402,7 +402,7 @@ export function buildWorldPhysicsData(
         localSurfaceToWorld(`${b.id}-half-land`, bx, bz, f, 4.65, 7.85, 2.6, 4.85, 1.71),
         localSurfaceToWorld(`${b.id}-f1-top-land`, bx, bz, f, 4.65, 7.85, -4.85, -1.2, 3.2),
         localSurfaceToWorld(`${b.id}-f1-slab`, bx, bz, f, -7.85, 4.65, -4.85, 4.85, 3.2),
-        localSurfaceToWorld(`${b.id}-balcony`, bx, bz, f, -0.1, 3.7, 5.05, 6.42, 3.2),
+        localSurfaceToWorld(`${b.id}-balcony`, bx, bz, f, -0.1, 3.7, 4.85, 6.42, 3.2),
       )
 
       ramps.push(
@@ -421,8 +421,8 @@ export function buildWorldPhysicsData(
         localBoxToWorld(`${b.id}-canopy-col-r`, bx, bz, f, 2.25, 2.55, 0, 3.1, 6.55, 6.85, 'building'),
         localBoxToWorld(`${b.id}-gf-stair-wall-f`, bx, bz, f, 4.45, 4.65, 0.22, 3.2, -1.4, 4.85, 'interior'),
         localBoxToWorld(`${b.id}-gf-stair-wall-b`, bx, bz, f, 4.45, 4.65, 0.22, 3.2, -4.85, -4.1, 'interior'),
-        localBoxToWorld(`${b.id}-gf-reception`, bx, bz, f, -5.7, -3.2, 0.22, 1.35, 0.4, 1.35, 'interior'),
-        localBoxToWorld(`${b.id}-gf-lounge`, bx, bz, f, 2.2, 4.2, 0.22, 1.0, 0.5, 3.1, 'interior'),
+        localBoxToWorld(`${b.id}-gf-reception`, bx, bz, f, -5.65, -3.25, 0.22, 1.35, 0.44, 1.31, 'interior'),
+        localBoxToWorld(`${b.id}-gf-lounge`, bx, bz, f, 2.675, 3.725, 0.22, 1.0, 0.7, 2.9, 'interior'),
         localBoxToWorld(`${b.id}-gf-lift-core`, bx, bz, f, -6.9, -3.4, 0.22, 3.2, -4.85, -3.4, 'interior'),
         localBoxToWorld(`${b.id}-stair-spine`, bx, bz, f, 6.14, 6.36, 0.22, 4.25, -1.2, 2.6, 'interior'),
         localBoxToWorld(`${b.id}-top-guardrail`, bx, bz, f, 4.65, 6.25, 3.2, 4.3, -1.26, -1.08, 'interior'),
@@ -448,8 +448,8 @@ export function buildWorldPhysicsData(
         localBoxToWorld(`${b.id}-f1-bath-div`, bx, bz, f, -4.55, -0.45, 3.2, 6.05, 0.25, 0.45, 'interior'),
         localBoxToWorld(`${b.id}-furn-sofa`, bx, bz, f, 3.15, 4.35, 3.2, 4.1, 1.05, 3.25, 'interior'),
         localBoxToWorld(`${b.id}-furn-table`, bx, bz, f, 2.2, 2.85, 3.2, 3.7, 1.55, 2.65, 'interior'),
-        localBoxToWorld(`${b.id}-furn-kitchen`, bx, bz, f, -0.2, 1.55, 3.2, 4.2, -2.6, -1.65, 'interior'),
-        localBoxToWorld(`${b.id}-furn-fridge`, bx, bz, f, 1.4, 2.1, 3.2, 5.2, -2.55, -1.75, 'interior'),
+        localBoxToWorld(`${b.id}-furn-kitchen`, bx, bz, f, -0.2, 1.55, 3.2, 4.2, -2.15, -1.35, 'interior'),
+        localBoxToWorld(`${b.id}-furn-fridge`, bx, bz, f, 1.28, 1.96, 3.2, 5.2, -2.15, -1.35, 'interior'),
         localBoxToWorld(`${b.id}-furn-dining`, bx, bz, f, -0.1, 1.05, 3.2, 4.1, 3.3, 4.4, 'interior'),
         localBoxToWorld(`${b.id}-furn-bed`, bx, bz, f, -4.45, -2.15, 3.2, 4.0, 2.25, 4.55, 'interior'),
         localBoxToWorld(`${b.id}-furn-wardrobe`, bx, bz, f, -4.55, -3.7, 3.2, 5.4, 0.55, 2.05, 'interior'),
@@ -600,13 +600,13 @@ export function resolveZoneLabel(
         return `${b.name} — Ground Lobby`
       }
       if (y < 2.6) return `${b.name} — Stairwell Landing`
-      if (lz > 5.0) return `${b.name} — Unit 101 Balcony`
+      if (lz >= 4.85 && lz <= 6.42) return `${b.name} — Unit 101 Balcony`
       if (lx > 4.5) return `${b.name} — 1st Floor Stairwell`
       if (lz < -2.2) return `${b.name} — 1st Floor Corridor`
       if (lx < -0.35 && lz > 0.35) return `${b.name} — Unit 101 Bedroom`
       if (lx < -0.35 && lz <= 0.35) return `${b.name} — Unit 101 Bathroom`
-      if (lx > 1.1 && lz < -0.6) return `${b.name} — Unit 101 Kitchen`
-      if (lx > 1.1 && lz > 3.0) return `${b.name} — Unit 101 Dining Area`
+      if (lx > 1.1 && lz < -0.6) return `${b.name} — Unit 101 Kitchenette (open plan)`
+      if (lx > 1.1 && lz > 3.0) return `${b.name} — Unit 101 Dining Area (open plan)`
       if (lx > -0.35) return `${b.name} — Unit 101 Living Room`
       return `${b.name} — Unit 101 Living & Dining`
     }
