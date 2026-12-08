@@ -192,7 +192,7 @@ describe('ProjectConfig & World Physics', () => {
   })
 
 
-  it('provides connected, walkable concept floors and stair flights in both show blocks', () => {
+  it('walks from each real lobby spawn through the stairwell to every occupied upper floor', () => {
     expect(layout.buildings).toHaveLength(6)
     const explorable = layout.buildings.filter((b) => b.hasExplorableInterior)
     expect(explorable.map((b) => b.id).sort()).toEqual(['block-a2', 'block-b2'])
@@ -200,27 +200,32 @@ describe('ProjectConfig & World Physics', () => {
       const [bx, , bz] = b.position
       const f = b.facing
       const wz = (localZ: number) => bz + f * localZ
-      for (let floor = 2; floor <= b.floors - 1; floor++) {
-        const floorY = 3.2 + (floor - 1) * b.floorHeight
-        const deck = world.surfaces.find((surface) => surface.id === `${b.id}-floor-${floor}`)
-        const landing = world.surfaces.find((surface) => surface.id === `${b.id}-landing-${floor}`)
-        expect(deck, `${b.id} floor ${floor} deck`).toBeDefined()
-        expect(landing, `${b.id} floor ${floor} landing`).toBeDefined()
-        expect(world.surfaces.some((surface) => surface.id === `${b.id}-stair-mid-${floor}`)).toBe(true)
-        expect(world.ramps.some((ramp) => ramp.id === `${b.id}-stair-${floor}-a`)).toBe(true)
-        expect(world.ramps.some((ramp) => ramp.id === `${b.id}-stair-${floor}-b`)).toBe(true)
-
-        const state = createState(bx + 5.4, floorY - b.floorHeight, wz(-1.15))
-        walkToward(state, bx + 5.4, wz(2.55), 500, 2.4)
-        expect(state.position.y).toBeGreaterThan(floorY - b.floorHeight + 0.25)
+      const lobby = getBuildingInteriorSpawn(b, 'lobby')
+      const state = createState(lobby.pos[0], lobby.pos[1], lobby.pos[2])
+      walkToward(state, bx + 3.5, wz(-2.7))
+      walkToward(state, bx + 5.4, wz(-2.7))
+      walkToward(state, bx + 5.4, wz(-1.15))
+      const climbOneFlight = () => {
+        walkToward(state, bx + 5.4, wz(2.55), 600, 2.4)
         walkToward(state, bx + 5.4, wz(3.2), 160, 2.4)
         walkToward(state, bx + 7.1, wz(3.2), 180, 2.4)
         walkToward(state, bx + 7.1, wz(2.55), 100, 2.4)
-        walkToward(state, bx + 7.1, wz(-2.8), 500, 2.4)
+        walkToward(state, bx + 7.1, wz(-2.8), 600, 2.4)
+      }
+      climbOneFlight()
+      expect(state.position.y).toBeCloseTo(3.2, 1)
+      for (let floor = 2; floor <= b.floors - 1; floor++) {
+        walkToward(state, bx + 5.4, wz(-1.15), 300, 2.4)
+        climbOneFlight()
+        const floorY = 3.2 + (floor - 1) * b.floorHeight
+        expect(world.surfaces.some((surface) => surface.id === b.id + '-floor-' + floor)).toBe(true)
+        expect(world.surfaces.some((surface) => surface.id === b.id + '-landing-' + floor)).toBe(true)
+        expect(world.surfaces.some((surface) => surface.id === b.id + '-stair-mid-' + floor)).toBe(true)
+        expect(world.ramps.some((ramp) => ramp.id === b.id + '-stair-' + floor + '-a')).toBe(true)
+        expect(world.ramps.some((ramp) => ramp.id === b.id + '-stair-' + floor + '-b')).toBe(true)
         expect(state.position.y).toBeCloseTo(floorY, 1)
         walkToward(state, bx + 2.4, wz(-2.8), 220, 2.4)
-        expect(state.position.y).toBeCloseTo(floorY, 1)
-        expect(resolveZoneLabel(bx + 2.4, floorY, wz(-2.8), layout)).toContain(`Floor ${floor} Concept Circulation`)
+        expect(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout)).toContain('Floor ' + floor + ' Concept Circulation')
       }
     }
   })

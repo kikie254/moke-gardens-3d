@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { buildEstateLayout, EstateLayoutData } from '../scene/estateLayout'
 import { ProjectConfig, ProjectConfigSchema } from './schema'
+import { UNVERIFIED_FLOORPLAN_UNIT_IDS } from './publicListingExclusions'
 
 export interface ProjectContextValue {
   project: ProjectConfig
@@ -76,7 +77,10 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (!cancelled) {
-          setProject(parsed.data)
+          setProject({
+            ...parsed.data,
+            units: parsed.data.units.filter((unit) => !UNVERIFIED_FLOORPLAN_UNIT_IDS.has(unit.id)),
+          })
           setLoading(false)
         }
       } catch (err) {
@@ -100,7 +104,24 @@ export function ProjectProvider({ children }: { children: React.ReactNode }) {
     const root = document.documentElement
     root.style.setProperty('--brand-primary', project.brand.primaryColor)
     root.style.setProperty('--brand-accent', project.brand.accentColor)
-    root.style.setProperty('--brand-font', `'${project.brand.font}', 'DM Sans', sans-serif`)
+    root.style.setProperty(
+      '--brand-font',
+      "'" + project.brand.font + "', 'DM Sans', sans-serif",
+    )
+    const fontFamily = project.brand.font.trim()
+    if (/^[a-zA-Z0-9 -]{1,60}$/.test(fontFamily) && fontFamily !== 'Manrope') {
+      let fontLink = document.querySelector<HTMLLinkElement>('link[data-project-brand-font]')
+      if (!fontLink) {
+        fontLink = document.createElement('link')
+        fontLink.rel = 'stylesheet'
+        fontLink.dataset.projectBrandFont = 'true'
+        document.head.appendChild(fontLink)
+      }
+      fontLink.href =
+        'https://fonts.googleapis.com/css2?family=' +
+        encodeURIComponent(fontFamily) +
+        ':wght@400;500;600;700;800&display=swap'
+    }
   }, [project])
 
   const layout = useMemo(() => (project ? buildEstateLayout(project) : null), [project])
