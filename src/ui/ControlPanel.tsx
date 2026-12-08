@@ -209,7 +209,7 @@ export default function ControlPanel({
       {sectionKey === 'interiors' && (
         <div className="section-stack">
           <p className="section-intro">
-            Step directly inside our open show blocks and walk through the lobby, stairs, Unit 101, and balcony.
+            Jump straight to each currently modelled space, or use free-roam controls to walk naturally between connected rooms.
           </p>
 
           <div className="walk-perspective-row" role="group" aria-label="Walk perspective">
@@ -239,17 +239,38 @@ export default function ControlPanel({
                 </strong>
                 <span>{b.subtitle}</span>
               </div>
-              <div className="viewpoints">
+              <span className="eyebrow">Jump directly to a space</span>
+              <div className="viewpoints two-col" role="group" aria-label={`Rooms in ${b.name} show apartment`}>
                 <button type="button" onClick={() => onEnterInterior(b.id, 'lobby')}>
                   <DoorOpen size={13} />
-                  <span>Lobby</span>
+                  <span>Entrance lobby</span>
                 </button>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'unit-101')}>
+                <button type="button" onClick={() => onEnterInterior(b.id, 'corridor')}>
+                  <Route size={13} />
+                  <span>1st-floor corridor</span>
+                </button>
+                <button type="button" onClick={() => onEnterInterior(b.id, 'living-room')}>
+                  <Home size={13} />
+                  <span>Living room</span>
+                </button>
+                <button type="button" onClick={() => onEnterInterior(b.id, 'dining-area')}>
+                  <Trees size={13} />
+                  <span>Dining area</span>
+                </button>
+                <button type="button" onClick={() => onEnterInterior(b.id, 'kitchen')}>
                   <Building2 size={13} />
-                  <span>Unit 101</span>
+                  <span>Kitchen</span>
+                </button>
+                <button type="button" onClick={() => onEnterInterior(b.id, 'bedroom')}>
+                  <User size={13} />
+                  <span>Bedroom</span>
+                </button>
+                <button type="button" onClick={() => onEnterInterior(b.id, 'bathroom')}>
+                  <Eye size={13} />
+                  <span>Bathroom</span>
                 </button>
                 <button type="button" onClick={() => onEnterInterior(b.id, 'balcony')}>
-                  <Eye size={13} />
+                  <Sun size={13} />
                   <span>Balcony</span>
                 </button>
               </div>

@@ -38,6 +38,17 @@ const VALID_VIEW_PRESETS = new Set<ViewpointPreset>([
   'balcony',
 ])
 
+const ROOM_QUICK_LINKS: Array<{ spot: InteriorSpot; label: string; zone: string }> = [
+  { spot: 'lobby', label: 'Lobby', zone: 'Ground Lobby' },
+  { spot: 'corridor', label: 'Corridor', zone: '1st Floor Corridor' },
+  { spot: 'living-room', label: 'Living', zone: 'Living Room' },
+  { spot: 'dining-area', label: 'Dining', zone: 'Dining Area' },
+  { spot: 'kitchen', label: 'Kitchen', zone: 'Kitchen' },
+  { spot: 'bedroom', label: 'Bedroom', zone: 'Bedroom' },
+  { spot: 'bathroom', label: 'Bathroom', zone: 'Bathroom' },
+  { spot: 'balcony', label: 'Balcony', zone: 'Balcony' },
+]
+
 function SceneBootFallback({
   projectName,
   logoUrl,
@@ -511,6 +522,32 @@ export default function App() {
             </button>
           </div>
         )}
+
+        {isWalkMode &&
+          !store.showSplash &&
+          layout.buildings.some(
+            (building) => building.id === store.selectedBuildingId && building.hasExplorableInterior,
+          ) && (
+            <nav className="room-quick-nav" aria-label="Jump directly to a room">
+              <span className="room-quick-nav-label">Explore rooms</span>
+              {ROOM_QUICK_LINKS.map(({ spot, label, zone }) => (
+                <button
+                  key={spot}
+                  type="button"
+                  className={store.zoneLabel.toLowerCase().includes(zone.toLowerCase()) ? 'active' : ''}
+                  aria-label={`Go to ${label}`}
+                  aria-current={
+                    store.zoneLabel.toLowerCase().includes(zone.toLowerCase())
+                      ? 'location'
+                      : undefined
+                  }
+                  onClick={() => handleEnterInterior(store.selectedBuildingId, spot)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+          )}
 
         {store.navMode === 'first-person' && (
           <div className="crosshair" aria-hidden="true" />

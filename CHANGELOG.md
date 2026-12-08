@@ -49,3 +49,9 @@ All notable changes to this project will be documented in this file.
 - Converted parked vehicles (`InstancedParkedCars` in `Vehicles.tsx`) and garden bed shrubs/flowers (`EnvironmentAndRoads.tsx`) to `InstancedMesh`, shared pedestrian geometries/materials (`Pedestrians.tsx`), and added `useEffect` disposal on unmount.
 - Configured `vite.config.ts` `manualChunks` (`vendor-three`, `vendor-r3f`, `vendor-postprocessing`, `vendor-react`, `vendor-ui`) and lazy-loaded `PostEffects` alongside `Interiors`.
 - Updated `README.md` with full setup, env vars, and verification instructions.
+
+
+### Room-by-room interior navigation
+- Added direct room destinations for the currently modelled lobby, corridor, living room, dining area, kitchenette, bedroom, bathroom, and balcony in both explorable show blocks.
+- Added a persistent, horizontally scrollable in-scene room navigator for desktop and mobile, plus room-aware location labels.
+- Expanded spawn-clearance regression coverage to every direct room destination. Additional apartment types remain explicitly out of scope until approved architectural plans are available.

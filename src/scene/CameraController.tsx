@@ -27,7 +27,16 @@ export type ViewpointPreset =
   | 'unit-101'
   | 'balcony'
 
-export type InteriorSpot = 'lobby' | 'unit-101' | 'balcony'
+export type InteriorSpot =
+  | 'lobby'
+  | 'corridor'
+  | 'unit-101'
+  | 'living-room'
+  | 'dining-area'
+  | 'kitchen'
+  | 'bedroom'
+  | 'bathroom'
+  | 'balcony'
 
 export interface ViewpointRequest {
   preset?: ViewpointPreset
@@ -91,18 +100,52 @@ export function getBuildingInteriorSpawn(
       pitch: 0.03,
     }
   }
-  if (spot === 'unit-101') {
-    return {
-      pos: [bx + 2.5, 3.2, bz - f * 1.5],
+  const roomSpawns: Record<
+    Exclude<InteriorSpot, 'lobby'>,
+    { pos: [number, number, number]; yaw: number; pitch: number }
+  > = {
+    corridor: {
+      pos: [bx + 2.55, 3.2, bz - f * 3.25],
       yaw: f === 1 ? Math.PI : 0,
       pitch: -0.02,
-    }
+    },
+    'unit-101': {
+      pos: [bx + 1.4, 3.2, bz + f * 1.5],
+      yaw: f === 1 ? Math.PI : 0,
+      pitch: -0.02,
+    },
+    'living-room': {
+      pos: [bx + 1.4, 3.2, bz + f * 1.5],
+      yaw: f === 1 ? Math.PI : 0,
+      pitch: -0.02,
+    },
+    'dining-area': {
+      pos: [bx + 1.6, 3.2, bz + f * 3.8],
+      yaw: f === 1 ? -Math.PI / 2 : Math.PI / 2,
+      pitch: -0.02,
+    },
+    kitchen: {
+      pos: [bx + 2.55, 3.2, bz - f * 1.6],
+      yaw: f === 1 ? Math.PI : 0,
+      pitch: -0.02,
+    },
+    bedroom: {
+      pos: [bx - 1.6, 3.2, bz + f * 2.7],
+      yaw: f === 1 ? -Math.PI / 2 : Math.PI / 2,
+      pitch: -0.02,
+    },
+    bathroom: {
+      pos: [bx - 1.5, 3.2, bz - f * 1.0],
+      yaw: f === 1 ? Math.PI : 0,
+      pitch: -0.02,
+    },
+    balcony: {
+      pos: [bx + 1.8, 3.2, bz + f * 5.8],
+      yaw: f === 1 ? Math.PI : 0,
+      pitch: -0.14,
+    },
   }
-  return {
-    pos: [bx + 1.8, 3.2, bz + f * 5.8],
-    yaw: f === 1 ? Math.PI : 0,
-    pitch: -0.14,
-  }
+  return roomSpawns[spot]
 }
 
 export default function CameraController({

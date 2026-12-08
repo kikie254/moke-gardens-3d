@@ -604,6 +604,9 @@ export function resolveZoneLabel(
       if (lz < -2.2) return `${b.name} — 1st Floor Corridor`
       if (lx < -0.35 && lz > 0.35) return `${b.name} — Unit 101 Bedroom`
       if (lx < -0.35 && lz <= 0.35) return `${b.name} — Unit 101 Bathroom`
+      if (lx > 1.1 && lz < -0.6) return `${b.name} — Unit 101 Kitchen`
+      if (lx > 1.1 && lz > 3.0) return `${b.name} — Unit 101 Dining Area`
+      if (lx > -0.35) return `${b.name} — Unit 101 Living Room`
       return `${b.name} — Unit 101 Living & Dining`
     }
   }

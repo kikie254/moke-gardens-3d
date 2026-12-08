@@ -14,7 +14,7 @@ Interactive browser-based 3D architectural showroom and sales platform built wit
   - **Pluggable Analytics**: `track(event, props)` with optional Plausible integration (`VITE_PLAUSIBLE_DOMAIN`).
 - **4 Camera Modes & Free-Roam Physics**:
   - **Aerial**, **First-Person** (WASD, Pointer Lock, drag-to-look, jump, stairs, 3D uniform-grid collision), **Third-Person** (articulated avatar + boom collision), and **Inspect**.
-  - **Explorable Multi-Storey Interiors**: Walk through open ground lobbies, climb staircases, and inspect furnished Unit 101 show apartments and balconies.
+  - **Room-by-Room Interior Navigation**: Jump directly to the currently modelled lobby, first-floor corridor, living room, dining area, kitchenette, bedroom, bathroom, and balcony in either explorable show block; use the persistent in-scene room bar or natural first-/third-person movement. The other residential blocks and additional apartment types are not yet modelled as walkable interiors.
   - **Mobile-First Controls**: Bottom-sheet panels below 768px, 44px touch targets, safe-area insets, and landscape-aware virtual analog joystick.
 - **Tiered Visuals & Performance**:
   - `PerformanceMonitor` auto-tiering (`low` / `medium` / `high`) + manual override and `Reduce motion` accessibility toggle.
