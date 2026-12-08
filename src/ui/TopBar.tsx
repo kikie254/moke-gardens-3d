@@ -1,8 +1,11 @@
+import { useEffect, useState } from 'react'
 import {
   Building2,
   Compass,
   DoorOpen,
   Home,
+  Maximize2,
+  Minimize2,
   RotateCcw,
   SlidersHorizontal,
   Sun,
@@ -49,6 +52,23 @@ export default function TopBar({
   onToggleUnits,
   onResetView,
 }: TopBarProps) {
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  useEffect(() => {
+    const syncFullscreen = () => setIsFullscreen(Boolean(document.fullscreenElement))
+    document.addEventListener('fullscreenchange', syncFullscreen)
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen)
+  }, [])
+
+  const toggleFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen()
+      else await document.documentElement.requestFullscreen()
+    } catch {
+      // Fullscreen may be unavailable in embedded or permission-restricted browsers.
+    }
+  }
+
   return (
     <>
       <header className="topbar">
@@ -107,6 +127,18 @@ export default function TopBar({
           >
             <RotateCcw size={15} />
             <span className="reset-label">Reset View</span>
+          </button>
+
+          <button
+            type="button"
+            className="panel-toggle"
+            onClick={toggleFullscreen}
+            title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+            aria-pressed={isFullscreen}
+          >
+            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            <span className="reset-label">{isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}</span>
           </button>
         </div>
       </header>
