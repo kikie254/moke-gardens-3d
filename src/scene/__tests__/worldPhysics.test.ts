@@ -193,6 +193,36 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
 
+
+  it('provides connected, walkable concept floors and stair flights in all six blocks', () => {
+    expect(layout.buildings).toHaveLength(6)
+    for (const b of layout.buildings) {
+      expect(b.hasExplorableInterior).toBe(true)
+      const [bx, , bz] = b.position
+      const f = b.facing
+      const wz = (localZ: number) => bz + f * localZ
+      for (let floor = 2; floor <= b.floors; floor++) {
+        const floorY = 3.2 + (floor - 1) * b.floorHeight
+        const deck = world.surfaces.find((surface) => surface.id === `${b.id}-floor-${floor}`)
+        const landing = world.surfaces.find((surface) => surface.id === `${b.id}-landing-${floor}`)
+        expect(deck, `${b.id} floor ${floor} deck`).toBeDefined()
+        expect(landing, `${b.id} floor ${floor} landing`).toBeDefined()
+        expect(world.ramps.some((ramp) => ramp.id === `${b.id}-stair-${floor}-a`)).toBe(true)
+        expect(world.ramps.some((ramp) => ramp.id === `${b.id}-stair-${floor}-b`)).toBe(true)
+
+        const state = createState(bx + 5.4, floorY - b.floorHeight, wz(0))
+        walkToward(state, bx + 5.4, wz(2.4), 500, 2.4)
+        expect(state.position.y).toBeGreaterThan(floorY - b.floorHeight + 0.25)
+        walkToward(state, bx + 7.1, wz(2.4), 180, 2.4)
+        walkToward(state, bx + 7.1, wz(-2.8), 500, 2.4)
+        expect(state.position.y).toBeCloseTo(floorY, 1)
+        walkToward(state, bx + 2.4, wz(-2.8), 220, 2.4)
+        expect(state.position.y).toBeCloseTo(floorY, 1)
+        expect(resolveZoneLabel(bx + 2.4, floorY, wz(-2.8), layout)).toContain(`Floor ${floor} Concept Circulation`)
+      }
+    }
+  })
+
   it('supports full multi-storey interior walkthrough on both explorable buildings', () => {
     for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
       const [bx, , bz] = b.position
