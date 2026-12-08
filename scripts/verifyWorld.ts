@@ -86,11 +86,11 @@ for (const x of [-12.5, 12.5]) {
 }
 console.log('PASS 2: Walked smoothly between buildings along both cross-paths')
 
-// 3. Test an explorable block's rear facade and the perimeter walls
+// 3. Test an explorable show block's rear facade and the perimeter walls
 {
-  const s = createState(-25, 0.22, -7)
-  walkToward(s, -25, -18, 300)
-  assert(s.position.z > -13.8 && s.position.z < -13.4, `Player penetrated Acacia Court rear facade! z=${s.position.z}`)
+  const s = createState(0, 0.22, -7)
+  walkToward(s, 0, -18, 300)
+  assert(s.position.z > -13.8 && s.position.z < -13.4, `Player penetrated Jacaranda Residence rear facade! z=${s.position.z}`)
 
   const w = createState(0, 0, 40)
   walkToward(w, 0, 46, 300)
