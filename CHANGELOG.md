@@ -4,6 +4,15 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased] - feat/premium-showroom
 
+### Scene and release hardening follow-up
+
+- Resolve Draco and Basis/KTX2 decoder paths through Vite BASE_URL and copy the matching Three.js decoder assets during dev and production setup.
+- Clone GLTF mesh geometry and materials per mount, dispose only those clones, and preserve shared cached textures and source GLTF resources across remounts.
+- Keep explorable blocks on procedural geometry that matches walk colliders; GLTF-only visuals are restricted to non-explorable blocks.
+- Budget interior point lights by quality tier, scope them to the selected block, and keep their count stable across aerial/walk mode changes by setting inactive intensities to zero.
+- Add regression tests for GLTF resource ownership and lighting budgets, plus a direct third-person camera-boom collision check.
+
+
 ### Phase 1: Tooling and hygiene
 - Added `lint`, `format`, `typecheck`, `test` (Vitest), and `verify` (`tsx scripts/verifyWorld.ts`) scripts to `package.json`.
 - Added ESLint (`typescript-eslint`, `eslint-plugin-react-hooks`) and Prettier configurations; resolved lint issues in `LightingAndSky.tsx` and `physics.ts`.
