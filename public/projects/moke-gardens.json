@@ -38,7 +38,7 @@
         "depth": 10,
         "floorHeight": 2.85
       },
-      "hasExplorableInterior": true,
+      "hasExplorableInterior": false,
       "facadeColor": "#e7dfd2",
       "accentColor": "#c99e75",
       "trimColor": "#3c4952",
@@ -84,7 +84,7 @@
         "depth": 10,
         "floorHeight": 2.85
       },
-      "hasExplorableInterior": true,
+      "hasExplorableInterior": false,
       "facadeColor": "#e4ddd0",
       "accentColor": "#8d9b87",
       "trimColor": "#3a464e",
@@ -107,7 +107,7 @@
         "depth": 10,
         "floorHeight": 2.85
       },
-      "hasExplorableInterior": true,
+      "hasExplorableInterior": false,
       "facadeColor": "#eae3d6",
       "accentColor": "#c3956a",
       "trimColor": "#37444c",
@@ -153,7 +153,7 @@
         "depth": 10,
         "floorHeight": 2.85
       },
-      "hasExplorableInterior": true,
+      "hasExplorableInterior": false,
       "facadeColor": "#e5ddd0",
       "accentColor": "#b78962",
       "trimColor": "#3b4851",
