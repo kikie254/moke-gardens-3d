@@ -168,8 +168,8 @@ export default function CameraController({
   const lastSafePlayerPosRef = useRef(new THREE.Vector3(-22, 0.14, 4))
 
   const worldPhysics = useMemo(
-    () => buildWorldPhysicsData(buildingsVisible, layout),
-    [buildingsVisible, layout],
+    () => buildWorldPhysicsData(layout),
+    [layout],
   )
 
   const keysRef = useRef<Record<string, boolean>>({})
@@ -541,7 +541,7 @@ export default function CameraController({
           onFlyActiveChange?.(false)
         }
       }
-      if (lastCamPosRef.current.distanceToSquared(camera.position) > 1e-6) {
+      if (buildingsVisible && lastCamPosRef.current.distanceToSquared(camera.position) > 1e-6) {
         pushCameraOutOfBoxes(
           camera.position,
           1.1,
