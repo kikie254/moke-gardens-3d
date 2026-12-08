@@ -115,8 +115,8 @@ describe('ProjectConfig & World Physics', () => {
   })
 
   it('blocks penetration through building rear facades and perimeter walls', () => {
-    const s = createState(-25, 0.22, -7)
-    walkToward(s, -25, -18, 300)
+    const s = createState(0, 0.22, -7)
+    walkToward(s, 0, -18, 300)
     expect(s.position.z).toBeGreaterThan(-13.8)
     expect(s.position.z).toBeLessThan(-13.4)
 
