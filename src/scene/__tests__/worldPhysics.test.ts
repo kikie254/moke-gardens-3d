@@ -125,6 +125,33 @@ describe('ProjectConfig & World Physics', () => {
     expect(w.position.z).toBeLessThan(41.7)
   })
 
+  it('keeps the third-person camera boom outside solid building walls', () => {
+    const wall = world.colliders.find(
+      (collider) =>
+        collider.maxY - collider.minY > 1 &&
+        collider.maxX - collider.minX > 0.2 &&
+        collider.maxX - collider.minX < 2,
+    )
+    expect(wall).toBeDefined()
+    if (!wall) return
+
+    const centerY = (wall.minY + wall.maxY) / 2
+    const centerZ = (wall.minZ + wall.maxZ) / 2
+    const origin = new THREE.Vector3(wall.minX - 2, centerY, centerZ)
+    const desired = new THREE.Vector3(wall.maxX + 2, centerY, centerZ)
+    const safe = resolveCameraBoomCollision(origin, desired, world, 0.25)
+
+    expect(safe.distanceTo(origin)).toBeLessThan(desired.distanceTo(origin))
+    expect(
+      safe.x > wall.minX - 0.25 &&
+        safe.x < wall.maxX + 0.25 &&
+        safe.y > wall.minY - 0.25 &&
+        safe.y < wall.maxY + 0.25 &&
+        safe.z > wall.minZ - 0.25 &&
+        safe.z < wall.maxZ + 0.25,
+    ).toBe(false)
+  })
+
   it('handles gravity, jump arc, and ground landing cleanly', () => {
     const s = createState(-22, 0.14, 4)
     stepCharacterPhysics(s, 0, 0, true, 1 / 60, world, [])
