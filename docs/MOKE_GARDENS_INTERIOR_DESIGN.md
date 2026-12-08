@@ -60,7 +60,7 @@ This document is a design brief, not an approved architectural drawing or a clai
 
 ## Current 3D walkthrough scope — do not overstate plan accuracy
 
-The six-block walkthrough now provides entry access, a ground-floor lobby, the first-floor concept/show-apartment level, and connected upper-floor circulation decks with stair flights. The Jacaranda Residence and Moke Pavilion retain their furnished 1-bedroom show-unit treatment. The other four blocks use a repeatable concept interior shell and are not verified, room-by-room reproductions of their advertised unit mix.
+The six-block walkthrough now provides entry access, a ground-floor lobby, the first-floor concept/show-apartment level, and connected upper-floor circulation decks with stair flights. The Jacaranda Residence and Moke Pavilion are the two designated furnished 1-bedroom show units. The other four blocks currently reuse simplified concept room geometry and furnishings for navigation testing; these are not accurate 2-bedroom, 3-bedroom, duplex or penthouse reproductions.
 
 Upper storeys are intentionally labelled as **concept circulation floors**. Their partitions, bedroom counts, bathroom layouts, balconies, service risers and furniture plans must not be represented as approved architectural layouts until dimensioned drawings are supplied. The shared stair core and floor plates are navigable prototypes, not construction documentation.
 
