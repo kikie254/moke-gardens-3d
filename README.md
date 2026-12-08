@@ -1,36 +1,52 @@
-# Moke Gardens 3D
+# Moke Gardens 3D — White-Label Real-Estate Showroom
 
-Interactive photorealistic browser-based 3D residential estate world and architectural visualization built with React, TypeScript, Vite, Three.js, React Three Fiber, and Drei.
+Interactive browser-based 3D architectural showroom and sales platform built with React 18, TypeScript, Vite, Three.js, React Three Fiber, Drei, and `@react-three/postprocessing`.
 
-## Features
-- **Photorealistic Architectural Masterplan**: Six 7–8 storey residential blocks (`01 Acacia Court`, `02 Jacaranda Residence`, `03 Cedar Heights`, `04 Olive Terrace`, `05 Moke Pavilion`, `06 Savanna View`) with procedural PBR materials (stucco, stacked stone, concrete slabs, timber, interlocking pavers, aggregate asphalt, turf), recessed windows with sills, cantilevered glass-balustrade balconies, rainwater downpipes, rooftop solar arrays, AC condenser units, and architectural building plaques.
-- **Explorable Multi-Storey Interiors**: Walk straight through the open lobbies of **02 Jacaranda Residence** and **05 Moke Pavilion** into tiled reception lobbies, climb the internal 3D staircases, walk the first-floor corridors into furnished **Unit 101** show apartments (living/dining room, kitchen, bedroom, bathroom), and step out onto the courtyard-facing balconies. Non-enterable blocks feature glazed recessed vestibules clearly marked *Resident Access Only*.
-- **Full Free-Roam Physics & 4 Camera Modes**:
-  - **Aerial**: Orbit, zoom, pan, and jump to estate presets.
-  - **First-Person**: Eye-level walking (`WASD`/Arrows), Pointer Lock + drag-to-look, mouse sensitivity slider, `Shift` to run, `Space` to jump, gravity, stair climbing, curb step-up, and 3D wall/obstacle collision sliding.
-  - **Third-Person**: Articulated player avatar with collision-aware follow camera.
-  - **Inspect**: Click or select any building to orbit and inspect architectural details.
-- **Mobile Touch Controls**: Multi-touch virtual analog joystick, touch-drag look, and Sprint/Jump controls.
-- **Live Vehicles & Articulated Pedestrians**: Sculpted sedans, SUVs, and compacts with rotating alloy wheels, headlights, and dynamic brake lights that yield to pedestrians and the player; articulated walking pedestrians along sidewalks, cross-paths, and courtyard promenades.
-- **5 Time-of-Day Lighting Presets**: `Early Morning`, `Midday`, `Golden Hour`, `Sunset`, and `Night`, plus a continuous time slider driving a Rayleigh sky dome shader, solar arc shadows, stars, streetlights, courtyard bollards, vehicle beams, and interior/window illumination.
+## Key Features
+- **Data-Driven Multi-Project Config (`?project=<id>`)**: Load any property development from `public/projects/<id>.json` validated at runtime with Zod (`src/config/schema.ts`), including custom branding, colours, contact details, blocks, units, and guided tours—no code edits required. See [`docs/NEW_PROJECT.md`](docs/NEW_PROJECT.md).
+- **Sales & Conversion Tools**:
+  - **Unit Explorer & 3D Status Overlay**: Filter units by type, status (`available` / `reserved` / `sold`), and max price; fly to any unit viewpoint; view floor plans; toggle 3D availability markers.
+  - **Lead Capture & WhatsApp**: Submit enquiries (`VITE_LEADS_ENDPOINT` with `mailto:` fallback) or open pre-filled WhatsApp chats per unit.
+  - **Payment-Plan Calculator**: Interactive deposit %, term, and interest rate monthly instalment estimator.
+  - **Guided Tour Mode**: Scripted multi-stop camera flythrough with captions, pause/resume, and keyboard controls.
+  - **Deep Links**: URL hash persistence (`#unit=<id>&view=<preset>&time=<hour>`) and one-click link copying.
+  - **M-Pesa Reservation Stub**: Client-side `MpesaStkProvider` (`VITE_PAYMENTS_ENDPOINT`); backend Daraja STK Push contract documented in [`docs/MPESA.md`](docs/MPESA.md).
+  - **Pluggable Analytics**: `track(event, props)` with optional Plausible integration (`VITE_PLAUSIBLE_DOMAIN`).
+- **4 Camera Modes & Free-Roam Physics**:
+  - **Aerial**, **First-Person** (WASD, Pointer Lock, drag-to-look, jump, stairs, 3D uniform-grid collision), **Third-Person** (articulated avatar + boom collision), and **Inspect**.
+  - **Explorable Multi-Storey Interiors**: Walk through open ground lobbies, climb staircases, and inspect furnished Unit 101 show apartments and balconies.
+  - **Mobile-First Controls**: Bottom-sheet panels below 768px, 44px touch targets, safe-area insets, and landscape-aware virtual analog joystick.
+- **Tiered Visuals & Performance**:
+  - `PerformanceMonitor` auto-tiering (`low` / `medium` / `high`) + manual override and `Reduce motion` accessibility toggle.
+  - Quality-gated `N8AO`, `Bloom`, `Vignette`, `SMAA`, `MeshReflectorMaterial` lobby floors, time-of-day procedural IBL `Environment`, Rayleigh sky dome, and optional Draco/KTX2 GLTF block overrides (`blocks[].modelUrl`).
 
-## Run locally
-Requires Node.js 20+.
+## Run Locally
+Requires **Node.js >= 20**.
 
 ```bash
 npm install
+cp .env.example .env   # optional: configure endpoints & analytics
 npm run dev
 ```
 
-Verify physics, collision boundaries, and multi-storey interior navigation:
+Open:
+- Default project: `http://localhost:5173/?project=moke-gardens`
+- Sample 3-block estate: `http://localhost:5173/?project=sample-estate`
+- LAN preview on mobile devices: `npm run dev:lan`
+
+## Verification & Build
 
 ```bash
-node -e "const esbuild = require('esbuild'); esbuild.buildSync({entryPoints:['scripts/verifyWorld.ts'], bundle:true, platform:'node', format:'cjs', outfile:'dist-verify.cjs'});" && node dist-verify.cjs
-```
-
-Build and preview:
-
-```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run verify
 npm run build
 npm run preview
 ```
+
+## Environment Variables
+See [`.env.example`](.env.example):
+- `VITE_LEADS_ENDPOINT` — POST endpoint for enquiry submissions (falls back to `mailto:` if unset).
+- `VITE_PAYMENTS_ENDPOINT` — Backend proxy endpoint for M-Pesa STK Push deposits (never store Daraja credentials in client env vars).
+- `VITE_PLAUSIBLE_DOMAIN` / `VITE_PLAUSIBLE_SCRIPT_URL` — Optional Plausible analytics domain.

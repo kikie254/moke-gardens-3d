@@ -128,6 +128,7 @@ export default function CameraController({
   const tempMove = useMemo(() => new THREE.Vector3(), [])
   const camOrigin = useMemo(() => new THREE.Vector3(), [])
   const camDesired = useMemo(() => new THREE.Vector3(), [])
+  const camSafePos = useMemo(() => new THREE.Vector3(), [])
   const flyGoalRef = useRef<{
     active: boolean
     pos: THREE.Vector3
@@ -364,7 +365,12 @@ export default function CameraController({
           flyGoalRef.current.active = false
         }
       }
-      pushCameraOutOfBoxes(camera.position, 1.1, worldPhysics.colliders)
+      pushCameraOutOfBoxes(
+        camera.position,
+        1.1,
+        worldPhysics.colliders,
+        worldPhysics.colliderGrid,
+      )
       return
     }
 
@@ -465,7 +471,9 @@ export default function CameraController({
       const safePos = resolveCameraBoomCollision(
         camOrigin,
         camDesired,
-        worldPhysics.colliders,
+        worldPhysics,
+        0.25,
+        camSafePos,
       )
       camera.position.lerp(safePos, Math.min(1, dt * 16))
       camera.lookAt(p.x, p.y + 1.38, p.z)

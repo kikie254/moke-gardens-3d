@@ -1,4 +1,4 @@
-import { Suspense, lazy, useLayoutEffect, useMemo, useRef } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { UnitConfig } from '../config/schema'
 import BlockGltfModel from './BlockGltfModel'
@@ -484,6 +484,13 @@ function Gatehouse({
     }
   }, [])
 
+  useEffect(() => {
+    return () => {
+      mats.stone.dispose()
+      mats.stucco.dispose()
+    }
+  }, [mats])
+
   return (
     <group position={[0, 0, zPos]}>
       {/* Central security kiosk */}
@@ -590,6 +597,13 @@ export default function Buildings({
       stuccoRough: lib.stucco.roughnessMap,
     }
   }, [])
+
+  useEffect(() => {
+    return () => {
+      materials.stone.dispose()
+      materials.concrete.dispose()
+    }
+  }, [materials])
 
   const instances = useMemo(() => {
     const slabBands: InstanceTransform[] = []

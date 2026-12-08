@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { EstateLayoutData } from './estateLayout'
 import { getMaterialLibrary, getWayfindingSignTexture } from './materials'
@@ -21,6 +21,8 @@ export default function EnvironmentAndRoads({
   const hedgeRef = useRef<THREE.InstancedMesh>(null)
   const drainGrateRef = useRef<THREE.InstancedMesh>(null)
   const pierRef = useRef<THREE.InstancedMesh>(null)
+  const shrubRef = useRef<THREE.InstancedMesh>(null)
+  const flowerRef = useRef<THREE.InstancedMesh>(null)
 
   const materials = useMemo(() => {
     const lib = getMaterialLibrary()
@@ -79,6 +81,12 @@ export default function EnvironmentAndRoads({
       }),
     }
   }, [])
+
+  useEffect(() => {
+    return () => {
+      Object.values(materials).forEach((m) => m.dispose())
+    }
+  }, [materials])
 
   const wayfindingTex = useMemo(() => {
     const lines = layout.buildings.slice(0, 4).map((b) => {
@@ -156,6 +164,26 @@ export default function EnvironmentAndRoads({
     return pts
   }, [layout.bounds])
 
+  const { shrubTransforms, flowerTransforms } = useMemo(() => {
+    const shrubs: Array<{ pos: [number, number, number]; even: boolean }> = []
+    const flowers: Array<{ pos: [number, number, number]; color: string }> = []
+    layout.gardenBeds.forEach((bed) => {
+      for (let idx = 0; idx < bed.shrubCount; idx++) {
+        const frac = bed.shrubCount > 1 ? idx / (bed.shrubCount - 1) - 0.5 : 0
+        const sx = bed.position[0] + frac * (bed.size[0] - 1.1)
+        const sz = bed.position[2] + (idx % 2 === 0 ? -1 : 1) * 0.18
+        shrubs.push({ pos: [sx, bed.position[1] + 0.36, sz], even: idx % 2 === 0 })
+        if (idx % 2 === 1) {
+          flowers.push({
+            pos: [sx + 0.08, bed.position[1] + 0.58, sz + 0.06],
+            color: bed.flowerColor,
+          })
+        }
+      }
+    })
+    return { shrubTransforms: shrubs, flowerTransforms: flowers }
+  }, [layout.gardenBeds])
+
   useLayoutEffect(() => {
     const dummy = new THREE.Object3D()
     if (dashRef.current) {
@@ -208,7 +236,35 @@ export default function EnvironmentAndRoads({
       })
       pierRef.current.instanceMatrix.needsUpdate = true
     }
-  }, [dashes, bayLines, drainGrates, hedges, wallPiers])
+    if (shrubRef.current) {
+      const col = new THREE.Color()
+      shrubTransforms.forEach((s, i) => {
+        dummy.position.set(...s.pos)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(1, 1, 1)
+        dummy.updateMatrix()
+        shrubRef.current!.setMatrixAt(i, dummy.matrix)
+        col.set(nightFactor > 0.5 ? '#203824' : s.even ? '#37643b' : '#437345')
+        shrubRef.current!.setColorAt(i, col)
+      })
+      shrubRef.current.instanceMatrix.needsUpdate = true
+      if (shrubRef.current.instanceColor) shrubRef.current.instanceColor.needsUpdate = true
+    }
+    if (flowerRef.current) {
+      const col = new THREE.Color()
+      flowerTransforms.forEach((f, i) => {
+        dummy.position.set(...f.pos)
+        dummy.rotation.set(0, 0, 0)
+        dummy.scale.set(1, 1, 1)
+        dummy.updateMatrix()
+        flowerRef.current!.setMatrixAt(i, dummy.matrix)
+        col.set(f.color)
+        flowerRef.current!.setColorAt(i, col)
+      })
+      flowerRef.current.instanceMatrix.needsUpdate = true
+      if (flowerRef.current.instanceColor) flowerRef.current.instanceColor.needsUpdate = true
+    }
+  }, [dashes, bayLines, drainGrates, hedges, wallPiers, shrubTransforms, flowerTransforms, nightFactor])
 
   return (
     <group name="environment-and-roads">
@@ -408,7 +464,7 @@ export default function EnvironmentAndRoads({
             </mesh>
           </group>
 
-          {/* Landscaped Garden Beds with Soil, Edging & Flowering Shrubs */}
+          {/* Landscaped Garden Beds with Soil, Edging & Instanced Flowering Shrubs */}
           {layout.gardenBeds.map((bed) => (
             <group key={bed.id} position={bed.position}>
               {/* Stone planter border */}
@@ -420,31 +476,27 @@ export default function EnvironmentAndRoads({
                 <boxGeometry args={[bed.size[0] - 0.22, 0.08, bed.size[1] - 0.22]} />
                 <meshStandardMaterial color="#423326" roughness={0.96} />
               </mesh>
-              {/* Layered ornamental shrubs & blooms */}
-              {Array.from({ length: bed.shrubCount }).map((_, idx) => {
-                const frac = bed.shrubCount > 1 ? idx / (bed.shrubCount - 1) - 0.5 : 0
-                const sx = frac * (bed.size[0] - 1.1)
-                const sz = (idx % 2 === 0 ? -1 : 1) * 0.18
-                return (
-                  <group key={idx} position={[sx, 0.36, sz]}>
-                    <mesh castShadow>
-                      <dodecahedronGeometry args={[0.34, 1]} />
-                      <meshStandardMaterial
-                        color={nightFactor > 0.5 ? '#203824' : idx % 2 === 0 ? '#37643b' : '#437345'}
-                        roughness={0.9}
-                      />
-                    </mesh>
-                    {idx % 2 === 1 && (
-                      <mesh position={[0.08, 0.22, 0.06]}>
-                        <sphereGeometry args={[0.1, 6, 6]} />
-                        <meshStandardMaterial color={bed.flowerColor} roughness={0.75} />
-                      </mesh>
-                    )}
-                  </group>
-                )
-              })}
             </group>
           ))}
+          {shrubTransforms.length > 0 && (
+            <instancedMesh
+              ref={shrubRef}
+              args={[undefined, undefined, shrubTransforms.length]}
+              castShadow
+            >
+              <dodecahedronGeometry args={[0.34, 1]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.9} />
+            </instancedMesh>
+          )}
+          {flowerTransforms.length > 0 && (
+            <instancedMesh
+              ref={flowerRef}
+              args={[undefined, undefined, flowerTransforms.length]}
+            >
+              <sphereGeometry args={[0.1, 6, 6]} />
+              <meshStandardMaterial color="#ffffff" roughness={0.75} />
+            </instancedMesh>
+          )}
 
           {/* Estate Perimeter Boundary Walls + Architectural Stone Piers */}
           {(() => {

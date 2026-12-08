@@ -1,5 +1,5 @@
-import React, { Component, Suspense, useMemo, useState } from 'react'
-import { Canvas } from '@react-three/fiber'
+import React, { Component, Suspense, lazy, useEffect, useMemo, useState } from 'react'
+import { Canvas, useThree } from '@react-three/fiber'
 import { PerformanceMonitor, PerspectiveCamera } from '@react-three/drei'
 import * as THREE from 'three'
 import { ContactConfig, UnitConfig } from '../config/schema'
@@ -15,10 +15,38 @@ import EnvironmentAndRoads from './EnvironmentAndRoads'
 import { EstateLayoutData } from './estateLayout'
 import LightingAndSky, { computeLighting } from './LightingAndSky'
 import Pedestrians from './Pedestrians'
-import PostEffects from './PostEffects'
 import { QualityPreference, QualityProfile, QualityTier } from './quality'
 import TreesAndLights from './TreesAndLights'
 import Vehicles from './Vehicles'
+
+const LazyPostEffects = lazy(() => import('./PostEffects'))
+
+declare global {
+  interface Window {
+    __SHOWROOM_RENDERER_INFO__?: () => {
+      calls: number
+      triangles: number
+      geometries: number
+      textures: number
+    }
+  }
+}
+
+function RendererStatsReporter() {
+  const gl = useThree((state) => state.gl)
+  useEffect(() => {
+    window.__SHOWROOM_RENDERER_INFO__ = () => ({
+      calls: gl.info.render.calls,
+      triangles: gl.info.render.triangles,
+      geometries: gl.info.memory.geometries,
+      textures: gl.info.memory.textures,
+    })
+    return () => {
+      delete window.__SHOWROOM_RENDERER_INFO__
+    }
+  }, [gl])
+  return null
+}
 
 export interface SceneLayers {
   buildings: boolean
@@ -271,8 +299,12 @@ export default function DevelopmentScene({
             />
           )}
 
-          <PostEffects profile={qualityProfile} />
+          {qualityProfile.enablePostprocessing && (
+            <LazyPostEffects profile={qualityProfile} />
+          )}
         </Suspense>
+
+        <RendererStatsReporter />
 
         <CameraController
           layout={layout}

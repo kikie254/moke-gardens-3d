@@ -19,7 +19,7 @@ export default function PlayerAvatar() {
   const initializedRef = useRef(false)
 
   useFrame((_, delta) => {
-    const dt = Math.min(delta, 0.05)
+    const dt = Math.min(delta, 1 / 30)
     const p = simulationStore.player
     if (!rootRef.current) return
 

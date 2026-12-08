@@ -1,5 +1,11 @@
 import { ProjectConfig } from '../config/schema'
-import { BoxCollider3D, StairRamp, WalkSurface, WorldPhysicsData } from './physics'
+import {
+  BoxCollider3D,
+  StairRamp,
+  WalkSurface,
+  WorldPhysicsData,
+  createColliderGrid,
+} from './physics'
 
 export type Vec2 = [number, number]
 export type Vec3 = [number, number, number]
@@ -561,6 +567,7 @@ export function buildWorldPhysicsData(
 
   return {
     colliders,
+    colliderGrid: createColliderGrid(colliders),
     surfaces,
     ramps,
     bounds: {

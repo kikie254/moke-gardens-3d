@@ -42,3 +42,10 @@ All notable changes to this project will be documented in this file.
 - Split `App.tsx` into modular components under `src/ui/` (`TopBar`, `ControlPanel`, `UnitPanel`, `TourOverlay`, `Splash`, `LeadForm`, `SettingsMenu`, `LoadingOverlay`) backed by `src/state/showroomStore.ts`.
 - Added mobile-first bottom sheets below `768px`, `44px` minimum touch targets, safe-area insets, and landscape virtual joystick layout.
 - Added visible `:focus-visible` focus rings, `aria-live` announcements for zone and tour updates, `Escape` / arrow-key navigation, and a `Reduce motion` setting.
+
+### Phase 6: Performance and robustness
+- Added a uniform-grid spatial index (`createColliderGrid`, `queryColliderGrid`) in `src/scene/physics.ts` and wired it into `resolveHorizontalBoxes`, `sampleCeilingHeight`, `resolveCameraBoomCollision`, and `pushCameraOutOfBoxes` with reused scratch `Vector3`s; verified exact equivalence against brute-force across sampled exterior, interior, and camera-boom trajectories in Vitest.
+- Standardized `dt` clamping (`Math.min(delta, 1 / 30)`) across camera, physics, avatar, pedestrian, and vehicle loops.
+- Converted parked vehicles (`InstancedParkedCars` in `Vehicles.tsx`) and garden bed shrubs/flowers (`EnvironmentAndRoads.tsx`) to `InstancedMesh`, shared pedestrian geometries/materials (`Pedestrians.tsx`), and added `useEffect` disposal on unmount.
+- Configured `vite.config.ts` `manualChunks` (`vendor-three`, `vendor-r3f`, `vendor-postprocessing`, `vendor-react`, `vendor-ui`) and lazy-loaded `PostEffects` alongside `Interiors`.
+- Updated `README.md` with full setup, env vars, and verification instructions.

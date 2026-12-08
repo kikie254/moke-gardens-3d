@@ -564,3 +564,16 @@ export function getWayfindingSignTexture(
   signTextureCache.set(key, tex)
   return tex
 }
+
+export function disposeMaterialLibrary(): void {
+  if (cachedLibrary) {
+    Object.values(cachedLibrary).forEach((set) => {
+      set.map.dispose()
+      set.bumpMap.dispose()
+      set.roughnessMap.dispose()
+    })
+    cachedLibrary = null
+  }
+  signTextureCache.forEach((tex) => tex.dispose())
+  signTextureCache.clear()
+}

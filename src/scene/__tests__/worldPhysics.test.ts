@@ -12,6 +12,9 @@ import {
   CharacterPhysicsState,
   PLAYER_HEIGHT,
   PLAYER_RADIUS,
+  resolveCameraBoomCollision,
+  resolveHorizontalBoxes,
+  sampleCeilingHeight,
   stepCharacterPhysics,
 } from '../physics'
 
@@ -189,6 +192,58 @@ describe('ProjectConfig & World Physics', () => {
       walkToward(s, bx + 1.8, wz(8.5), 250)
       const localZ = (s.position.z - bz) * f
       expect(localZ).toBeLessThan(6.1)
+    }
+  })
+
+  it('produces identical results with uniform spatial grid vs brute-force across sampled positions', () => {
+    const sampleCoords: Array<[number, number, number]> = []
+    for (let x = -48; x <= 48; x += 8) {
+      for (let z = -34; z <= 42; z += 8) {
+        sampleCoords.push([x, 0.14, z])
+      }
+    }
+    // Include dense interior points inside Block 02 (Jacaranda) & Block 05 (Moke Pavilion)
+    for (const bz of [-9, 17]) {
+      for (let lx = -7; lx <= 7; lx += 2.3) {
+        for (let lz = -4.5; lz <= 6; lz += 2.1) {
+          sampleCoords.push([lx, 0.22, bz + lz])
+          sampleCoords.push([lx, 3.2, bz + lz])
+        }
+      }
+    }
+
+    for (const [x, y, z] of sampleCoords) {
+      const pBrute = new THREE.Vector3(x, y, z)
+      const pGrid = new THREE.Vector3(x, y, z)
+      resolveHorizontalBoxes(pBrute, PLAYER_RADIUS, PLAYER_HEIGHT, world.colliders)
+      resolveHorizontalBoxes(pGrid, PLAYER_RADIUS, PLAYER_HEIGHT, world.colliders, world.colliderGrid)
+      expect(pGrid.x).toBeCloseTo(pBrute.x, 6)
+      expect(pGrid.y).toBeCloseTo(pBrute.y, 6)
+      expect(pGrid.z).toBeCloseTo(pBrute.z, 6)
+
+      const ceilBrute = sampleCeilingHeight(x, y, z, world.colliders)
+      const ceilGrid = sampleCeilingHeight(x, y, z, world.colliders, world.colliderGrid)
+      expect(ceilGrid).toBe(ceilBrute)
+
+      const origin = new THREE.Vector3(x, y + 1.48, z)
+      const desired = new THREE.Vector3(x + 2.4, y + 2.1, z - 2.9)
+      const boomBrute = resolveCameraBoomCollision(origin, desired, world.colliders)
+      const boomGrid = resolveCameraBoomCollision(origin, desired, world)
+      expect(boomGrid.x).toBeCloseTo(boomBrute.x, 6)
+      expect(boomGrid.y).toBeCloseTo(boomBrute.y, 6)
+      expect(boomGrid.z).toBeCloseTo(boomBrute.z, 6)
+    }
+
+    // Compare full stepCharacterPhysics trajectories including large dt clamping
+    const sBrute = createState(0, 0.22, -2.5)
+    const sGrid = createState(0, 0.22, -2.5)
+    for (let i = 0; i < 60; i++) {
+      stepCharacterPhysics(sBrute, 0.08, -0.06, i === 5, 0.25, world, [], false)
+      stepCharacterPhysics(sGrid, 0.08, -0.06, i === 5, 0.25, world, [], true)
+      expect(sGrid.position.x).toBeCloseTo(sBrute.position.x, 6)
+      expect(sGrid.position.y).toBeCloseTo(sBrute.position.y, 6)
+      expect(sGrid.position.z).toBeCloseTo(sBrute.position.z, 6)
+      expect(sGrid.grounded).toBe(sBrute.grounded)
     }
   })
 })
