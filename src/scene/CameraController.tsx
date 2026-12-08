@@ -164,6 +164,7 @@ export default function CameraController({
   const { camera, gl, invalidate } = useThree()
   const orbitRef = useRef<OrbitControlsImpl | null>(null)
   const lastCamPosRef = useRef(new THREE.Vector3(Infinity, Infinity, Infinity))
+  const lastSafePlayerPosRef = useRef(new THREE.Vector3(-22, 0.14, 4))
 
   const worldPhysics = useMemo(
     () => buildWorldPhysicsData(buildingsVisible, layout),
@@ -267,6 +268,7 @@ export default function CameraController({
       }
       if (spawn) {
         charStateRef.current.position.set(...spawn.pos)
+        lastSafePlayerPosRef.current.set(...spawn.pos)
         charStateRef.current.velocityY = 0
         charStateRef.current.grounded = true
         yawRef.current = spawn.yaw
@@ -378,7 +380,25 @@ export default function CameraController({
     const dom = gl.domElement
     const lookMult = 0.0022 * mouseSensitivity
 
+    const recoverPlayer = () => {
+      const state = charStateRef.current
+      state.position.copy(lastSafePlayerPosRef.current)
+      state.velocityY = 0
+      state.grounded = true
+      state.groundY = lastSafePlayerPosRef.current.y
+      state.onStairs = false
+      walkInputRef.current.moveX = 0
+      walkInputRef.current.moveZ = 0
+      walkInputRef.current.jump = false
+      invalidate()
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
+      if (e.code === 'KeyR') {
+        e.preventDefault()
+        recoverPlayer()
+        return
+      }
       keysRef.current[e.code] = true
       if (e.code === 'Space' && document.activeElement === dom) {
         e.preventDefault()
@@ -387,8 +407,21 @@ export default function CameraController({
     const onKeyUp = (e: KeyboardEvent) => {
       keysRef.current[e.code] = false
     }
+    const onWindowBlur = () => {
+      keysRef.current = {}
+      dragRef.current.active = false
+      walkInputRef.current.moveX = 0
+      walkInputRef.current.moveZ = 0
+      walkInputRef.current.sprint = false
+    }
 
     const onPointerDown = (e: PointerEvent) => {
+      // On touch screens the left side is reserved for the movement joystick;
+      // camera-look begins only on the right half of the viewport.
+      if (e.pointerType === 'touch') {
+        const rect = dom.getBoundingClientRect()
+        if (e.clientX < rect.left + rect.width * 0.45) return
+      }
       if (dragRef.current.active && dragRef.current.pointerId !== e.pointerId) return
       dragRef.current = {
         active: true,
@@ -444,8 +477,11 @@ export default function CameraController({
       onPointerLockChange?.(document.pointerLockElement === dom)
     }
 
+    dom.style.touchAction = 'none'
     window.addEventListener('keydown', onKeyDown)
     window.addEventListener('keyup', onKeyUp)
+    window.addEventListener('blur', onWindowBlur)
+    window.addEventListener('showroom:recover-player', recoverPlayer as EventListener)
     dom.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('mousemove', onMouseMoveLocked)
     window.addEventListener('pointermove', onPointerMove)
@@ -457,6 +493,9 @@ export default function CameraController({
       keysRef.current = {}
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
+      window.removeEventListener('blur', onWindowBlur)
+      window.removeEventListener('showroom:recover-player', recoverPlayer as EventListener)
+      dom.style.touchAction = ''
       dom.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('mousemove', onMouseMoveLocked)
       window.removeEventListener('pointermove', onPointerMove)
@@ -546,6 +585,7 @@ export default function CameraController({
     )
 
     const p = charStateRef.current.position
+    if (charStateRef.current.grounded) lastSafePlayerPosRef.current.copy(p)
     simulationStore.player.x = p.x
     simulationStore.player.y = p.y
     simulationStore.player.z = p.z

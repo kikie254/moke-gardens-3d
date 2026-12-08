@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { ArrowUp, Zap } from 'lucide-react'
+import { ArrowUp, RotateCcw, Zap } from 'lucide-react'
 import { WalkInput } from '../scene/CameraController'
 
 interface VirtualJoystickProps {
@@ -75,6 +75,16 @@ export default function VirtualJoystick({ walkInputRef }: VirtualJoystickProps) 
       </div>
 
       <div className="touch-action-btns">
+        <button
+          type="button"
+          className="touch-action-btn"
+          aria-label="Recover player position"
+          title="Return to the last safe position"
+          onClick={() => window.dispatchEvent(new Event('showroom:recover-player'))}
+        >
+          <RotateCcw size={15} />
+          <span>Recover</span>
+        </button>
         <button
           type="button"
           className={`touch-action-btn ${sprintOn ? 'active' : ''}`}

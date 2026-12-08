@@ -702,8 +702,8 @@ export default function App() {
               : store.navMode === 'inspect'
                 ? 'Inspect mode · Drag to rotate around building · Choose another block in Buildings'
                 : store.pointerLocked
-                  ? 'Mouse locked · Esc to release · WASD move · Shift run · Space jump'
-                  : 'Walk mode · Drag to look · WASD or Joystick to move · Space jump'}
+                  ? 'Mouse locked · Esc release · WASD move · Shift run · Space jump · R recover'
+                  : 'Walk mode · Drag right side to look · WASD / joystick to move · R recover'}
           </div>
         )}
       </section>
