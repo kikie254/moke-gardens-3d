@@ -95,7 +95,8 @@ export function getBuildingInteriorSpawn(
   const f = building.facing
   if (spot === 'lobby') {
     return {
-      pos: [bx, 0.22, bz + f * 6.5],
+      // Start beyond the entrance threshold, inside the lobby, not beneath the exterior canopy.
+      pos: [bx, 0.22, bz + f * 2.0],
       yaw: f === 1 ? 0 : Math.PI,
       pitch: 0.03,
     }

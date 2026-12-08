@@ -148,6 +148,21 @@ describe('ProjectConfig & World Physics', () => {
     for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
       for (const spot of ['lobby', 'corridor', 'unit-101', 'living-room', 'dining-area', 'kitchen', 'bedroom', 'bathroom', 'balcony'] as const) {
         const s = getBuildingInteriorSpawn(b, spot)
+        const localLobbyZ = (s.pos[2] - b.position[2]) * b.facing
+        const zone = resolveZoneLabel(s.pos[0], s.pos[1], s.pos[2], layout)
+        if (spot === 'lobby') {
+          expect(localLobbyZ).toBeGreaterThan(1.5)
+          expect(localLobbyZ).toBeLessThan(2.5)
+          expect(zone).toContain('Ground Lobby')
+        } else if (spot === 'corridor') {
+          expect(zone).toContain('1st Floor Corridor')
+        } else if (spot === 'living-room') {
+          expect(zone).toContain('Living Room')
+        } else if (spot === 'dining-area') {
+          expect(zone).toContain('Dining Area')
+        } else if (spot === 'kitchen') {
+          expect(zone).toContain('Kitchen')
+        }
         spawns.push({ name: `${b.id}-${spot}`, pos: s.pos })
       }
     }
