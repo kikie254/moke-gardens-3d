@@ -111,7 +111,7 @@ export function getBuildingInteriorSpawn(
       pitch: -0.02,
     },
     'unit-101': {
-      pos: [bx + 1.4, 3.2, bz + f * 1.5],
+      pos: [bx + 1.2, 3.2, bz - f * 1.4],
       yaw: f === 1 ? Math.PI : 0,
       pitch: -0.02,
     },
@@ -383,10 +383,27 @@ export default function CameraController({
 
     const recoverPlayer = () => {
       const state = charStateRef.current
-      state.position.copy(lastSafePlayerPosRef.current)
+      const safePosition = lastSafePlayerPosRef.current
+      // Keep a trailing safe point; the current grounded position may itself be wedged.
+      if (safePosition.distanceToSquared(state.position) > 0.75 * 0.75) {
+        state.position.copy(safePosition)
+      } else {
+        const building = layout.buildings.find((item) => item.id === selectedBuildingId)
+        if (building?.hasExplorableInterior) {
+          const spawn = getBuildingInteriorSpawn(building, 'lobby')
+          state.position.set(...spawn.pos)
+          yawRef.current = spawn.yaw
+          pitchRef.current = spawn.pitch
+        } else {
+          state.position.set(-22, 0.14, 4)
+          yawRef.current = -Math.PI / 2
+          pitchRef.current = 0.02
+        }
+      }
       state.velocityY = 0
       state.grounded = true
-      state.groundY = lastSafePlayerPosRef.current.y
+      state.groundY = state.position.y
+      lastSafePlayerPosRef.current.copy(state.position)
       state.onStairs = false
       walkInputRef.current.moveX = 0
       walkInputRef.current.moveZ = 0
@@ -586,7 +603,10 @@ export default function CameraController({
     )
 
     const p = charStateRef.current.position
-    if (charStateRef.current.grounded) lastSafePlayerPosRef.current.copy(p)
+    if (
+      charStateRef.current.grounded &&
+      p.distanceToSquared(lastSafePlayerPosRef.current) >= 0.75 * 0.75
+    ) lastSafePlayerPosRef.current.copy(p)
     simulationStore.player.x = p.x
     simulationStore.player.y = p.y
     simulationStore.player.z = p.z
