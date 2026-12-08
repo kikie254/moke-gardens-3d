@@ -78,7 +78,7 @@ export interface CharacterPhysicsState {
   onStairs: boolean
 }
 
-export const PLAYER_RADIUS = 0.36
+export const PLAYER_RADIUS = 0.30
 export const PLAYER_HEIGHT = 1.78
 export const PLAYER_EYE_HEIGHT = 1.66
 export const GRAVITY = 21.0
@@ -368,7 +368,13 @@ export function stepCharacterPhysics(
   const stepZ = moveDeltaZ / substeps
 
   for (let s = 0; s < substeps; s++) {
+    // Resolve each horizontal axis independently. This preserves the unblocked
+    // component of diagonal input, so players slide along walls and can line up
+    // naturally with narrow doorways instead of getting pinned on corners.
     pos.x = Math.max(world.bounds.minX, Math.min(world.bounds.maxX, pos.x + stepX))
+    resolveHorizontalBoxes(pos, PLAYER_RADIUS, PLAYER_HEIGHT, world.colliders, grid)
+    resolveDynamicObstacles(pos, PLAYER_RADIUS, PLAYER_HEIGHT, dynamicObstacles)
+
     pos.z = Math.max(world.bounds.minZ, Math.min(world.bounds.maxZ, pos.z + stepZ))
     resolveHorizontalBoxes(pos, PLAYER_RADIUS, PLAYER_HEIGHT, world.colliders, grid)
     resolveDynamicObstacles(pos, PLAYER_RADIUS, PLAYER_HEIGHT, dynamicObstacles)

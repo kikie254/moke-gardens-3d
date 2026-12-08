@@ -216,6 +216,44 @@ describe('ProjectConfig & World Physics', () => {
     }
   })
 
+  it('allows comfortable movement between every room in the complete show apartment', () => {
+    for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
+      const [bx, , bz] = b.position
+      const f = b.facing
+      const wz = (lz: number) => bz + f * lz
+      const state = createState(bx + 2.55, 3.2, wz(-3.2))
+
+      // Corridor into the living room and kitchen.
+      walkToward(state, bx + 2.55, wz(0))
+      expect(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout)).toContain('Unit 101 Living')
+      walkToward(state, bx + 2.55, wz(-1.6))
+      expect(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout)).toContain('Unit 101 Kitchen')
+
+      // Return through the open-plan living/dining area and enter the bedroom
+      // through its actual doorway rather than teleporting to a room preset.
+      walkToward(state, bx + 2.55, wz(0))
+      walkToward(state, bx + 1.6, wz(1.6))
+      walkToward(state, bx - 1.6, wz(1.6))
+      walkToward(state, bx - 1.6, wz(2.7))
+      expect(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout)).toContain('Unit 101 Bedroom')
+
+      // The bathroom is reached back through the living area and its doorway.
+      walkToward(state, bx + 1.6, wz(1.6))
+      walkToward(state, bx + 2.55, wz(1.6))
+      walkToward(state, bx + 2.55, wz(-1.05))
+      walkToward(state, bx - 1.6, wz(-1.05))
+      expect(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout)).toContain('Unit 101 Bathroom')
+
+      // Dining and balcony remain connected to the main living space.
+      walkToward(state, bx + 2.55, wz(-1.05))
+      walkToward(state, bx + 2.55, wz(0))
+      walkToward(state, bx + 1.6, wz(3.8))
+      expect(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout)).toContain('Unit 101 Dining Area')
+      walkToward(state, bx + 1.8, wz(5.7))
+      expect(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout)).toContain('Unit 101 Balcony')
+    }
+  })
+
   it('produces identical results with uniform spatial grid vs brute-force across sampled positions', () => {
     const sampleCoords: Array<[number, number, number]> = []
     for (let x = -48; x <= 48; x += 8) {

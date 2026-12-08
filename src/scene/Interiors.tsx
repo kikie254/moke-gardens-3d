@@ -463,18 +463,18 @@ export default function Interiors({
       ))}
 
       {/* Kitchenette Counter, Cabinets, Sink & Fridge */}
-      <mesh position={[0.65, 3.62, wz(-1.68)]} castShadow receiveShadow>
+      <mesh position={[0.65, 3.62, wz(-2.13)]} castShadow receiveShadow>
         <boxGeometry args={[1.65, 0.84, 0.75]} />
         <meshStandardMaterial color="#ded8ce" roughness={0.5} />
       </mesh>
-      <mesh position={[0.65, 4.06, wz(-1.68)]}>
+      <mesh position={[0.65, 4.06, wz(-2.13)]}>
         <boxGeometry args={[1.7, 0.05, 0.8]} />
         <meshStandardMaterial color="#f5f3ef" roughness={0.22} />
       </mesh>
-      <mesh position={[0.65, 5.15, wz(-1.9)]} material={mats.walnutWood} castShadow>
+      <mesh position={[0.65, 5.15, wz(-2.35)]} material={mats.walnutWood} castShadow>
         <boxGeometry args={[1.65, 0.75, 0.38]} />
       </mesh>
-      <mesh position={[1.75, 4.2, wz(-1.72)]} castShadow>
+      <mesh position={[1.75, 4.2, wz(-2.17)]} castShadow>
         <boxGeometry args={[0.68, 1.95, 0.72]} />
         <meshStandardMaterial color="#b5bcc2" metalness={0.65} roughness={0.3} />
       </mesh>
