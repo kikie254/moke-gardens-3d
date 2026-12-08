@@ -275,9 +275,9 @@ async function run() {
 
     // 3. Test Interior Navigation in BOTH accessible buildings
     await cdp.clickText('Explore Interiors')
-    await cdp.waitFor(`document.querySelectorAll('.interior-block-card').length === 6`)
+    await cdp.waitFor(`document.querySelectorAll('.interior-block-card').length === 2`)
 
-    // Enter Jacaranda Residence (Block 02) by name; all six blocks are now explorable.
+    // Enter Jacaranda Residence (Block 02); only the two designated show blocks expose interiors.
     const enteredJacaranda = await cdp.evaluate(`(() => {
       const cards = Array.from(document.querySelectorAll('.interior-block-card'));
       const card = cards.find((item) => item.textContent.includes('Jacaranda Residence'));
