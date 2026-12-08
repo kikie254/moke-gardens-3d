@@ -411,17 +411,9 @@ export default function App() {
     layout.buildings[0]?.id ??
     ''
 
-  const showJoystick =
-    isWalkMode && !store.panelOpen && !store.unitsOpen && !store.tourActive && !store.showSplash
-
-  useEffect(() => {
-    if (!showJoystick) {
-      walkInputRef.current.moveX = 0
-      walkInputRef.current.moveZ = 0
-      walkInputRef.current.sprint = false
-      walkInputRef.current.jump = false
-    }
-  }, [showJoystick, walkInputRef])
+  // Keep walk controls mounted while UI panels/tours are open so opening an
+  // overlay does not abruptly discard the current movement input.
+  const showJoystick = isWalkMode && !store.showSplash
 
   return (
     <main

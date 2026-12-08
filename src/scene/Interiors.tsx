@@ -326,13 +326,8 @@ export default function Interiors({
       <mesh position={[6.25, 2.2, wz(0.7)]} material={mats.wallPlaster} castShadow={castDetailShadows} receiveShadow>
         <boxGeometry args={[0.14, 3.8, 3.8]} />
       </mesh>
-      {/* Floor 1 Top Landing Glass Guardrail overlooking Flight 1 */}
-      <mesh position={[5.45, 3.68, wz(-1.17)]} material={mats.glass}>
-        <boxGeometry args={[1.55, 0.92, 0.05]} />
-      </mesh>
-      <mesh position={[5.45, 4.16, wz(-1.17)]} material={mats.trim}>
-        <boxGeometry args={[1.6, 0.06, 0.08]} />
-      </mesh>
+      {/* Flight-2 entry intentionally stays open; the former glass guardrail blocked
+          the stair landing and had no matching walkable opening in the collision map. */}
       {enableInteriorLights && (
         <pointLight
           position={[6.25, 5.2, wz(1.2)]}

@@ -411,16 +411,28 @@ export default function CameraController({
       invalidate()
     }
 
+    const isEditingText = () => {
+      const active = document.activeElement
+      return (
+        active instanceof HTMLElement &&
+        (active.isContentEditable ||
+          Boolean(active.closest('input, textarea, select, [contenteditable="true"], [role="textbox"]')))
+      )
+    }
+
     const onKeyDown = (e: KeyboardEvent) => {
+      // Never steal typing keys from forms, search fields, or editable controls.
+      if (isEditingText()) {
+        keysRef.current[e.code] = false
+        return
+      }
       if (e.code === 'KeyR') {
         e.preventDefault()
         recoverPlayer()
         return
       }
       keysRef.current[e.code] = true
-      if (e.code === 'Space' && document.activeElement === dom) {
-        e.preventDefault()
-      }
+      if (e.code === 'Space') e.preventDefault()
     }
     const onKeyUp = (e: KeyboardEvent) => {
       keysRef.current[e.code] = false
