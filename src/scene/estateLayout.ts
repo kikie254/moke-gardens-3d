@@ -425,6 +425,8 @@ export function buildWorldPhysicsData(
           localRampToWorld(`${b.id}-stair-${floor}-b`, bx, bz, f, 6.35, 7.85, 2.6, -1.2, midY, floorY),
         )
         colliders.push(
+          localBoxToWorld(`${b.id}-floor-${floor}-main-slab`, bx, bz, f, -8.25, 4.65, floorY - 0.22, floorY, -4.85, 4.85, 'interior'),
+          localBoxToWorld(`${b.id}-floor-${floor}-landing-slab`, bx, bz, f, 4.65, 8.25, floorY - 0.22, floorY, -4.85, -1.2, 'interior'),
           localBoxToWorld(`${b.id}-floor-${floor}-front`, bx, bz, f, -8.25, 8.25, floorY, floorY + 2.7, 4.85, 5.2, 'building'),
           localBoxToWorld(`${b.id}-floor-${floor}-back`, bx, bz, f, -8.25, 8.25, floorY, floorY + 2.7, -5.2, -4.85, 'building'),
           localBoxToWorld(`${b.id}-floor-${floor}-west`, bx, bz, f, -8.25, -7.85, floorY, floorY + 2.7, -5.2, 5.2, 'building'),
