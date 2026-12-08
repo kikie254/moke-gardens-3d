@@ -10,6 +10,7 @@ export interface QualityProfile {
   castDetailShadows: boolean
   usePhysicalGlass: boolean
   maxPointLights: number
+  maxInteriorLights: number
   enablePostprocessing: boolean
   enableAO: boolean
   enableBloom: boolean
@@ -37,6 +38,7 @@ export function getQualityProfile(
       castDetailShadows: false,
       usePhysicalGlass: false,
       maxPointLights: 4,
+      maxInteriorLights: 4,
       enablePostprocessing: false,
       enableAO: false,
       enableBloom: false,
@@ -59,6 +61,7 @@ export function getQualityProfile(
       castDetailShadows: true,
       usePhysicalGlass: false,
       maxPointLights: 8,
+      maxInteriorLights: 8,
       enablePostprocessing: true,
       enableAO: false,
       enableBloom: !prefersReducedMotion,
@@ -80,6 +83,7 @@ export function getQualityProfile(
     castDetailShadows: true,
     usePhysicalGlass: true,
     maxPointLights: 16,
+    maxInteriorLights: 16,
     enablePostprocessing: true,
     enableAO: true,
     enableBloom: !prefersReducedMotion,
