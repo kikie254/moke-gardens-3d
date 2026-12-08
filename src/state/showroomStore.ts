@@ -31,7 +31,6 @@ export interface ShowroomState {
   mouseSensitivity: number
   panelOpen: boolean
   unitsOpen: boolean
-  settingsOpen: boolean
   showSplash: boolean
   tourActive: boolean
   tourIndex: number
@@ -62,7 +61,6 @@ let state: ShowroomState = {
   mouseSensitivity: 1.0,
   panelOpen: false,
   unitsOpen: false,
-  settingsOpen: false,
   showSplash: true,
   tourActive: false,
   tourIndex: 0,
