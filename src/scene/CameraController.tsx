@@ -553,7 +553,7 @@ export default function CameraController({
     const wantsJump = touch.jump || Boolean(keys['Space'])
     touch.jump = false
 
-    const speed = sprint ? 6.8 : 3.85
+    const speed = sprint ? 6.8 : 4.2
     let deltaX = 0
     let deltaZ = 0
     const isMoving = Math.abs(moveForward) > 0.03 || Math.abs(moveStrafe) > 0.03
