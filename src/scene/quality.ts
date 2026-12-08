@@ -10,6 +10,7 @@ export interface QualityProfile {
   castDetailShadows: boolean
   usePhysicalGlass: boolean
   maxPointLights: number
+  maxInteriorLights: number
   enablePostprocessing: boolean
   enableAO: boolean
   enableBloom: boolean
@@ -21,10 +22,7 @@ export interface QualityProfile {
   envResolution: number
 }
 
-export function getQualityProfile(
-  tier: QualityTier,
-  prefersReducedMotion = false,
-): QualityProfile {
+export function getQualityProfile(tier: QualityTier, prefersReducedMotion = false): QualityProfile {
   const isCoarsePointer =
     typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
   if (tier === 'low') {
@@ -37,6 +35,7 @@ export function getQualityProfile(
       castDetailShadows: false,
       usePhysicalGlass: false,
       maxPointLights: 4,
+      maxInteriorLights: 4,
       enablePostprocessing: false,
       enableAO: false,
       enableBloom: false,
@@ -59,6 +58,7 @@ export function getQualityProfile(
       castDetailShadows: true,
       usePhysicalGlass: false,
       maxPointLights: 8,
+      maxInteriorLights: 8,
       enablePostprocessing: true,
       enableAO: false,
       enableBloom: !prefersReducedMotion,
@@ -80,6 +80,7 @@ export function getQualityProfile(
     castDetailShadows: true,
     usePhysicalGlass: true,
     maxPointLights: 16,
+    maxInteriorLights: 16,
     enablePostprocessing: true,
     enableAO: true,
     enableBloom: !prefersReducedMotion,
@@ -97,8 +98,7 @@ export function detectInitialQualityTier(): QualityTier {
   const cores = navigator.hardwareConcurrency ?? 4
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 4
   const isCoarsePointer =
-    typeof window !== 'undefined' &&
-    Boolean(window.matchMedia?.('(pointer: coarse)').matches)
+    typeof window !== 'undefined' && Boolean(window.matchMedia?.('(pointer: coarse)').matches)
   const isNarrowScreen =
     typeof window !== 'undefined' && window.innerWidth > 0 && window.innerWidth < 768
   const isMobile = isCoarsePointer || isNarrowScreen

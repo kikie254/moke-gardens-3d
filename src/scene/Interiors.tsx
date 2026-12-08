@@ -9,6 +9,8 @@ interface InteriorsProps {
   nightFactor: number
   enableReflector?: boolean
   enableInteriorLights?: boolean
+  interiorLightsActive?: boolean
+  maxInteriorLights?: number
   castDetailShadows?: boolean
   usePhysicalGlass?: boolean
   textureSize?: number
@@ -90,6 +92,8 @@ export default function Interiors({
   nightFactor,
   enableReflector = false,
   enableInteriorLights = true,
+  interiorLightsActive = true,
+  maxInteriorLights = 8,
   castDetailShadows = true,
   usePhysicalGlass = true,
   textureSize = 256,
@@ -279,11 +283,11 @@ export default function Interiors({
           />
         </mesh>
       ))}
-      {enableInteriorLights && (
+      {enableInteriorLights && maxInteriorLights >= 1 && (
         <pointLight
           position={[0, 2.75, wz(1.2)]}
           color="#ffe2b5"
-          intensity={1.6 + nightFactor * 2.4}
+          intensity={interiorLightsActive ? 1.6 + nightFactor * 2.4 : 0}
           distance={14}
           decay={1.8}
         />
@@ -328,11 +332,11 @@ export default function Interiors({
       </mesh>
       {/* Flight-2 entry intentionally stays open; the former glass guardrail blocked
           the stair landing and had no matching walkable opening in the collision map. */}
-      {enableInteriorLights && (
+      {enableInteriorLights && maxInteriorLights >= 2 && (
         <pointLight
           position={[6.25, 5.2, wz(1.2)]}
           color="#ffe7c2"
-          intensity={1.2 + nightFactor * 1.5}
+          intensity={interiorLightsActive ? 1.2 + nightFactor * 1.5 : 0}
           distance={11}
           decay={1.8}
         />
@@ -609,31 +613,31 @@ export default function Interiors({
                 </group>
               )
             })}
-            {enableInteriorLights && (
-              <pointLight position={[-1.2, floorY + 2.25, wz(0)]} color="#ffe3bd" intensity={0.75 + nightFactor * 1.25} distance={12} decay={1.8} />
+            {enableInteriorLights && maxInteriorLights >= 5 + (floor - 2) && (
+              <pointLight position={[-1.2, floorY + 2.25, wz(0)]} color="#ffe3bd" intensity={interiorLightsActive ? 0.75 + nightFactor * 1.25 : 0} distance={12} decay={1.8} />
             )}
           </group>
         )
       })}
 
       {/* Apartment Ceiling Illumination */}
-      {enableInteriorLights && (
-        <>
-          <pointLight
-            position={[1.8, 5.7, wz(1.8)]}
-            color="#ffe3b8"
-            intensity={1.5 + nightFactor * 2.3}
-            distance={13}
-            decay={1.8}
-          />
-          <pointLight
-            position={[-2.6, 5.7, wz(2.4)]}
-            color="#ffdfb3"
-            intensity={0.9 + nightFactor * 1.6}
-            distance={9}
-            decay={1.8}
-          />
-        </>
+      {enableInteriorLights && maxInteriorLights >= 3 && (
+        <pointLight
+          position={[1.8, 5.7, wz(1.8)]}
+          color="#ffe3b8"
+          intensity={interiorLightsActive ? 1.5 + nightFactor * 2.3 : 0}
+          distance={13}
+          decay={1.8}
+        />
+      )}
+      {enableInteriorLights && maxInteriorLights >= 4 && (
+        <pointLight
+          position={[-2.6, 5.7, wz(2.4)]}
+          color="#ffdfb3"
+          intensity={interiorLightsActive ? 0.9 + nightFactor * 1.6 : 0}
+          distance={9}
+          decay={1.8}
+        />
       )}
     </group>
   )

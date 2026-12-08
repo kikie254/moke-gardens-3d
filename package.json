@@ -13,11 +13,14 @@
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "format": "prettier --check .github/workflows/ci.yml CHANGELOG.md docs/INTEGRATION_CONTRACTS.md index.html package.json scripts/smokeTest.mjs scripts/verifyWorld.ts src/App.tsx src/config/ProjectContext.tsx src/config/publicListingExclusions.ts src/config/schema.ts src/scene/__tests__/worldPhysics.test.ts src/services/analytics.ts src/services/leads.ts src/services/payments.ts src/ui/AnalyticsConsent.tsx src/ui/LeadForm.tsx src/utils/__tests__/salesUtils.test.ts",
+    "format": "prettier --check .github/workflows/ci.yml CHANGELOG.md docs/INTEGRATION_CONTRACTS.md index.html package.json scripts/copyThreeDecoders.mjs eslint.config.js src/scene/BlockGltfModel.tsx src/scene/gltfLifecycle.ts src/scene/quality.ts src/scene/__tests__/gltfLifecycle.test.ts src/scene/__tests__/quality.test.ts",
     "typecheck": "tsc -b --noEmit",
     "test": "vitest run",
     "verify": "tsx scripts/verifyWorld.ts",
-    "test:smoke": "node scripts/smokeTest.mjs"
+    "test:smoke": "node scripts/smokeTest.mjs",
+    "predev": "node scripts/copyThreeDecoders.mjs",
+    "predev:lan": "node scripts/copyThreeDecoders.mjs",
+    "prebuild": "node scripts/copyThreeDecoders.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.122.0",
