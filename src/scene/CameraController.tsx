@@ -687,7 +687,7 @@ export default function CameraController({
       ref={orbitRef}
       makeDefault
       minDistance={mode === 'inspect' ? 11 : 12}
-      maxDistance={mode === 'inspect' ? 48 : 155}
+      maxDistance={mode === 'inspect' ? 48 : 220}
       maxPolarAngle={Math.PI / 2.04}
       target={mode === 'inspect' ? [0, 9, -9] : layout.aerialViewpoint.target}
       enableDamping
