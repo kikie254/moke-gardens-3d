@@ -2167,3 +2167,19 @@ body {
   .interior-visit h2 { font-size: 19px; }
   .interior-visit-actions button { min-height: 42px; }
 }
+
+@media (max-width: 768px) {
+  .interior-visit {
+    bottom: max(176px, calc(160px + env(safe-area-inset-bottom)));
+  }
+}
+
+@media (max-height: 520px) and (orientation: landscape) {
+  .interior-visit {
+    left: auto;
+    right: 10px;
+    bottom: 10px;
+    width: min(340px, calc(100% - 20px));
+    transform: none;
+  }
+}
