@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import * as THREE from 'three'
 import { ProjectConfigSchema } from '../src/config/schema'
-import { getBuildingInteriorSpawn } from '../src/scene/CameraController'
+import { getBuildingInteriorSpawn, type InteriorSpot } from '../src/scene/CameraController'
 import {
   buildEstateLayout,
   buildWorldPhysicsData,
@@ -196,4 +196,28 @@ for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
     assert(resolveZoneLabel(state.position.x, state.position.y, state.position.z, layout).includes('Floor ' + floor + ' Concept Circulation'), b.id + ' floor ' + floor + ' zone label mismatch')
   }
 }
+
 console.log('PASS 6: Walked from each lobby through every occupied upper-floor stair flight in both show blocks')
+
+// 7. Verify every guided visit destination resolves to its intended room in both show blocks.
+const guidedVisitStops: Array<{ spot: InteriorSpot; expectedZone: string }> = [
+  { spot: 'lobby', expectedZone: 'Ground Lobby' },
+  { spot: 'corridor', expectedZone: '1st Floor Corridor' },
+  { spot: 'living-room', expectedZone: 'Unit 101 Living Room' },
+  { spot: 'dining-area', expectedZone: 'Dining Area' },
+  { spot: 'kitchen', expectedZone: 'Kitchenette' },
+  { spot: 'bedroom', expectedZone: 'Bedroom' },
+  { spot: 'bathroom', expectedZone: 'Bathroom' },
+  { spot: 'balcony', expectedZone: 'Balcony' },
+]
+for (const building of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+  for (const stop of guidedVisitStops) {
+    const spawn = getBuildingInteriorSpawn(building, stop.spot)
+    const zone = resolveZoneLabel(spawn.pos[0], spawn.pos[1], spawn.pos[2], layout)
+    assert(
+      zone.includes(stop.expectedZone),
+      `${building.name} guided visit stop ${stop.spot} resolved to "${zone}", expected "${stop.expectedZone}"`,
+    )
+  }
+}
+console.log('PASS 7: All eight guided visit room destinations resolve correctly in both show blocks')
