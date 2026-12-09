@@ -209,6 +209,7 @@ export default function App() {
 
   const startTour = useCallback(() => {
     if (project.tour.length === 0) return
+    setInteriorVisitIndex(null)
     setShowroomState({
       tourActive: true,
       tourPaused: false,
@@ -246,6 +247,7 @@ export default function App() {
     }))
 
   const handleResetView = useCallback(() => {
+    setInteriorVisitIndex(null)
     setShowroomState((prev) => ({
       showSplash: false,
       tourActive: false,
@@ -264,6 +266,7 @@ export default function App() {
   }, [])
 
   const handleSelectSection = useCallback((section: NavSection) => {
+    setInteriorVisitIndex(null)
     if (section === 'overview') {
       setShowroomState((prev) => ({
         tourActive: false,
@@ -291,6 +294,7 @@ export default function App() {
   }, [])
 
   const jumpToViewpoint = useCallback((preset: ViewpointPreset) => {
+    setInteriorVisitIndex(null)
     const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
     setShowroomState((prev) => {
       const nextMode: NavMode =
@@ -341,6 +345,7 @@ export default function App() {
   )
 
   const handleSelectBuilding = useCallback((id: string) => {
+    setInteriorVisitIndex(null)
     const isNarrow = typeof window !== 'undefined' && window.innerWidth < 768
     setShowroomState((prev) => ({
       tourActive: false,
@@ -357,6 +362,7 @@ export default function App() {
 
   const handleSelectUnit = useCallback(
     (unit: UnitConfig | null) => {
+      setInteriorVisitIndex(null)
       if (!unit) {
         setShowroomState({ tourActive: false, selectedUnitId: null })
         return
@@ -410,9 +416,7 @@ export default function App() {
     project.footerText ??
     `${project.name} · Interactive 3D Real-Estate Showroom`
   const firstExplorableId =
-    layout.buildings.find((b) => b.hasExplorableInterior)?.id ??
-    layout.buildings[0]?.id ??
-    ''
+    layout.buildings.find((building) => building.hasExplorableInterior)?.id ?? ''
 
   const startInteriorVisit = useCallback(() => {
     if (!firstExplorableId || ROOM_QUICK_LINKS.length === 0) return
