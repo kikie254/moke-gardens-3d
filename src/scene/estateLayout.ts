@@ -1,4 +1,4 @@
-import { ProjectConfig } from '../config/schema'
+import { BlockModelAssets, BlockRepresentation, ProjectConfig } from '../config/schema'
 import {
   BoxCollider3D,
   StairRamp,
@@ -28,6 +28,9 @@ export interface BuildingSpec {
   facing: 1 | -1 // 1 = faces +Z (courtyard), -1 = faces -Z (courtyard)
   hasExplorableInterior: boolean
   modelUrl?: string
+  modelAssets?: BlockModelAssets
+  representation: BlockRepresentation
+  architecturalApproval: boolean
 }
 
 export interface ParkingBaySpec {
@@ -218,6 +221,9 @@ export function buildEstateLayout(project: ProjectConfig): EstateLayoutData {
       facing,
       hasExplorableInterior: b.hasExplorableInterior,
       modelUrl: b.modelUrl,
+      modelAssets: b.modelAssets,
+      representation: b.representation,
+      architecturalApproval: b.architecturalApproval,
     }
   })
 
