@@ -39,6 +39,8 @@
         "floorHeight": 2.85
       },
       "hasExplorableInterior": false,
+      "representation": "concept",
+      "architecturalApproval": false,
       "facadeColor": "#e7dfd2",
       "accentColor": "#c99e75",
       "trimColor": "#3c4952",
@@ -62,6 +64,8 @@
         "floorHeight": 2.85
       },
       "hasExplorableInterior": true,
+      "representation": "concept",
+      "architecturalApproval": false,
       "facadeColor": "#efeae0",
       "accentColor": "#b9885c",
       "trimColor": "#344149",
@@ -85,6 +89,8 @@
         "floorHeight": 2.85
       },
       "hasExplorableInterior": false,
+      "representation": "concept",
+      "architecturalApproval": false,
       "facadeColor": "#e4ddd0",
       "accentColor": "#8d9b87",
       "trimColor": "#3a464e",
@@ -108,6 +114,8 @@
         "floorHeight": 2.85
       },
       "hasExplorableInterior": false,
+      "representation": "concept",
+      "architecturalApproval": false,
       "facadeColor": "#eae3d6",
       "accentColor": "#c3956a",
       "trimColor": "#37444c",
@@ -131,6 +139,8 @@
         "floorHeight": 2.85
       },
       "hasExplorableInterior": true,
+      "representation": "concept",
+      "architecturalApproval": false,
       "facadeColor": "#f0ebe2",
       "accentColor": "#9c8369",
       "trimColor": "#344048",
@@ -154,6 +164,8 @@
         "floorHeight": 2.85
       },
       "hasExplorableInterior": false,
+      "representation": "concept",
+      "architecturalApproval": false,
       "facadeColor": "#e5ddd0",
       "accentColor": "#b78962",
       "trimColor": "#3b4851",

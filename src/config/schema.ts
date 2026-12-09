@@ -22,6 +22,15 @@ export const ContactConfigSchema = z.object({
   phone: z.string().min(6),
 })
 
+export const BlockModelAssetsSchema = z.object({
+  /** Exterior shell GLB in the block's local coordinate system. */
+  exteriorUrl: z.string().min(1).optional(),
+  /** Interior-only GLB; existing procedural collision remains authoritative. */
+  interiorUrl: z.string().min(1).optional(),
+})
+
+export const BlockRepresentationSchema = z.enum(['concept', 'approved'])
+
 export const BlockSizeSchema = z.object({
   width: z.number().positive(),
   depth: z.number().positive(),
@@ -42,7 +51,13 @@ export const BlockConfigSchema = z.object({
   accentColor: HexColorSchema.default('#c99e75'),
   trimColor: HexColorSchema.default('#38454e'),
   warmLitSeed: z.number().int().default(1),
+  /** Legacy whole-block GLB URL; retained for backwards compatibility. */
   modelUrl: z.string().min(1).optional(),
+  /** Independently loaded visual model layers. */
+  modelAssets: BlockModelAssetsSchema.optional(),
+  /** Conceptual visuals must not be presented as approved architectural drawings. */
+  representation: BlockRepresentationSchema.default('concept'),
+  architecturalApproval: z.boolean().default(false),
 })
 
 export const UnitStatusSchema = z.enum(['available', 'reserved', 'sold'])
@@ -232,6 +247,8 @@ export type Vec2 = z.infer<typeof Vec2Schema>
 export type Vec3 = z.infer<typeof Vec3Schema>
 export type BrandConfig = z.infer<typeof BrandConfigSchema>
 export type ContactConfig = z.infer<typeof ContactConfigSchema>
+export type BlockModelAssets = z.infer<typeof BlockModelAssetsSchema>
+export type BlockRepresentation = z.infer<typeof BlockRepresentationSchema>
 export type BlockConfig = z.infer<typeof BlockConfigSchema>
 export type UnitStatus = z.infer<typeof UnitStatusSchema>
 export type UnitConfig = z.infer<typeof UnitConfigSchema>

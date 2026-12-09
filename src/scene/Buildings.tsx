@@ -246,18 +246,39 @@ function ApartmentBlockBody({
           {/* Mount Full Lazy-Loaded Interior progressively */}
           {mountInteriors && (
             <Suspense fallback={null}>
-              <LazyInteriors
-                spec={spec}
-                nightFactor={nightFactor}
-                enableReflector={enableReflector}
-                enableInteriorLights={enableInteriorLights}
-                interiorLightsActive={interiorLightsActive}
-                maxInteriorLights={maxInteriorLights}
-                castDetailShadows={castDetailShadows}
-                usePhysicalGlass={usePhysicalGlass}
-                textureSize={textureSize}
-                anisotropy={anisotropy}
-              />
+              {spec.modelAssets?.interiorUrl ? (
+                <BlockGltfModel
+                  modelUrl={spec.modelAssets.interiorUrl}
+                  position={[0, 0, 0]}
+                  rotationY={0}
+                  blockId={spec.id}
+                  fallback={<LazyInteriors
+                  spec={spec}
+                  nightFactor={nightFactor}
+                  enableReflector={enableReflector}
+                  enableInteriorLights={enableInteriorLights}
+                  interiorLightsActive={interiorLightsActive}
+                  maxInteriorLights={maxInteriorLights}
+                  castDetailShadows={castDetailShadows}
+                  usePhysicalGlass={usePhysicalGlass}
+                  textureSize={textureSize}
+                  anisotropy={anisotropy}
+                />}
+                />
+              ) : (
+                <LazyInteriors
+                  spec={spec}
+                  nightFactor={nightFactor}
+                  enableReflector={enableReflector}
+                  enableInteriorLights={enableInteriorLights}
+                  interiorLightsActive={interiorLightsActive}
+                  maxInteriorLights={maxInteriorLights}
+                  castDetailShadows={castDetailShadows}
+                  usePhysicalGlass={usePhysicalGlass}
+                  textureSize={textureSize}
+                  anisotropy={anisotropy}
+                />
+              )}
             </Suspense>
           )}
         </>
@@ -920,12 +941,14 @@ export default function Buildings({
           />
         )
 
-        // Explorable blocks keep the procedural geometry that matches walk colliders.
-        if (spec.modelUrl && !spec.hasExplorableInterior) {
+        // Imported exterior models replace only non-walkable block shells. Walkable
+        // blocks retain the procedural exterior because it is coupled to current navigation.
+        const exteriorModelUrl = spec.modelAssets?.exteriorUrl ?? spec.modelUrl
+        if (exteriorModelUrl && !spec.hasExplorableInterior) {
           return (
             <BlockGltfModel
               key={spec.id}
-              modelUrl={spec.modelUrl}
+              modelUrl={exteriorModelUrl}
               position={spec.position}
               rotationY={spec.rotation}
               blockId={spec.id}
