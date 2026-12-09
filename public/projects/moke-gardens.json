@@ -38,7 +38,7 @@
         "depth": 10,
         "floorHeight": 2.85
       },
-      "hasExplorableInterior": false,
+      "hasExplorableInterior": true,
       "representation": "concept",
       "architecturalApproval": false,
       "facadeColor": "#e7dfd2",
@@ -88,7 +88,7 @@
         "depth": 10,
         "floorHeight": 2.85
       },
-      "hasExplorableInterior": false,
+      "hasExplorableInterior": true,
       "representation": "concept",
       "architecturalApproval": false,
       "facadeColor": "#e4ddd0",
@@ -113,7 +113,7 @@
         "depth": 10,
         "floorHeight": 2.85
       },
-      "hasExplorableInterior": false,
+      "hasExplorableInterior": true,
       "representation": "concept",
       "architecturalApproval": false,
       "facadeColor": "#eae3d6",
@@ -163,7 +163,7 @@
         "depth": 10,
         "floorHeight": 2.85
       },
-      "hasExplorableInterior": false,
+      "hasExplorableInterior": true,
       "representation": "concept",
       "architecturalApproval": false,
       "facadeColor": "#e5ddd0",
