@@ -46,7 +46,7 @@ export default function Splash({
           </button>
           <button type="button" className="btn-secondary" onClick={onExploreInteriors}>
             <DoorOpen size={16} />
-            <span>Explore Interiors</span>
+            <span>Start 3D Visit</span>
           </button>
           <button type="button" className="btn-secondary" onClick={onResetView}>
             <RotateCcw size={16} />
