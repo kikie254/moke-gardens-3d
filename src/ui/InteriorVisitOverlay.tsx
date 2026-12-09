@@ -27,15 +27,26 @@ export default function InteriorVisitOverlay({
   const isLastStop = currentIndex === stops.length - 1
 
   return (
-    <section className="interior-visit" aria-label="Guided 3D apartment visit" aria-live="polite">
+    <section className="interior-visit" aria-label="Guided 3D building visit" aria-live="polite">
       <div className="interior-visit-top">
-        <span className="interior-visit-kicker">Guided apartment visit · {currentIndex + 1} of {stops.length}</span>
+        <span className="interior-visit-kicker">Guided 3D visit · {currentIndex + 1} of {stops.length}</span>
         <button type="button" className="interior-visit-close" onClick={onClose} aria-label="Close guided visit">
           <X size={16} />
         </button>
       </div>
       <h2>{current.zone}</h2>
-      <p>{currentIndex === 0 ? 'Begin at the entrance and move through the apartment.' : `Explore the ${current.label.toLowerCase()} area. Use the room controls or movement keys to look around.`}</p>
+      <p>
+        {stops.length === 2
+          ? currentIndex === 0
+            ? 'Start in the shared ground-floor lobby.'
+            : 'Explore the first-floor concept layout. Its room arrangement is illustrative only.'
+          : currentIndex === 0
+            ? 'Begin at the entrance and move through the furnished show apartment.'
+            : `Explore the ${current.label.toLowerCase()} area. Use the room controls or movement keys to look around.`}
+      </p>
+      <small className="interior-visit-disclaimer">
+        Concept visuals only · Not an approved architectural plan
+      </small>
       <div className="interior-visit-progress" role="progressbar" aria-valuemin={1} aria-valuemax={stops.length} aria-valuenow={currentIndex + 1}>
         <span style={{ width: `${((currentIndex + 1) / stops.length) * 100}%` }} />
       </div>
