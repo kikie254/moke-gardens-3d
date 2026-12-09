@@ -52,7 +52,7 @@ export default function ExperienceDock({
         </button>
         <button type="button" onClick={onWalkInside} disabled={!hasWalkableInterior}>
           <DoorOpen size={16} />
-          <span>Walk inside</span>
+          <span>Start 3D visit</span>
           <ArrowUpRight size={13} className="experience-arrow" />
         </button>
         <button type="button" onClick={onExploreHomes}>
