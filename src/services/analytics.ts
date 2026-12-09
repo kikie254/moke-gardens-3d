@@ -3,6 +3,8 @@ export type AnalyticsEvent =
   | 'enquiry_started'
   | 'enquiry_submitted'
   | 'tour_started'
+  | 'interior_visit_started'
+  | 'interior_visit_stop_viewed'
   | 'whatsapp_clicked'
 export type AnalyticsProps = Record<string, string | number | boolean>
 export interface AnalyticsProvider {
