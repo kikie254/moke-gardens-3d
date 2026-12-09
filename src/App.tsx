@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Compass, Footprints, MapPin, User } from 'lucide-react'
 import type { SceneLayers } from './scene/DevelopmentScene'
 import { computeLighting } from './scene/LightingAndSky'
@@ -28,6 +28,7 @@ import TourOverlay from './ui/TourOverlay'
 import UnitPanel from './ui/UnitPanel'
 import VirtualJoystick from './ui/VirtualJoystick'
 import ExperienceDock from './ui/ExperienceDock'
+import InteriorVisitOverlay from './ui/InteriorVisitOverlay'
 
 const LazyDevelopmentScene = lazy(() => import('./scene/DevelopmentScene'))
 
@@ -75,6 +76,7 @@ function SceneBootFallback({
 export default function App() {
   const { project, layout } = useProject()
   const store = useShowroomStore()
+  const [interiorVisitIndex, setInteriorVisitIndex] = useState<number | null>(null)
 
   // Initialize project-specific showroom state once per loaded project
   useEffect(() => {
@@ -412,6 +414,22 @@ export default function App() {
     layout.buildings[0]?.id ??
     ''
 
+  const startInteriorVisit = useCallback(() => {
+    if (!firstExplorableId || ROOM_QUICK_LINKS.length === 0) return
+    setShowroomState({ showSplash: false, tourActive: false })
+    setInteriorVisitIndex(0)
+    handleEnterInterior(firstExplorableId, ROOM_QUICK_LINKS[0].spot)
+    track('interior_visit_started', { projectId: project.id, buildingId: firstExplorableId })
+  }, [firstExplorableId, handleEnterInterior, project.id])
+
+  const goToInteriorVisitStop = useCallback((nextIndex: number) => {
+    const stop = ROOM_QUICK_LINKS[nextIndex]
+    if (!stop || !firstExplorableId) return
+    setInteriorVisitIndex(nextIndex)
+    handleEnterInterior(firstExplorableId, stop.spot)
+    track('interior_visit_stop_viewed', { projectId: project.id, room: stop.zone })
+  }, [firstExplorableId, handleEnterInterior, project.id])
+
   // Keep walk controls mounted while UI panels/tours are open so opening an
   // overlay does not abruptly discard the current movement input.
   const showJoystick = isWalkMode && !store.showSplash
@@ -509,7 +527,7 @@ export default function App() {
               )}
               onExploreBuildings={() => handleSelectSection('buildings')}
               onExploreHomes={() => setShowroomState({ unitsOpen: true, panelOpen: false })}
-              onWalkInside={() => handleEnterInterior(firstExplorableId, 'lobby')}
+              onWalkInside={startInteriorVisit}
               onStartTour={() => {
                 setShowroomState({ showSplash: false })
                 startTour()
@@ -564,13 +582,32 @@ export default function App() {
                       ? 'location'
                       : undefined
                   }
-                  onClick={() => handleEnterInterior(store.selectedBuildingId, spot)}
+                  onClick={() => {
+                    setInteriorVisitIndex(null)
+                    handleEnterInterior(store.selectedBuildingId, spot)
+                  }}
                 >
                   {label}
                 </button>
               ))}
             </nav>
           )}
+
+        {interiorVisitIndex !== null && isWalkMode && !store.showSplash && (
+          <InteriorVisitOverlay
+            stops={ROOM_QUICK_LINKS}
+            currentIndex={interiorVisitIndex}
+            onPrevious={() => goToInteriorVisitStop(Math.max(0, interiorVisitIndex - 1))}
+            onNext={() => {
+              if (interiorVisitIndex === ROOM_QUICK_LINKS.length - 1) {
+                setInteriorVisitIndex(null)
+              } else {
+                goToInteriorVisitStop(interiorVisitIndex + 1)
+              }
+            }}
+            onClose={() => setInteriorVisitIndex(null)}
+          />
+        )}
 
         {store.navMode === 'first-person' && (
           <div className="crosshair" aria-hidden="true" />
@@ -701,7 +738,7 @@ export default function App() {
             }
             onExploreInteriors={() => {
               if (firstExplorableId) {
-                handleEnterInterior(firstExplorableId, 'lobby')
+                startInteriorVisit()
               } else {
                 setShowroomState({
                   showSplash: false,
