@@ -52,6 +52,11 @@ const ROOM_QUICK_LINKS: Array<{ spot: InteriorSpot; label: string; zone: string 
   { spot: 'balcony', label: 'Balcony', zone: 'Balcony' },
 ]
 
+const CONCEPT_VISIT_STOPS: Array<{ spot: InteriorSpot; label: string; zone: string }> = [
+  { spot: 'lobby', label: 'Lobby', zone: 'Ground Lobby' },
+  { spot: 'corridor', label: 'Concept floor', zone: 'Floor 1 Concept Layout' },
+]
+
 function SceneBootFallback({
   projectName,
   logoUrl,
@@ -416,7 +421,17 @@ export default function App() {
     project.footerText ??
     `${project.name} · Interactive 3D Real-Estate Showroom`
   const firstExplorableId =
-    layout.buildings.find((building) => building.hasExplorableInterior)?.id ?? ''
+    layout.buildings.find(
+      (building) => building.hasExplorableInterior && building.subtitle.includes('Show Lobby'),
+    )?.id ??
+    layout.buildings.find((building) => building.hasExplorableInterior)?.id ??
+    ''
+  const selectedInteriorBuilding =
+    layout.buildings.find((building) => building.id === store.selectedBuildingId) ??
+    layout.buildings.find((building) => building.id === firstExplorableId)
+  const activeInteriorStops = selectedInteriorBuilding?.subtitle.includes('Show Lobby')
+    ? ROOM_QUICK_LINKS
+    : CONCEPT_VISIT_STOPS
 
   const startInteriorVisit = useCallback(() => {
     if (!firstExplorableId || ROOM_QUICK_LINKS.length === 0) return
@@ -427,12 +442,13 @@ export default function App() {
   }, [firstExplorableId, handleEnterInterior, project.id])
 
   const goToInteriorVisitStop = useCallback((nextIndex: number) => {
-    const stop = ROOM_QUICK_LINKS[nextIndex]
-    if (!stop || !firstExplorableId) return
+    const stop = activeInteriorStops[nextIndex]
+    const buildingId = store.selectedBuildingId || firstExplorableId
+    if (!stop || !buildingId) return
     setInteriorVisitIndex(nextIndex)
-    handleEnterInterior(firstExplorableId, stop.spot)
+    handleEnterInterior(buildingId, stop.spot)
     track('interior_visit_stop_viewed', { projectId: project.id, room: stop.zone })
-  }, [firstExplorableId, handleEnterInterior, project.id])
+  }, [activeInteriorStops, firstExplorableId, handleEnterInterior, project.id, store.selectedBuildingId])
 
   // Keep walk controls mounted while UI panels/tours are open so opening an
   // overlay does not abruptly discard the current movement input.
@@ -575,7 +591,7 @@ export default function App() {
           ) && (
             <nav className="room-quick-nav" aria-label="Jump directly to a room">
               <span className="room-quick-nav-label">Explore rooms</span>
-              {ROOM_QUICK_LINKS.map(({ spot, label, zone }) => (
+              {activeInteriorStops.map(({ spot, label, zone }) => (
                 <button
                   key={spot}
                   type="button"
@@ -599,11 +615,11 @@ export default function App() {
 
         {interiorVisitIndex !== null && isWalkMode && !store.showSplash && (
           <InteriorVisitOverlay
-            stops={ROOM_QUICK_LINKS}
+            stops={activeInteriorStops}
             currentIndex={interiorVisitIndex}
             onPrevious={() => goToInteriorVisitStop(Math.max(0, interiorVisitIndex - 1))}
             onNext={() => {
-              if (interiorVisitIndex === ROOM_QUICK_LINKS.length - 1) {
+              if (interiorVisitIndex === activeInteriorStops.length - 1) {
                 setInteriorVisitIndex(null)
               } else {
                 goToInteriorVisitStop(interiorVisitIndex + 1)

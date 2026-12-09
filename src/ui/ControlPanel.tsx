@@ -176,7 +176,9 @@ export default function ControlPanel({
                     {b.floors} floors · {b.subtitle}
                   </small>
                 </div>
-                {b.hasExplorableInterior && <em>Open Interior</em>}
+                {b.hasExplorableInterior && (
+                  <em>{b.subtitle.includes('Show Lobby') ? 'Show apartment' : 'Concept walkthrough'}</em>
+                )}
               </button>
             ))}
           </div>
@@ -209,7 +211,7 @@ export default function ControlPanel({
       {sectionKey === 'interiors' && (
         <div className="section-stack">
           <p className="section-intro">
-            Jump straight to each currently modelled space, or use free-roam controls to walk naturally between connected rooms.
+            Explore the furnished show-apartment rooms where available, or visit the shared lobby and first-floor concept layout in the other blocks. Concept spaces are illustrative and are not approved apartment plans.
           </p>
 
           <div className="walk-perspective-row" role="group" aria-label="Walk perspective">
@@ -241,38 +243,53 @@ export default function ControlPanel({
               </div>
               <span className="eyebrow">Jump directly to a space</span>
               <div className="viewpoints two-col" role="group" aria-label={`Walkable spaces in ${b.name}`}>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'lobby')}>
-                  <DoorOpen size={13} />
-                  <span>Entrance lobby</span>
-                </button>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'corridor')}>
-                  <Route size={13} />
-                  <span>1st-floor corridor</span>
-                </button>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'living-room')}>
-                  <Home size={13} />
-                  <span>Living room</span>
-                </button>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'dining-area')}>
-                  <Trees size={13} />
-                  <span>Dining area</span>
-                </button>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'kitchen')}>
-                  <Building2 size={13} />
-                  <span>Kitchen</span>
-                </button>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'bedroom')}>
-                  <User size={13} />
-                  <span>Bedroom</span>
-                </button>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'bathroom')}>
-                  <Eye size={13} />
-                  <span>Bathroom</span>
-                </button>
-                <button type="button" onClick={() => onEnterInterior(b.id, 'balcony')}>
-                  <Sun size={13} />
-                  <span>Balcony</span>
-                </button>
+                {b.subtitle.includes('Show Lobby') ? (
+                  <>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'lobby')}>
+                      <DoorOpen size={13} />
+                      <span>Entrance lobby</span>
+                    </button>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'corridor')}>
+                      <Route size={13} />
+                      <span>1st-floor corridor</span>
+                    </button>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'living-room')}>
+                      <Home size={13} />
+                      <span>Living room</span>
+                    </button>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'dining-area')}>
+                      <Trees size={13} />
+                      <span>Dining area</span>
+                    </button>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'kitchen')}>
+                      <Building2 size={13} />
+                      <span>Kitchen</span>
+                    </button>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'bedroom')}>
+                      <User size={13} />
+                      <span>Bedroom</span>
+                    </button>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'bathroom')}>
+                      <Eye size={13} />
+                      <span>Bathroom</span>
+                    </button>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'balcony')}>
+                      <Sun size={13} />
+                      <span>Balcony</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'lobby')}>
+                      <DoorOpen size={13} />
+                      <span>Ground-floor lobby</span>
+                    </button>
+                    <button type="button" onClick={() => onEnterInterior(b.id, 'corridor')}>
+                      <Route size={13} />
+                      <span>1st-floor concept layout</span>
+                    </button>
+                  </>
+                )}
               </div>
             </div>
           ))}

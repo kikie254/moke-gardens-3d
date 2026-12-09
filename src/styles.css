@@ -571,6 +571,14 @@ body {
   color: var(--brand-accent);
 }
 
+.interior-visit-disclaimer {
+  display: block;
+  margin-top: 6px;
+  color: var(--text-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .interior-block-card {
   padding: 10px;
   border-radius: 10px;

@@ -21,6 +21,12 @@ const mokeConfig = ProjectConfigSchema.parse(mokeRaw)
 const layout = buildEstateLayout(mokeConfig)
 const world = buildWorldPhysicsData(layout)
 
+assert.equal(
+  layout.buildings.filter((building) => building.hasExplorableInterior).length,
+  6,
+  'All six Moke Gardens blocks must expose a walkable interior or concept visit',
+)
+
 function createState(x: number, y: number, z: number): CharacterPhysicsState {
   return {
     position: new THREE.Vector3(x, y, z),
@@ -161,7 +167,7 @@ for (const b of layout.buildings.filter((x) => x.hasExplorableInterior)) {
   const localZ = (s.position.z - bz) * f
   assert(localZ < 6.1, `${b.id} Player walked past balcony railing! localZ=${localZ}`)
 }
-console.log('PASS 5: Ground lobby, first-floor unit and balcony walkthrough verified on both show blocks')
+console.log('PASS 5: Ground lobby, first-floor concept/show layout and balcony navigation verified across all six blocks')
 
 // 6. Start from each real lobby spawn and physically walk every stair flight.
 for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
@@ -197,7 +203,7 @@ for (const b of layout.buildings.filter((item) => item.hasExplorableInterior)) {
   }
 }
 
-console.log('PASS 6: Walked from each lobby through every occupied upper-floor stair flight in both show blocks')
+console.log('PASS 6: Walked from each lobby through every occupied upper-floor stair flight in all six blocks')
 
 // 7. Verify every guided visit destination resolves to its intended room in both show blocks.
 const guidedVisitStops: Array<{ spot: InteriorSpot; expectedZone: string }> = [
@@ -210,7 +216,9 @@ const guidedVisitStops: Array<{ spot: InteriorSpot; expectedZone: string }> = [
   { spot: 'bathroom', expectedZone: 'Bathroom' },
   { spot: 'balcony', expectedZone: 'Balcony' },
 ]
-for (const building of layout.buildings.filter((item) => item.hasExplorableInterior)) {
+for (const building of layout.buildings.filter(
+  (item) => item.hasExplorableInterior && item.subtitle.includes('Show Lobby'),
+)) {
   for (const stop of guidedVisitStops) {
     const spawn = getBuildingInteriorSpawn(building, stop.spot)
     const zone = resolveZoneLabel(spawn.pos[0], spawn.pos[1], spawn.pos[2], layout)
@@ -220,4 +228,22 @@ for (const building of layout.buildings.filter((item) => item.hasExplorableInter
     )
   }
 }
-console.log('PASS 7: All eight guided visit room destinations resolve correctly in both show blocks')
+console.log('PASS 7: All eight guided room destinations resolve correctly in both furnished show apartments')
+
+for (const building of layout.buildings.filter(
+  (item) => item.hasExplorableInterior && !item.subtitle.includes('Show Lobby'),
+)) {
+  const conceptStops: Array<{ spot: InteriorSpot; expectedZone: string }> = [
+    { spot: 'lobby', expectedZone: 'Ground Lobby' },
+    { spot: 'corridor', expectedZone: 'Floor 1 Concept Layout' },
+  ]
+  for (const stop of conceptStops) {
+    const spawn = getBuildingInteriorSpawn(building, stop.spot)
+    const zone = resolveZoneLabel(spawn.pos[0], spawn.pos[1], spawn.pos[2], layout)
+    assert(
+      zone.includes(stop.expectedZone),
+      `${building.name} concept stop ${stop.spot} resolved to "${zone}", expected "${stop.expectedZone}"`,
+    )
+  }
+}
+console.log('PASS 8: Lobby and first-floor concept destinations resolve in the four non-show blocks')

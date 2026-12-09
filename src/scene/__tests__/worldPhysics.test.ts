@@ -168,7 +168,7 @@ describe('ProjectConfig & World Physics', () => {
     expect(Math.abs(s.position.y - 0.14)).toBeLessThan(0.02)
   })
 
-  it('verifies no walk spawn point lies inside any 3D collider for both explorable blocks', () => {
+  it('verifies no walk spawn point lies inside any 3D collider across all six explorable blocks', () => {
     const spawns: Array<{ name: string; pos: [number, number, number] }> = [
       { name: 'courtyard', pos: [-22, 0.14, 4] },
       { name: 'entrance', pos: [0, 0.05, -37] },
@@ -222,7 +222,7 @@ describe('ProjectConfig & World Physics', () => {
   it('walks from each real lobby spawn through the stairwell to every occupied upper floor', () => {
     expect(layout.buildings).toHaveLength(6)
     const explorable = layout.buildings.filter((b) => b.hasExplorableInterior)
-    expect(explorable.map((b) => b.id).sort()).toEqual(['block-a2', 'block-b2'])
+    expect(explorable.map((b) => b.id).sort()).toEqual(['block-a1', 'block-a2', 'block-a3', 'block-b1', 'block-b2', 'block-b3'])
     for (const b of explorable) {
       const [bx, , bz] = b.position
       const f = b.facing
