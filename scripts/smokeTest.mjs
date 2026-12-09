@@ -314,11 +314,11 @@ async function run() {
       assert.equal(activeInspect, true, `Inspect mode failed for ${name}`)
     }
 
-    // 4. Test Interior Navigation in BOTH accessible buildings
+    // 4. Test Interior Navigation across all six blocks
     await cdp.clickText('Explore Interiors')
-    await cdp.waitFor(`document.querySelectorAll('.interior-block-card').length === 2`)
+    await cdp.waitFor(`document.querySelectorAll('.interior-block-card').length === 6`)
 
-    // Enter Jacaranda Residence (Block 02); only the two designated show blocks expose interiors.
+    // Enter Jacaranda Residence (Block 02), one of the two furnished show apartments.
     const enteredJacaranda = await cdp.evaluate(`(() => {
       const cards = Array.from(document.querySelectorAll('.interior-block-card'));
       const card = cards.find((item) => item.textContent.includes('Jacaranda Residence'));
@@ -330,11 +330,35 @@ async function run() {
     assert.equal(enteredJacaranda, true, 'Jacaranda Residence interior card must be available')
     await cdp.waitFor(`(document.querySelector('.zone-pill')?.textContent || '').includes('Jacaranda Residence')`)
 
+    // All other blocks expose a lobby and clearly labelled first-floor concept visit.
+    for (const name of ['Acacia Court', 'Cedar Heights', 'Olive Terrace', 'Savanna View']) {
+      const entered = await cdp.evaluate(`(() => {
+        const cards = Array.from(document.querySelectorAll('.interior-block-card'));
+        const card = cards.find((item) => item.textContent.includes(${JSON.stringify(name)}));
+        const button = card?.querySelector('button');
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`)
+      assert.equal(entered, true, `${name} concept interior card must be available`)
+      await cdp.waitFor(`(document.querySelector('.zone-pill')?.textContent || '').includes(${JSON.stringify(name)})`)
+      const openedConceptFloor = await cdp.evaluate(`(() => {
+        const cards = Array.from(document.querySelectorAll('.interior-block-card'));
+        const card = cards.find((item) => item.textContent.includes(${JSON.stringify(name)}));
+        const button = card?.querySelectorAll('button')[1];
+        if (!button) return false;
+        button.click();
+        return true;
+      })()`)
+      assert.equal(openedConceptFloor, true, `${name} first-floor concept destination must be available`)
+      await cdp.waitFor(`(document.querySelector('.zone-pill')?.textContent || '').includes('Floor 1 Concept Layout')`)
+    }
+
     // Switch to Third-person & back to First-person
     await cdp.clickText('3rd Person')
     await cdp.clickText('1st Person')
 
-    // Enter Moke Pavilion (Block 05) by name, independent of card ordering.
+    // Enter Moke Pavilion (Block 05), the second furnished show apartment.
     const enteredPavilion = await cdp.evaluate(`(() => {
       const cards = Array.from(document.querySelectorAll('.interior-block-card'));
       const card = cards.find((item) => item.textContent.includes('Moke Pavilion'));
