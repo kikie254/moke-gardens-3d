@@ -259,7 +259,7 @@ async function run() {
     const splashText = await cdp.evaluate(`document.querySelector('.splash-card')?.innerText || ''`)
     assert.ok(splashText.includes('MOKE GARDENS'), 'Splash must show MOKE GARDENS')
     assert.ok(splashText.includes('Explore the development in interactive 3D.'), 'Splash must show primary subtitle')
-    for (const action of ['Explore Estate', 'View Buildings', 'Explore Interiors', 'Reset View']) {
+    for (const action of ['Explore Estate', 'View Buildings', 'Start 3D Visit', 'Reset View']) {
       assert.ok(splashText.includes(action), `Splash missing action: ${action}`)
     }
 
@@ -276,7 +276,24 @@ async function run() {
 
     const desktopFps = await measureFps(cdp, 1000)
 
-    // 2. Test selecting all 6 buildings & Inspect mode
+    // 2. Guided apartment visit from the experience dock
+    await cdp.clickText('Start 3D visit')
+    await cdp.waitFor(`Boolean(document.querySelector('.interior-visit'))`)
+    assert.equal(await cdp.evaluate(`document.querySelector('.interior-visit h2')?.textContent`), 'Ground Lobby')
+    await cdp.clickText('Next room')
+    await cdp.waitFor(`document.querySelector('.interior-visit h2')?.textContent === '1st Floor Corridor'`)
+    await cdp.clickText('Previous')
+    await cdp.waitFor(`document.querySelector('.interior-visit h2')?.textContent === 'Ground Lobby'`)
+    for (const room of ['1st Floor Corridor', 'Living Room', 'Dining Area', 'Kitchen', 'Bedroom', 'Bathroom', 'Balcony']) {
+      await cdp.clickText('Next room')
+      await cdp.waitFor(`document.querySelector('.interior-visit h2')?.textContent === ${JSON.stringify(room)}`)
+    }
+    assert.equal(await cdp.evaluate(`document.querySelector('.interior-visit-actions button:last-child')?.textContent.includes('Finish visit')`), true)
+    await cdp.clickText('Finish visit')
+    await cdp.waitFor(`!document.querySelector('.interior-visit')`)
+    await cdp.clickText('Aerial')
+
+    // 3. Test selecting all 6 buildings & Inspect mode
     await cdp.clickText('Buildings')
     await cdp.waitFor(`document.querySelectorAll('.building-list button').length === 6`)
     const blockNames = [
@@ -297,7 +314,7 @@ async function run() {
       assert.equal(activeInspect, true, `Inspect mode failed for ${name}`)
     }
 
-    // 3. Test Interior Navigation in BOTH accessible buildings
+    // 4. Test Interior Navigation in BOTH accessible buildings
     await cdp.clickText('Explore Interiors')
     await cdp.waitFor(`document.querySelectorAll('.interior-block-card').length === 2`)
 
@@ -329,7 +346,7 @@ async function run() {
     assert.equal(enteredPavilion, true, 'Moke Pavilion interior card must be available')
     await cdp.waitFor(`(document.querySelector('.zone-pill')?.textContent || '').includes('Moke Pavilion')`)
 
-    // 4. Test Environment lighting presets & time slider
+    // 5. Test Environment lighting presets & time slider
     await cdp.clickText('Environment')
     await cdp.clickText('Night')
     await cdp.waitFor(`(document.querySelector('.time-row')?.textContent || '').includes('Night')`)
@@ -346,7 +363,7 @@ async function run() {
     })()`)
     await cdp.waitFor(`(document.querySelector('.time-row')?.textContent || '').includes('Golden hour')`)
 
-    // 5. Reset to Aerial overview so entire estate is in frustum, then test Advanced Settings & Scene Layer toggles
+    // 6. Reset to Aerial overview so entire estate is in frustum, then test Advanced Settings & Scene Layer toggles
     await cdp.clickText('Reset View')
     await cdp.waitFor(`(document.querySelector('.bottom-note')?.textContent || '').includes('Aerial overview')`)
     await cdp.evaluate(`new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))`)
@@ -377,11 +394,11 @@ async function run() {
     }
     await cdp.clickText('Auto')
 
-    // 6. Test Reset View
+    // 7. Test Reset View
     await cdp.clickText('Reset View')
     await cdp.waitFor(`(document.querySelector('.bottom-note')?.textContent || '').includes('Aerial overview')`)
 
-    // 7. Mobile Viewport & Virtual Joystick Smoke Test (390x844)
+    // 8. Mobile Viewport & Virtual Joystick Smoke Test (390x844)
     await cdp.send('Emulation.setDeviceMetricsOverride', {
       width: 390,
       height: 844,
@@ -399,8 +416,18 @@ async function run() {
     assert.equal(mobileNoOverflow, true, 'Mobile layout must not overflow horizontally')
 
     // Enter Interiors on mobile -> verify Virtual Joystick & no overlap with mobile dock
-    await cdp.clickText('Explore Interiors')
+    await cdp.clickText('Start 3D Visit')
     await cdp.waitFor(`Boolean(document.querySelector('.joystick-base'))`)
+    await cdp.waitFor(`Boolean(document.querySelector('.interior-visit'))`)
+    const mobileVisitLayout = await cdp.evaluate(`(() => {
+      const visit = document.querySelector('.interior-visit')?.getBoundingClientRect();
+      const joy = document.querySelector('.joystick-base')?.getBoundingClientRect();
+      if (!visit || !joy) return { ok: false, reason: 'missing visit overlay or joystick' };
+      return { ok: visit.bottom <= joy.top, visitBottom: visit.bottom, joystickTop: joy.top };
+    })()`)
+    assert.equal(mobileVisitLayout.ok, true, `Guided visit overlay overlaps joystick: ${JSON.stringify(mobileVisitLayout)}`)
+    await cdp.evaluate(`document.querySelector('button[aria-label="Close guided visit"]')?.click()`)
+    await cdp.waitFor(`!document.querySelector('.interior-visit')`)
 
     const mobileLayoutCheck = await cdp.evaluate(`(() => {
       const joy = document.querySelector('.joystick-base')?.getBoundingClientRect();
@@ -440,7 +467,7 @@ async function run() {
     })()`)
     assert.ok(drawerRatio <= 0.5, `Mobile drawer too tall: ${(drawerRatio * 100).toFixed(1)}%`)
 
-    // 8. WebGL Unavailable Fallback Test
+    // 9. WebGL Unavailable Fallback Test
     await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
       source: `
         const origGetContext = HTMLCanvasElement.prototype.getContext;
