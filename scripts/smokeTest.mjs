@@ -426,7 +426,7 @@ async function run() {
       return { ok: visit.bottom <= joy.top, visitBottom: visit.bottom, joystickTop: joy.top };
     })()`)
     assert.equal(mobileVisitLayout.ok, true, `Guided visit overlay overlaps joystick: ${JSON.stringify(mobileVisitLayout)}`)
-    await cdp.clickText('Close guided visit')
+    await cdp.evaluate(`document.querySelector('button[aria-label="Close guided visit"]')?.click()`)
     await cdp.waitFor(`!document.querySelector('.interior-visit')`)
 
     const mobileLayoutCheck = await cdp.evaluate(`(() => {
