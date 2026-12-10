@@ -3,7 +3,7 @@ import { MeshReflectorMaterial } from '@react-three/drei'
 import * as THREE from 'three'
 import { BuildingSpec } from './estateLayout'
 import { getMaterialLibrary } from './materials'
-import { FINISH_PRESETS, FinishPreset } from './finishPresets'
+import { FINISH_PRESETS, type FinishPreset } from './finishPresets'
 
 interface InteriorsProps {
   spec: BuildingSpec
