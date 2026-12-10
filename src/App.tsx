@@ -579,7 +579,10 @@ export default function App() {
               <User size={14} />
               <span>3rd Person</span>
             </button>
-            {layout.buildings.some((building) => building.id === store.selectedBuildingId && building.hasExplorableInterior) && (
+            {layout.buildings.some(
+              (building) =>
+                building.id === store.selectedBuildingId && building.hasExplorableInterior,
+            ) && (
               <button
                 type="button"
                 className={finishStudioOpen ? 'active' : ''}
