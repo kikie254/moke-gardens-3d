@@ -12,6 +12,7 @@ Interactive browser-based 3D architectural showroom and sales platform built wit
   - **Deep Links**: URL hash persistence (`#unit=<id>&view=<preset>&time=<hour>`) and one-click link copying.
   - **M-Pesa Reservation Stub**: Client-side `MpesaStkProvider` (`VITE_PAYMENTS_ENDPOINT`); backend Daraja STK Push contract documented in [`docs/MPESA.md`](docs/MPESA.md).
   - **Pluggable Analytics**: `track(event, props)` with optional Plausible integration (`VITE_PLAUSIBLE_DOMAIN`).
+- **Interactive Finish Comparison**: During a walkable interior visit, compare warm oak, natural stone and dark walnut schemes. The selection updates the live procedural interior floor, tile, plaster and timber materials; it is labelled as a concept preview rather than an approved specification.
 - **4 Camera Modes & Free-Roam Physics**:
   - **Aerial**, **First-Person** (WASD, Pointer Lock, drag-to-look, jump, stairs, 3D uniform-grid collision), **Third-Person** (articulated avatar + boom collision), and **Inspect**.
   - **Six-Block 3D Visits**: All six Moke Gardens blocks expose walkable lobbies and first-floor concept layouts. Jacaranda Residence and Moke Pavilion also have furnished 1-bedroom show-apartment walkthroughs covering the living room, dining area, kitchenette, bedroom, bathroom, and balcony. The other four blocks use shared illustrative concept geometry; these are not approved 2-bedroom, 3-bedroom, duplex, or penthouse plans. Visitors can roam in first- or third-person, use guided stops, and jump directly to the available spaces.

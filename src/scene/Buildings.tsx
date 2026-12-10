@@ -4,6 +4,7 @@ import { UnitConfig } from '../config/schema'
 import BlockGltfModel from './BlockGltfModel'
 import { BuildingSpec, EstateLayoutData } from './estateLayout'
 import { getBuildingSignTexture, getMaterialLibrary } from './materials'
+import type { FinishPreset } from './finishPresets'
 
 const LazyInteriors = lazy(() => import('./Interiors'))
 
@@ -26,6 +27,7 @@ interface BuildingsProps {
   usePhysicalGlass?: boolean
   textureSize?: number
   anisotropy?: number
+  finishPreset: FinishPreset
   selectedBuildingId?: string | null
   onSelectBuilding?: (id: string) => void
   onSelectUnit?: (unit: UnitConfig) => void
@@ -90,6 +92,7 @@ function ApartmentBlockBody({
   usePhysicalGlass,
   textureSize,
   anisotropy,
+  finishPreset,
   isSelected,
   onSelect,
   onSelectUnit,
@@ -109,6 +112,7 @@ function ApartmentBlockBody({
   usePhysicalGlass: boolean
   textureSize: number
   anisotropy: number
+  finishPreset: FinishPreset
   isSelected: boolean
   onSelect?: (id: string) => void
   onSelectUnit?: (unit: UnitConfig) => void
@@ -252,18 +256,21 @@ function ApartmentBlockBody({
                   position={[0, 0, 0]}
                   rotationY={0}
                   blockId={spec.id}
-                  fallback={<LazyInteriors
-                  spec={spec}
-                  nightFactor={nightFactor}
-                  enableReflector={enableReflector}
-                  enableInteriorLights={enableInteriorLights}
-                  interiorLightsActive={interiorLightsActive}
-                  maxInteriorLights={maxInteriorLights}
-                  castDetailShadows={castDetailShadows}
-                  usePhysicalGlass={usePhysicalGlass}
-                  textureSize={textureSize}
-                  anisotropy={anisotropy}
-                />}
+                  fallback={
+                    <LazyInteriors
+                      spec={spec}
+                      nightFactor={nightFactor}
+                      enableReflector={enableReflector}
+                      enableInteriorLights={enableInteriorLights}
+                      interiorLightsActive={interiorLightsActive}
+                      maxInteriorLights={maxInteriorLights}
+                      castDetailShadows={castDetailShadows}
+                      usePhysicalGlass={usePhysicalGlass}
+                      textureSize={textureSize}
+                      anisotropy={anisotropy}
+                      finishPreset={finishPreset}
+                    />
+                  }
                 />
               ) : (
                 <LazyInteriors
@@ -277,6 +284,7 @@ function ApartmentBlockBody({
                   usePhysicalGlass={usePhysicalGlass}
                   textureSize={textureSize}
                   anisotropy={anisotropy}
+                  finishPreset={finishPreset}
                 />
               )}
             </Suspense>
@@ -581,6 +589,7 @@ export default function Buildings({
   usePhysicalGlass = true,
   textureSize = 256,
   anisotropy = 4,
+  finishPreset,
   selectedBuildingId,
   onSelectBuilding,
   onSelectUnit,
@@ -934,6 +943,7 @@ export default function Buildings({
             usePhysicalGlass={usePhysicalGlass}
             textureSize={textureSize}
             anisotropy={anisotropy}
+            finishPreset={finishPreset}
             isSelected={selectedBuildingId === spec.id}
             onSelect={onSelectBuilding}
             onSelectUnit={onSelectUnit}
