@@ -17,6 +17,7 @@ import { EstateLayoutData } from './estateLayout'
 import LightingAndSky, { computeLighting } from './LightingAndSky'
 import Pedestrians from './Pedestrians'
 import { QualityPreference, QualityProfile, QualityTier } from './quality'
+import type { FinishPreset } from './finishPresets'
 import TreesAndLights from './TreesAndLights'
 import Vehicles from './Vehicles'
 
@@ -115,6 +116,7 @@ interface DevelopmentSceneProps {
   mouseSensitivity: number
   prefersReducedMotion?: boolean
   qualityPref: QualityPreference
+  finishPreset: FinishPreset
   qualityProfile: QualityProfile
   onAutoTierChange: (tier: QualityTier) => void
   walkInputRef: React.MutableRefObject<WalkInput>
@@ -245,6 +247,7 @@ export default function DevelopmentScene({
   mouseSensitivity,
   prefersReducedMotion = false,
   qualityPref,
+  finishPreset,
   qualityProfile,
   onAutoTierChange,
   walkInputRef,
@@ -396,6 +399,7 @@ export default function DevelopmentScene({
               usePhysicalGlass={qualityProfile.usePhysicalGlass}
               textureSize={qualityProfile.textureSize}
               anisotropy={qualityProfile.anisotropy}
+              finishPreset={finishPreset}
               selectedBuildingId={selectedBuildingId}
               onSelectBuilding={onSelectBuilding}
               onSelectUnit={onSelectUnit}
