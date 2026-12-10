@@ -1,5 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Compass, Footprints, MapPin, User } from 'lucide-react'
+import { Compass, Footprints, MapPin, Palette, User } from 'lucide-react'
+import type { FinishPreset } from './scene/finishPresets'
+import FinishStudio from './ui/FinishStudio'
 import type { SceneLayers } from './scene/DevelopmentScene'
 import { computeLighting } from './scene/LightingAndSky'
 import { getQualityProfile } from './scene/quality'
@@ -82,6 +84,8 @@ export default function App() {
   const { project, layout } = useProject()
   const store = useShowroomStore()
   const [interiorVisitIndex, setInteriorVisitIndex] = useState<number | null>(null)
+  const [finishStudioOpen, setFinishStudioOpen] = useState(false)
+  const [finishPreset, setFinishPreset] = useState<FinishPreset>('warm-oak')
 
   // Initialize project-specific showroom state once per loaded project
   useEffect(() => {
@@ -253,6 +257,7 @@ export default function App() {
 
   const handleResetView = useCallback(() => {
     setInteriorVisitIndex(null)
+    setFinishStudioOpen(false)
     setShowroomState((prev) => ({
       showSplash: false,
       tourActive: false,
@@ -506,6 +511,7 @@ export default function App() {
             mouseSensitivity={store.mouseSensitivity}
             prefersReducedMotion={store.prefersReducedMotion}
             qualityPref={store.qualityPref}
+            finishPreset={finishPreset}
             qualityProfile={qualityProfile}
             onAutoTierChange={(autoTier) => setShowroomState({ autoTier })}
             walkInputRef={walkInputRef}
@@ -573,6 +579,18 @@ export default function App() {
               <User size={14} />
               <span>3rd Person</span>
             </button>
+            {layout.buildings.some((building) => building.id === store.selectedBuildingId && building.hasExplorableInterior) && (
+              <button
+                type="button"
+                className={finishStudioOpen ? 'active' : ''}
+                onClick={() => setFinishStudioOpen((open) => !open)}
+                aria-expanded={finishStudioOpen}
+                aria-controls="finish-studio-panel"
+              >
+                <Palette size={14} />
+                <span>Finishes</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleResetView}
@@ -612,6 +630,14 @@ export default function App() {
               ))}
             </nav>
           )}
+
+        {finishStudioOpen && isWalkMode && !store.showSplash && (
+          <FinishStudio
+            activeFinish={finishPreset}
+            onChange={setFinishPreset}
+            onClose={() => setFinishStudioOpen(false)}
+          />
+        )}
 
         {interiorVisitIndex !== null && isWalkMode && !store.showSplash && (
           <InteriorVisitOverlay
