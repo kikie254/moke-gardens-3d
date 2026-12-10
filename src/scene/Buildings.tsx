@@ -256,19 +256,21 @@ function ApartmentBlockBody({
                   position={[0, 0, 0]}
                   rotationY={0}
                   blockId={spec.id}
-                  fallback={<LazyInteriors
-                  spec={spec}
-                  nightFactor={nightFactor}
-                  enableReflector={enableReflector}
-                  enableInteriorLights={enableInteriorLights}
-                  interiorLightsActive={interiorLightsActive}
-                  maxInteriorLights={maxInteriorLights}
-                  castDetailShadows={castDetailShadows}
-                  usePhysicalGlass={usePhysicalGlass}
-                  textureSize={textureSize}
-                  anisotropy={anisotropy}
-                  finishPreset={finishPreset}
-                />}
+                  fallback={
+                    <LazyInteriors
+                      spec={spec}
+                      nightFactor={nightFactor}
+                      enableReflector={enableReflector}
+                      enableInteriorLights={enableInteriorLights}
+                      interiorLightsActive={interiorLightsActive}
+                      maxInteriorLights={maxInteriorLights}
+                      castDetailShadows={castDetailShadows}
+                      usePhysicalGlass={usePhysicalGlass}
+                      textureSize={textureSize}
+                      anisotropy={anisotropy}
+                      finishPreset={finishPreset}
+                    />
+                  }
                 />
               ) : (
                 <LazyInteriors
