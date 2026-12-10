@@ -3,6 +3,7 @@ import { MeshReflectorMaterial } from '@react-three/drei'
 import * as THREE from 'three'
 import { BuildingSpec } from './estateLayout'
 import { getMaterialLibrary } from './materials'
+import { FINISH_PRESETS, FinishPreset } from './finishPresets'
 
 interface InteriorsProps {
   spec: BuildingSpec
@@ -15,6 +16,7 @@ interface InteriorsProps {
   usePhysicalGlass?: boolean
   textureSize?: number
   anisotropy?: number
+  finishPreset?: FinishPreset
 }
 
 function StepFlight({
@@ -98,15 +100,18 @@ export default function Interiors({
   usePhysicalGlass = true,
   textureSize = 256,
   anisotropy = 4,
+  finishPreset = 'warm-oak',
 }: InteriorsProps) {
   const mats = useMemo(() => {
     const lib = getMaterialLibrary(textureSize, anisotropy)
+    const finish = FINISH_PRESETS.find((item) => item.id === finishPreset) ?? FINISH_PRESETS[0]
     return {
       lobbyFloor: new THREE.MeshStandardMaterial({
         map: lib.lobbyTile.map,
         bumpMap: lib.lobbyTile.bumpMap,
         bumpScale: 0.015,
         roughnessMap: lib.lobbyTile.roughnessMap,
+        color: finish.tileTint,
         roughness: 0.35,
         metalness: 0.05,
       }),
@@ -115,13 +120,14 @@ export default function Interiors({
         bumpMap: lib.wood.bumpMap,
         bumpScale: 0.018,
         roughnessMap: lib.wood.roughnessMap,
+        color: finish.floorTint,
         roughness: 0.48,
       }),
       wallPlaster: new THREE.MeshStandardMaterial({
         map: lib.stucco.map,
         bumpMap: lib.stucco.bumpMap,
         bumpScale: 0.01,
-        color: '#f2ede4',
+        color: finish.wallTint,
         roughness: 0.85,
       }),
       stairConcrete: new THREE.MeshStandardMaterial({
@@ -133,7 +139,7 @@ export default function Interiors({
       }),
       walnutWood: new THREE.MeshStandardMaterial({
         map: lib.wood.map,
-        color: '#735038',
+        color: finish.woodTint,
         roughness: 0.52,
       }),
       trim: new THREE.MeshStandardMaterial({
@@ -162,7 +168,7 @@ export default function Interiors({
             metalness: 0.22,
           }),
     }
-  }, [spec.trimColor, usePhysicalGlass, textureSize, anisotropy])
+  }, [spec.trimColor, usePhysicalGlass, textureSize, anisotropy, finishPreset])
 
   const f = spec.facing
   const wz = (lz: number) => f * lz
