@@ -1,5 +1,5 @@
 import { Check, Palette, X } from 'lucide-react'
-import { FINISH_PRESETS, FinishPreset } from '../scene/finishPresets'
+import { FINISH_PRESETS, type FinishPreset } from '../scene/finishPresets'
 
 interface FinishStudioProps {
   activeFinish: FinishPreset
