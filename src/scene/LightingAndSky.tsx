@@ -195,7 +195,7 @@ export default function LightingAndSky({
   return (
     <>
       <color attach="background" args={[state.skyColor]} />
-      <fog attach="fog" args={[state.fogColor, 180, 420]} />
+      <fog attach="fog" args={[state.fogColor, 420, 1000]} />
 
       {/* Atmospheric gradient sky dome */}
       <mesh>
